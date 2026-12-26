@@ -80,6 +80,10 @@ CATALOG: list[Dataset] = [
     _rec("quotes", "5-s quotes in every session (quote_recorder)"),
     _rec("quotes_held", "1-s quotes with touch sizes of what the algos hold (quote_recorder)"),
     _rec("scans", "IB scanner snapshots (scan_recorder)"),
+    _rec(
+        "earnings",
+        "each day's view of who reports when: IB keeps no history (backtest/earnings.py)",
+    ),
     _rec("scanner", "each day's scanner universe"),
     _rec("executions", "today's fills, saved nightly: IB keeps one day", sensitive=True),
     _rec("arrivals", "the quote each stock order was sent into (app/core/arrivals.py)"),
@@ -135,6 +139,11 @@ CATALOG: list[Dataset] = [
         "markout_5s",
         "5-s BID_ASK bars around every saved order's fill",
         "python -m backtest markout fetch --days DAY",
+    ),
+    _mkt(
+        "short_interest",
+        "FINRA's short interest counts, one file a count",
+        "python -m backtest short-interest",
     ),
     _mkt(
         "fundamentals",

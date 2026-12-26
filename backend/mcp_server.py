@@ -45,11 +45,13 @@ from app.models.order_models import (
 from app.services import data_feed
 from app.services.account_service import account_service
 from app.services.algo_service import algo_service
+from app.services.earnings_service import earnings_service
 from app.services.fundamentals_service import fundamentals_service
 from app.services.market_service import market_service
 from app.services.option_service import option_service
 from app.services.order_service import order_service
 from app.services.position_service import position_service
+from app.services.short_interest_service import short_interest_service
 from app.services.watchlist_service import watchlist_service
 
 _symbol = TypeAdapter(Symbol)
@@ -293,6 +295,43 @@ async def get_fundamentals(symbol: str, as_of: str | None = None, quarters: int 
         return fundamentals_service.get(
             _symbol.validate_python(symbol), as_of, max(1, min(quarters, 40))
         )
+
+    return await _call(run)
+
+
+@_reads("Shares sold short")
+async def get_short_interest(symbol: str, periods: int = 6) -> str:
+    """How many shares of a stock are sold short, from FINRA's counts (twice a month, about two weeks
+    old): shares, days to cover (at the average volume) and the change since the count before.
+
+    Args:
+        symbol: Stock or ETF ticker symbol (e.g., AAPL, SPY)
+        periods: how many counts to list (1-48)
+    """
+
+    async def run():
+        return short_interest_service.get(
+            _symbol.validate_python(symbol), periods=max(1, min(periods, 48))
+        )
+
+    return await _call(run)
+
+
+@_reads("Next earnings dates")
+async def get_earnings(symbol: str | None = None, days: int = 7) -> str:
+    """When a company reports its next results (day, and before the open / during the day / after the
+    close), or without a symbol everybody who reports in the next days. Expected dates: they can
+    still move. ``taken`` is the day the calendar was read.
+
+    Args:
+        symbol: Stock ticker symbol (e.g., AAPL); leave out for the whole calendar
+        days: how many days ahead the calendar goes (0-60), without a symbol
+    """
+
+    async def run():
+        if symbol:
+            return earnings_service.next(_symbol.validate_python(symbol))
+        return earnings_service.calendar(max(0, min(days, 60)))
 
     return await _call(run)
 

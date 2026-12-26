@@ -36,6 +36,16 @@ def _rows(path: str, _modified: float, cik: int) -> tuple[fundamentals.Row, ...]
     return tuple(zip(*(table[c].to_pylist() for c in COLUMNS), strict=True))
 
 
+def a_day(text: str | None) -> str | None:
+    """A day someone asked for, checked."""
+    if text is None:
+        return None
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise BadRequestError(f"as_of takes YYYY-MM-DD, got {text!r}") from None
+
+
 class FundamentalsService:
     def __init__(self, folder: str = FOLDER) -> None:
         self.folder = folder
@@ -54,11 +64,6 @@ class FundamentalsService:
 
     def get(self, symbol: str, as_of: str | None = None, quarters: int = 4) -> dict:
         """What was known about ``symbol``'s company before ``as_of`` opened (default: today)."""
-        if as_of is not None:
-            try:
-                as_of = date.fromisoformat(as_of).isoformat()
-            except ValueError:
-                raise BadRequestError(f"as_of takes YYYY-MM-DD, got {as_of!r}") from None
         index = _index(*self._path("index.json"))
         plain = symbol.replace(".", "-").replace(" ", "-")  # BRK B (IB), BRK.B -> BRK-B (SEC)
         company = index["symbols"].get(plain)
@@ -67,7 +72,7 @@ class FundamentalsService:
             raise NotFoundError(
                 f"{symbol}: no figures at the SEC (a fund, or a company listed abroad)"
             )
-        day = as_of or now_ny().date().isoformat()
+        day = a_day(as_of) or now_ny().date().isoformat()
         got = fundamentals.known_on(rows, day, quarters)
         if got is None:
             raise NotFoundError(f"{symbol}: no figures filed before {day}")

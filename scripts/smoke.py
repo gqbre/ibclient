@@ -242,6 +242,9 @@ class Smoke:
             "/market/ssr/AAPL",
             "/fundamentals/",
             "/fundamentals/AAPL?quarters=2",
+            "/short-interest/SPY?periods=2",
+            "/earnings/",
+            "/earnings/AAPL",
             "/market/flow/SPY?seconds=60&anchor=last",
         ):
             c("GET", p)

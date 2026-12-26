@@ -28,6 +28,8 @@ TOOLS = {
         {"symbol": "aapl", "as_of": "2026-06-30", "quarters": 99}, "fundamentals_service", "get",
         {"symbol": "AAPL", "as_of": "2026-06-30", "quarters": 40},
     ),
+    "get_short_interest": ({"symbol": "aapl", "periods": 99}, "short_interest_service", "get", {"symbol": "AAPL", "periods": 48}),
+    "get_earnings": ({"symbol": "aapl"}, "earnings_service", "next", {"symbol": "AAPL"}),
     "place_market_order": (
         {"symbol": "aapl", "action": "buy", "quantity": 3}, "order_service", "place_market_order",
         {"symbol": "AAPL", "action": "BUY", "quantity": 3},

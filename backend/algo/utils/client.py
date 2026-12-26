@@ -360,6 +360,19 @@ class BackendClient:
         data = await self.get(f"/fundamentals/{symbol}", params={"quarters": quarters}, unknown={})
         return data["data"] if data and data.get("success") else None
 
+    async def short_interest(self, symbol: str) -> dict | None:
+        """Shares sold short at FINRA's last count (``short_shares``, ``days_to_cover``, ``change``);
+        None when unknown or the backend can't be asked."""
+        data = await self.get(f"/short-interest/{symbol}", unknown={})
+        return data["data"] if data and data.get("success") else None
+
+    async def next_earnings(self, symbol: str) -> dict | None:
+        """When the company reports next (``date``, ``when``, ``days_away``; ``date`` None = none
+        expected within ``horizon``). None when there is no calendar or the backend can't be asked:
+        a caller that avoids results treats that as unknown, not as "none"."""
+        data = await self.get(f"/earnings/{symbol}", unknown={})
+        return data["data"] if data and data.get("success") else None
+
     async def executions(self) -> list[dict] | None:
         """Today's stock fills with commissions; None (not []) when
         unreachable so callers can tell "no fills" from "couldn't ask".

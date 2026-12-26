@@ -181,6 +181,8 @@ python -m backtest reconcile orb --data backtest/data/orbtoday --fetch  # the pi
 python -m backtest tickcheck 2026-11-30            # data quality of recorded tick days (default: the latest): order, crossed / locked quotes, regular-session coverage and gaps, non-positive values and prints outside the quote in the regular session (outside it: context stats); exit 1 on a FAIL; streams the day (~0.5 GB). Run before a tick judge reads a day; `after_close.sh` runs it on each tick day (preflight warns on a FAIL)
 python -m backtest outages 2026-12-02             # when the backend had no IB connection (down incl. a hung TWS / off / unknown / data lost spans, regular-session minutes), from backtest/data/ib_events (app/core/conn_events.py); a day the algos sat out reads here before a judge reads it; each IB session's ib_async request counts too (answered / timed out / refused / failed, throttling, IB error codes: `/health` `ib_runtime`, saved hourly, on a lost connection and on a stop, since they end with the session)
 python -m backtest fundamentals                  # company figures (revenue, profit, cash, shares by filing day) from the SEC: 1.4 GB loaded and thrown away, ~2 min; nothing when unchanged; the old table stays if the new file is broken
+python -m backtest short-interest                # FINRA's counts not loaded yet (all since 2017: ~80 s)
+python -m backtest earnings                      # tonight's earnings calendar for 60 days, from IB's scanner through the backend
 python -m backtest memory 2026-12-02 --at 00:15   # what held the machine's memory (Memory Recorder, backtest/data/sysmem): the tightest sample (or the one nearest --at), its processes by footprint with their lineage (pycharm>zsh>python = who started it) and command line
 python -m backtest tickfeatures 2026-11-30 --out /tmp/tf   # one row per second of a tick day: quote, top-of-book imbalance, microprice, Lee-Ready flow, odd-lot volume, past returns + fwd_1/5/30/60 labels (bp); prints each feature's correlation with fwd_5 / fwd_30; streams the day (~0.3 GB)
 python -m backtest markout --days 2026-12-01,2026-12-02   # each saved order vs the mid 5 s .. 15 min after its fill (bp, signed): markout (spread paid included), drift (after a mid known at the fill: arrival / the stop quote execq uses (not stale, mid within 0.5% of the fill) / the bar before) and what the fill paid, per owner x open / close (stop-filled closes apart) x session (never pooled); mean of the daily means and its t over days, not orders (>= 3 days; cells >= 10 orders); `markout fetch --days ...` adds the 5-s BID_ASK bars it needs (markout_5s/; ttr_5s/ read too)
@@ -524,6 +526,14 @@ contents (PR #88 wiped the backtest data this way).
   `BackendClient.fundamentals(symbol)`, None = unknown; MCP `get_fundamentals`. Not in it: funds, delisted companies
   (studies of past years see survivors only), estimates, an earnings calendar. Share counts are as reported on their day,
   not adjusted for later splits
+- Short interest (`GET /short-interest/{symbol}`, `services/short_interest_service.py`): FINRA's counts, twice a month
+  since 2017-12-29, dead stocks included; `python -m backtest short-interest` loads the missing ones into
+  `backtest/data/short_interest/` (a file a count). Known from the tenth weekday after the settlement day (FINRA publishes
+  after about seven). Earnings dates (`GET /earnings/{symbol}`, `GET /earnings/?days=7`, `services/earnings_service.py`):
+  the scanner's own calendar (Wall Street Horizon; IB refuses the calendar itself), read day by day through its
+  `nextEarningsDateTimeAbove / Below` filters by `python -m backtest earnings` into `backtest/data/earnings/<day>.parquet`,
+  a recording: IB keeps no history, and dates move. Both in `after_close.sh` step 8b, `BackendClient.short_interest` /
+  `next_earnings`, MCP `get_short_interest` / `get_earnings`, and the simulator, as known before the simulated day
 - Options (`/options/*`, `services/option_service.py`):
   - Chain (`GET /options/chain/{symbol}`: SMART expirations + strikes of the
     symbol's own trading class, cached 1 h; `?expiry=` = that expiration's own strikes, not the
