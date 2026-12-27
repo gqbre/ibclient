@@ -1,9 +1,12 @@
 """The allocator's data and settings (the rules: ``app/core/allocator.py``).
 
-Settings are changed on the dashboard and kept in ``logs/allocator.json``. The sizes given to the algos are
-recorded by day in ``backtest/data/allocator/<day>.json``: what was decided and why, and what a day's result
-must be divided by before the next risk weights are taken from it, else a smaller size would read as a
-calmer algo.
+All of it is kept in ``backtest/data/allocator`` (backed up like the recordings):
+
+  * ``settings.json``: as last changed on the dashboard; no file = the defaults.
+  * ``changes.jsonl``: every change of them, when, by whom and why, with the old and the new values.
+  * ``<day>.json``: the sizes given to the algos: what was decided, and what a day's result must be
+    divided by before the next risk weights are taken from it, else a smaller size would read as a
+    calmer algo.
 """
 
 import json
@@ -33,8 +36,7 @@ def _write(path: Path, data: dict) -> None:
 
 class AllocatorService:
     def __init__(self) -> None:
-        self.settings_file = Path(__file__).resolve().parents[3] / "logs" / "allocator.json"
-        self.sizes_dir = Path(DATA_DIR) / "allocator"
+        self.folder = Path(DATA_DIR) / "allocator"
         self.executions = os.path.join(DATA_DIR, "executions")
         self._state: tuple[date, dict] | None = None
         self._results: tuple[tuple, dict] | None = None
@@ -44,16 +46,30 @@ class AllocatorService:
     def settings(self) -> rules.Settings:
         """As saved; the defaults when there are none. A broken file is logged and changes nothing."""
         try:
-            return rules.Settings.model_validate_json(self.settings_file.read_text())
+            return rules.Settings.model_validate_json((self.folder / "settings.json").read_text())
         except FileNotFoundError:
             return rules.Settings()
         except (OSError, ValueError) as e:
             log.error("allocator settings can't be read, the defaults apply: %s", e)
             return rules.Settings()
 
-    def save(self, settings: rules.Settings) -> None:
-        _write(self.settings_file, settings.model_dump())
-        log.info("allocator settings: %s", settings.model_dump_json())
+    def save(self, settings: rules.Settings, by: str, why: str = "") -> None:
+        """``by``: who changed them (the request's tag, or the program that did)."""
+        old, new = self.settings().model_dump(), settings.model_dump()
+        changed = {k: [old[k], new[k]] for k in new if old[k] != new[k]}
+        if not changed:
+            return
+        _write(self.folder / "settings.json", new)
+        at = now_ny().isoformat(timespec="seconds")
+        log.info("allocator settings changed by %s: %s", by, changed)
+        with (self.folder / "changes.jsonl").open("a") as f:
+            f.write(json.dumps({"at": at, "by": by, "why": why, "changed": changed}) + "\n")
+
+    def last_change(self) -> dict | None:
+        try:
+            return json.loads((self.folder / "changes.jsonl").read_text().splitlines()[-1])
+        except OSError, ValueError, IndexError:
+            return None
 
     # --- what it goes by ---
 
@@ -93,7 +109,7 @@ class AllocatorService:
 
     def _given(self, day: str) -> dict:
         try:
-            return json.loads((self.sizes_dir / f"{day}.json").read_text())["sizes"]
+            return json.loads((self.folder / f"{day}.json").read_text())["sizes"]
         except OSError, ValueError, KeyError:
             return {}
 
@@ -143,7 +159,7 @@ class AllocatorService:
         if given.get(key) == size:
             return
         try:
-            _write(self.sizes_dir / f"{day}.json", {"market": market, "sizes": given | {key: size}})
+            _write(self.folder / f"{day}.json", {"market": market, "sizes": given | {key: size}})
         except OSError as e:
             log.error("allocator: the day's sizes can't be saved (%s)", e)
 
@@ -168,6 +184,7 @@ class AllocatorService:
             },
             "market": market,
             "risk_days": rules.RISK_DAYS,
+            "last_change": self.last_change(),
             "algos": [
                 {
                     "key": k,

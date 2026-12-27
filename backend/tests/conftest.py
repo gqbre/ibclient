@@ -364,8 +364,7 @@ def isolated_allocator(tmp_path, monkeypatch):
     """The allocator's settings and recorded sizes are kept in a per-test folder."""
     from app.services.allocator_service import allocator_service
 
-    monkeypatch.setattr(allocator_service, "settings_file", tmp_path / "allocator.json")
-    monkeypatch.setattr(allocator_service, "sizes_dir", tmp_path / "allocator")
+    monkeypatch.setattr(allocator_service, "folder", tmp_path / "allocator")
     monkeypatch.setattr(allocator_service, "executions", str(tmp_path / "executions"))
     monkeypatch.setattr(allocator_service, "_state", None)
     monkeypatch.setattr(allocator_service, "_results", None)

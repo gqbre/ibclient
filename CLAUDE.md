@@ -356,9 +356,9 @@ contents (PR #88 wiped the backtest data this way).
 - Allocator (`app/core/allocator.py` the rules, `services/allocator_service.py` data + settings, `GET /allocator/`, `POST /allocator/settings`,
   `GET /allocator/size/{key}`): what `ALGOS` (low close, RSI, VWAP, ORB, gap, pairs) multiply their usual size by, asked once a day at the
   first purchase (`utils/allocation.py` `Allocation`; no answer = 1; never for an exit or stop). By the market's state (VIX, VIX / VIX3M
-  before the open; on; rebound algos only, x 0.5 / 1 / 1.5 / 1.5) and by risk (monthly, one over the sd of 126 sessions; OFF until the
-  owner switches it on), within bounds and a ceiling. Every setting on the dashboard's Allocator card, kept in `logs/allocator.json`; the
-  sizes given are recorded in `backtest/data/allocator/`. More for recent winners was tested and lost. The simulator answers with the defaults
+  before the open; rebound algos only, x 0.5 / 1 / 1.5 / 1.5) and by risk (monthly, one over the sd of 126 sessions), BOTH OFF until the
+  owner switches them on, within bounds and a ceiling. Every setting on the dashboard's Allocator card, kept in `backtest/data/allocator/`
+  (`settings.json`, every change with who and why in `changes.jsonl`, the sizes given by day; backed up). More for recent winners was tested and lost. The simulator answers with the defaults
 - Agents are paper only: an algo whose trades a language model decides has a key starting `agent_`, and
   `order_ib()`, which every new order passes, answers its orders with a 403 unless every account TWS is
   logged in to is a paper one (`order_tags.paper_only`); Start refuses it the same way. No setting lifts it:

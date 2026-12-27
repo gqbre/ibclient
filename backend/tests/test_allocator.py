@@ -23,7 +23,9 @@ from utils import BackendClient, allocation
 
 TODAY = date(2026, 12, 23)
 DAYS = sessions_before(TODAY, 3)
-OFF = rules.Settings(by_state=False)
+OFF = rules.Settings()
+STATE = rules.Settings(by_state=True)
+BOTH = rules.Settings(by_state=True, by_risk=True)
 RISK = rules.Settings(by_risk=True)
 
 
@@ -85,17 +87,17 @@ def test_risk_weights_look_at_the_last_sessions_and_need_all_of_them():
 @pytest.mark.parametrize(
     ("key", "settings", "state", "weights", "size"),
     [
-        ("rsi_pullback", rules.Settings(), "CALM", {}, 0.5),
-        ("rsi_pullback", rules.Settings(), "CRISIS", {}, 1.5),
-        ("rsi_pullback", rules.Settings(), None, {}, 1.0),
+        ("rsi_pullback", STATE, "CALM", {}, 0.5),
+        ("rsi_pullback", STATE, "CRISIS", {}, 1.5),
+        ("rsi_pullback", STATE, None, {}, 1.0),
         ("rsi_pullback", OFF, "CRISIS", {}, 1.0),
-        ("orb", rules.Settings(), "CRISIS", {}, 1.0),  # not an algo it helps
-        ("orb", rules.Settings(), "NORMAL", {"orb": 0.7}, 1.0),  # risk is off
+        ("orb", STATE, "CRISIS", {}, 1.0),  # not an algo it helps
+        ("orb", STATE, "NORMAL", {"orb": 0.7}, 1.0),  # risk is off
         ("orb", RISK, "NORMAL", {"orb": 0.7}, 0.7),
         ("orb", RISK, "NORMAL", {}, 1.0),
-        ("rsi_pullback", RISK, "CALM", {"rsi_pullback": 1.2}, 0.6),
-        ("rsi_pullback", RISK, "CRISIS", {"rsi_pullback": 1.2}, 1.5),  # 1.8, kept at the ceiling
-        ("rsi_pullback", RISK, "CALM", {"rsi_pullback": 0.6}, 0.5),
+        ("rsi_pullback", BOTH, "CALM", {"rsi_pullback": 1.2}, 0.6),
+        ("rsi_pullback", BOTH, "CRISIS", {"rsi_pullback": 1.2}, 1.5),  # 1.8, kept at the ceiling
+        ("rsi_pullback", BOTH, "CALM", {"rsi_pullback": 0.6}, 0.5),
         ("orb", rules.Settings(bounds={"orb": {"least": 0, "most": 0}}), None, {}, 0.0),
         ("orb", rules.Settings(ceiling=0.25), None, {}, 0.25),  # above every bound
     ],
@@ -123,8 +125,11 @@ def test_settings_that_make_no_sense_are_refused(bad):
     assert api_request("GET", "/allocator/").json()["data"]["settings"] == before
 
 
-def test_risk_is_off_until_somebody_switches_it_on():
-    assert (rules.Settings().by_state, rules.Settings().by_risk) == (True, False)
+def test_nothing_is_on_until_somebody_switches_it_on():
+    assert (OFF.by_state, OFF.by_risk) == (False, False)
+    for key in rules.ALGOS:
+        for state in rules.STATES:
+            assert rules.size(key, OFF, state, dict.fromkeys(rules.ALGOS, 0.6)) == 1.0
 
 
 # ---- the service
@@ -153,42 +158,62 @@ def market(monkeypatch):
     return M
 
 
+@pytest.fixture
+def by_state():
+    service.save(STATE, "test")
+
+
 def ask(key):
     return api_request("GET", f"/allocator/size/{key}").json()["data"]
 
 
-def test_an_algo_gets_its_size_and_why_and_it_is_recorded(market):
+def test_an_algo_gets_its_size_and_why_and_it_is_recorded(market, by_state):
     assert ask("rsi_pullback") == {"size": 0.5, "why": "market CALM"}
     assert ask("orb") == {"size": 1.0, "why": "the usual size"}  # stress doesn't help it
-    kept = json.loads((service.sizes_dir / "2026-12-23.json").read_text())
+    kept = json.loads((service.folder / "2026-12-23.json").read_text())
     assert kept["sizes"] == {"rsi_pullback": 0.5, "orb": 1.0} and kept["market"]["vix"] == 14.0
     assert market.asked == [("VIX", "1 day", True, "CBOE"), ("VIX3M", "1 day", True, "CBOE")]
     assert api_request("GET", "/allocator/size/top_trade_rate").status_code == 404
 
 
-def test_what_cant_be_read_is_the_usual_size_and_asked_again(market):
+def test_what_cant_be_read_is_the_usual_size_and_asked_again(market, by_state):
     market.bars["VIX"] = None
     assert ask("rsi_pullback") == {"size": 1.0, "why": "market state unknown"}
     market.bars["VIX"] = 14.0
     assert ask("rsi_pullback")["size"] == 0.5
 
 
-def test_a_new_day_reads_the_market_again(market):
+def test_a_new_day_reads_the_market_again(market, by_state):
     assert ask("rsi_pullback")["size"] == 0.5
     market.now, market.bars = datetime(2026, 12, 24, 10, 0, tzinfo=NY), {"VIX": 26.0, "VIX3M": 24.0}
     assert ask("rsi_pullback") == {"size": 1.5, "why": "market CRISIS"}
 
 
 def test_settings_are_kept_and_a_broken_file_means_the_defaults(market):
-    saved = rules.Settings(by_state=False, ceiling=1.2, bounds={"orb": {"least": 0.8, "most": 1.1}})
+    saved = rules.Settings(ceiling=1.2, bounds={"orb": {"least": 0.8, "most": 1.1}})
     r = api_request("POST", "/allocator/settings", json=saved.model_dump())
     assert r.status_code == 200 and r.json()["data"]["settings"]["ceiling"] == 1.2
     assert service.settings() == saved and ask("rsi_pullback") == {
         "size": 1.0,
         "why": "the usual size",
     }
-    service.settings_file.write_text("{")
+    (service.folder / "settings.json").write_text("{")
     assert service.settings() == rules.Settings()
+
+
+def test_every_change_is_kept_with_who_when_and_why(market):
+    assert api_request("GET", "/allocator/").json()["data"]["last_change"] is None
+    tag = {"X-Order-Ref": "manual:dashboard"}
+    for _ in range(2):  # the same again changes nothing
+        api_request("POST", "/allocator/settings", headers=tag, json={"ceiling": 1.2})
+    service.save(rules.Settings(ceiling=1.2, by_risk=True), "tuner", "steadier in 2027")
+    rows = [json.loads(x) for x in (service.folder / "changes.jsonl").read_text().splitlines()]
+    at = "2026-12-23T10:00:00-05:00"
+    assert rows == [
+        {"at": at, "by": "manual:dashboard", "why": "", "changed": {"ceiling": [1.5, 1.2]}},
+        {"at": at, "by": "tuner", "why": "steadier in 2027", "changed": {"by_risk": [False, True]}},
+    ]
+    assert api_request("GET", "/allocator/").json()["data"]["last_change"] == rows[-1]
 
 
 def trade(n, key, day, pnl):
@@ -226,7 +251,7 @@ def test_risk_sizes_come_from_the_months_before_and_wait_for_enough_sessions(mar
     paper_days(60)  # 43 of them before December
     r = rows_by_key()["orb"]
     assert (r["sessions"], r["risk_ready"], r["risk_size"], r["size"], r["with_both"]) == (43, False, 1.5, 1.0, 1.5)  # fmt: skip
-    service.save(RISK)
+    service.save(RISK, "test")
     assert ask("orb") == {"size": 1.0, "why": "risk: too few sessions"}  # shown, not used
 
 
@@ -234,7 +259,7 @@ def test_risk_sizes_apply_once_switched_on_with_enough_sessions(market):
     paper_days(150)
     before = rows_by_key()
     assert before["orb"]["risk_ready"] and before["orb"]["size"] == 1.0  # off
-    service.save(RISK)
+    service.save(RISK, "test")
     assert ask("orb") == {"size": 1.5, "why": "risk x 1.50"}
     assert ask("gap_continuation") == {"size": 0.5, "why": "risk x 0.50"}
 
@@ -243,8 +268,8 @@ def test_a_day_traded_at_half_size_counts_as_if_at_full(market):
     paper_days(60)
     whole = service.results()["orb"]
     d = [x for x in scorecard.saved_days(service.executions, "9999") if x < "2026-12-01"][-1]
-    service.sizes_dir.mkdir()
-    (service.sizes_dir / f"{d}.json").write_text(json.dumps({"sizes": {"orb": 0.5}}))
+    service.folder.mkdir(exist_ok=True)
+    (service.folder / f"{d}.json").write_text(json.dumps({"sizes": {"orb": 0.5}}))
     service._results = None
     assert service.results()["orb"] == [*whole[:-1], 2 * whole[-1]]
 
@@ -261,7 +286,10 @@ def test_the_overview_without_any_result(market):
     assert data["day"] == "2026-12-23" and data["market"]["state"] == "CALM"
     assert data["settings"]["bounds"]["orb"] == {"least": 0.5, "most": 1.5}
     rows = {r["key"]: r for r in data["algos"]}
-    assert set(rows) == set(rules.ALGOS) and rows["rsi_pullback"]["size"] == 0.5
+    assert set(rows) == set(rules.ALGOS) and rows["rsi_pullback"]["size"] == 1.0
+    assert (
+        rows["rsi_pullback"]["state_size"] == rows["rsi_pullback"]["with_both"] == 0.5
+    )  # shown, not used
     assert rows["orb"]["state_size"] is None and rows["orb"]["risk_size"] is None
 
 

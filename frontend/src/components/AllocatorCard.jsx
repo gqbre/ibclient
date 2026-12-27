@@ -173,6 +173,7 @@ export default function AllocatorCard({ live }) {
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
             For {data.day}. 1× is an algo's usual size; only purchases are sized, never a sale or a stop. An algo asks at its first purchase of a day,
             so a change reaches one that has already bought today tomorrow.
+            {data.last_change && ` Settings last changed ${data.last_change.at.slice(0, 16).replace('T', ' ')} ET by ${data.last_change.by}.`}
           </p>
         </form>
       )}

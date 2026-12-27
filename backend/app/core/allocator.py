@@ -1,11 +1,12 @@
 """How much each algo may trade today: a number its usual size is multiplied by.
 
-The algos decide what to trade, this decides how much. Two parts, each with its own switch on the dashboard:
+The algos decide what to trade, this decides how much. Two parts, each with its own switch on the
+dashboard, both off until the owner turns one on; until then every algo trades its usual size:
 
-  * **the market's state** (on): the rebound algos (``BY_STATE``) buy less when the market is calm and more
+  * **the market's state**: the rebound algos (``BY_STATE``) buy less when the market is calm and more
     when it is stressed, by VIX and VIX3M before the open (Nagel, RFS 2012: buying what others must sell
     pays more then). Tested on 2009-26; the same failed for vwap, orb, gap and pairs.
-  * **risk** (off): once a month, less for the algos whose results swing most. Tested on the same trades:
+  * **risk**: once a month, less for the algos whose results swing most. Tested on the same trades:
     a steadier total. More for those that did well lately was tested beside it and lost.
 
 The two are multiplied, kept within the algo's own bounds and under one ceiling. Only purchases ask; no
@@ -47,7 +48,7 @@ class Bounds(BaseModel):
 class Settings(BaseModel):
     model_config = {"extra": "forbid"}
 
-    by_state: bool = True
+    by_state: bool = False
     by_risk: bool = False
     ceiling: float = Field(
         default=1.5, ge=0, le=2, description="No algo trades more than this times its size"

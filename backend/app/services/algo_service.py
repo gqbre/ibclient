@@ -255,8 +255,7 @@ ALGOS: list[dict] = [
         "script": "rsi_pullback_algo.py",
         "style": "Mean reversion",
         "summary": "Buys sharp 2-day dips (RSI2 < 10) in index ETFs above their "
-        "200-day average near the close, at most 10 at once; sells into the bounce. Half the size on calm days, "
-        "1.5 times it on stressed ones (VIX).",
+        "200-day average near the close, at most 10 at once; sells into the bounce.",
         "sessions": ["RTH"],
         "horizon": "Multi-day",
         "run_env": {"RSI_SYMBOLS": PAPER_SYMBOLS["rsi_pullback"], "RSI_MAX_POSITIONS": "10"},
@@ -269,7 +268,7 @@ ALGOS: list[dict] = [
         "script": "low_close_rebound_algo.py",
         "style": "Mean reversion",
         "summary": "After a day SPY closed in the low quarter of its range with VIX at 20 or more, buys the 5 "
-        "large stocks that move most with the market at 10:00 and sells at the next open; 1.5 times the size when VIX says stress. About 27 such days a year.",
+        "large stocks that move most with the market at 10:00 and sells at the next open. About 27 such days a year.",
         "sessions": ["RTH"],
         "horizon": "Overnight",
         "run_env": {

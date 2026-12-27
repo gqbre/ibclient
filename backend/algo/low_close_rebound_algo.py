@@ -4,7 +4,7 @@ large stocks that move most with it, for one night.
 The signal, from the session before: SPY closed in the lowest quarter of its regular-session range
 (LOW_PART) and VIX closed at 20 or more (VIX_MIN). Then, at 10:00, the PLACES stocks of SYMBOLS with the
 highest beta to SPY over 60 sessions are bought, $NOTIONAL each (times the
-allocator's size: 1.5 when the market is stressed), and sold from the next session's 9:30.
+allocator's size), and sold from the next session's 9:30.
 A new signal that day is a new purchase at 10:00.
 
 Why somebody loses this money: funds that must sell push the market into its close and pay for speed, most

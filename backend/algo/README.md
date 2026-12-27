@@ -60,12 +60,13 @@ All algos follow the same execution rules (mechanics in `utils/`):
 ## The allocator: how much each algo trades
 
 The algos decide what to trade; the backend decides how much (`app/core/allocator.py`, set on the dashboard's *Allocator* card, kept
-in `logs/allocator.json`). Low-close rebound, RSI pullback, VWAP breakout, ORB, gap continuation and pairs multiply their usual size by
+in `backtest/data/allocator/`: `settings.json`, and in `changes.jsonl` every change with its time, who and why). Low-close rebound, RSI pullback, VWAP breakout, ORB, gap continuation and pairs multiply their usual size by
 its answer, asked at the first purchase of a day; the others trade their usual size. No exit or stop depends on it, and while it
-doesn't answer the size is the usual one. Two parts, each with its own switch:
+doesn't answer the size is the usual one. Two parts, each with its own switch, **both off** as shipped: every
+algo then trades its usual size, and the card shows what each part would give.
 
-- **By the market's state (on)**, the two rebound algos only: see `low_close_rebound_algo.py` below.
-- **By risk (off)**: on the first session of a month each algo gets one over the standard deviation of its last 126 sessions'
+- **By the market's state**, the two rebound algos only: see `low_close_rebound_algo.py` below.
+- **By risk**: on the first session of a month each algo gets one over the standard deviation of its last 126 sessions'
   results, 0.5 to 1.5 times the mean, scaled so that the average stays 1. It needs 126 saved sessions of an algo; from 20 on
   the card shows what it would be. A day traded at another size is converted to the usual one first
   (`backtest/data/allocator/<day>.json` records the sizes given).
@@ -592,7 +593,7 @@ reports it), which `scripts/pnl_check.py` sums against the paper scorecard.
 ### `low_close_rebound_algo.py` — the night after a bad close (holds overnight)
 
 After a session in which SPY closed in the lowest quarter of its range and VIX closed at 20 or more, it buys the 5 of 25
-large stocks (`LCR_SYMBOLS`) with the highest 60-session beta at 10:00, $2,000 each ($3,000 in a stressed market, below), and sells them from the next
+large stocks (`LCR_SYMBOLS`) with the highest 60-session beta at 10:00, $2,000 each, and sells them from the next
 session's 9:30. Signals on days running sell first and buy again at 10:00. About 27 such days a year, in clusters;
 the longest quiet spell of 2022-26 was 195 sessions, so silence isn't a fault.
 
@@ -624,7 +625,7 @@ from daily bars, so a restart decides the same. Until 10:05 every stock's bars m
 isn't the best), then 80% of them; a wide book (over 0.3%) waits until 10:30; without yesterday's SPY or VIX bar
 nothing is bought.
 
-**Size by the market's state** (since 2026-12-26, the allocator's first part, `app/core/allocator.py`; `rsi_pullback` too). From
+**Size by the market's state** (off until switched on; the allocator's first part, `app/core/allocator.py`; `rsi_pullback` too). From
 closes before the day: V = VIX, R = the mean of VIX / VIX3M over three sessions. CRISIS: V ≥ 35, or V ≥ 25 with R ≥ 1. STRESSED:
 V ≥ 25 or R ≥ 1. CALM: V < 15 with R < 0.90. Purchases are 0.5, 1, 1.5, 1.5 times the usual size when calm / normal / stressed /
 in a crisis; sales never depend on it, and without a VIX close the size is the usual one. The idea is Nagel's (RFS 2012):
@@ -678,7 +679,7 @@ the last close) is under `RSI_ENTRY` (10) is bought for `RSI_NOTIONAL`
 the price is back above its 5-day average, or after `RSI_MAX_HOLD_DAYS` (10)
 sessions. Sales go first; then the ETF with the lowest RSI is bought first,
 until `RSI_MAX_POSITIONS` (10) are held: on a weak day nearly all signal at once.
-The size follows the market's state (half when calm, 1.5 times when stressed): see `low_close_rebound_algo.py`.
+The allocator can size it by the market's state (off as shipped): see `low_close_rebound_algo.py`.
 On paper it watches 34 ETFs since 2026-12-25 (six before). **No stop by design** (entries are already down-moves); holds
 overnight, typically 2–4 sessions. Restart adopts its own positions (ledger),
 with the holding period restarted.

@@ -98,6 +98,8 @@ def _flag(value, default: bool) -> bool:
 
 
 class SimBackend:
+    sizing = allocator.Settings()  # the allocator's, as shipped
+
     def __init__(
         self,
         market: MarketSim,
@@ -282,15 +284,15 @@ class SimBackend:
             raise ApiError(e.status_code, str(e)) from None
 
     def _size(self, key: str, now: float) -> dict:
-        """The allocator with its default settings (sizes by the market's state, from the data folder's
-        VIX and VIX3M days; the usual size without them). No risk weights: they need months of results."""
+        """The allocator as shipped (``sizing``): its state from the data folder's VIX and VIX3M days, where it
+        sizes by it. No risk weights: they need months of results."""
         closes = [
             {b["date"][:10]: b["close"] for b in self.market.history(s, "1 day", "1 M", True, now)}
             for s in ("VIX", "VIX3M")
         ]
         day = datetime.fromtimestamp(now, NY).date()
         state = allocator.classify(*closes, sessions_before(day, allocator.RATIO_DAYS))
-        size = allocator.size(key, allocator.Settings(), state, {})
+        size = allocator.size(key, self.sizing, state, {})
         return {"size": size, "why": f"market {state or 'state unknown'}"}
 
     def _ssr(self, symbol: str, now: float) -> dict:

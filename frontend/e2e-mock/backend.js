@@ -45,9 +45,10 @@ export const ALGOS = [
 const sized = (key, title, over) => ({ key, title, state_size: null, risk_size: null, sessions: 23, risk_ready: false, size: 1, with_both: 1, ...over })
 const BOUNDS = { least: 0.5, most: 1.5 }
 export const ALLOCATOR = {
+  last_change: { at: '2026-12-20T18:05:00-05:00', by: 'manual:dashboard', why: '', changed: {} },
   day: '2026-12-21', market: { state: 'CALM', vix: 14.8, vix3m: 17.9 }, risk_days: 126,
-  settings: { by_state: true, by_risk: false, ceiling: 1.5, state_sizes: { CALM: 0.5, NORMAL: 1, STRESSED: 1.5, CRISIS: 1.5 }, bounds: { rsi_pullback: BOUNDS, orb: BOUNDS } },
-  algos: [sized('rsi_pullback', 'RSI(2) Pullback', { state_size: 0.5, size: 0.5, risk_size: 1.2, with_both: 0.6 }), sized('orb', 'Opening Range Breakout', { risk_size: 0.8, with_both: 0.8 })],
+  settings: { by_state: false, by_risk: false, ceiling: 1.5, state_sizes: { CALM: 0.5, NORMAL: 1, STRESSED: 1.5, CRISIS: 1.5 }, bounds: { rsi_pullback: BOUNDS, orb: BOUNDS } },
+  algos: [sized('rsi_pullback', 'RSI(2) Pullback', { state_size: 0.5, risk_size: 1.2, with_both: 0.6 }), sized('orb', 'Opening Range Breakout', { risk_size: 0.8, with_both: 0.8 })],
 }
 
 const leg = (action, strike, right, mid) => ({ action, ratio: 1, right, strike, expiry: EXPIRY, bid: mid - 0.05, ask: mid + 0.05, mid, iv: 0.3, delta: 0.4, greeks_source: 'ib', data_type: 'live' })
