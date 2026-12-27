@@ -35,6 +35,8 @@ INTRADAY = [
 # VWAP's usual range from the one session there is before the day, instead of 14
 OVERRIDES = {
     "vwap_reversion": {"NOISE_DAYS": 1},
+    # its old rule; the one it runs needs weeks of days behind it: test_ofi_turn.py
+    "order_flow_imbalance": {"RULE": "book", "SYMBOLS": ["SPY"]},
     # its old, intraday rule; the one it runs holds overnight: test_soxl_after_fall.py
     "soxl_soxs": {"RULE": "momentum", "STOP_LOSS_PCT": 0.03},
 }

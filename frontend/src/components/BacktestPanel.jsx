@@ -15,7 +15,7 @@ const STATUS = {
   stopped: { tone: 'warn', label: 'Stopped' },
 }
 // Entries of these algos come from the modelled order book (see backtest/README.md).
-const BOOK_DRIVEN = new Set(['top_trade_rate', 'order_flow_imbalance'])
+const BOOK_DRIVEN = new Set(['top_trade_rate'])
 // Algos that also trade outside regular hours live (top trade rate when TTR_SESSIONS says so).
 const OFF_HOURS = new Set(['soxl_soxs', 'top_trade_rate'])
 

@@ -759,11 +759,35 @@ algo's owned positions, so a restart resumes it. Evidence
 (k 1.5, 2007-2016 net Sharpe +0.29, mostly 2008) FAILED its 2017-2025 judge
 (Sharpe -0.37, 4 of 9 years positive); on paper at the user's request. The residual book shorts large-cap stocks too.
 
-### `order_flow_imbalance_algo.py` — Level 2 microstructure scalper (RTH)
+### `order_flow_imbalance_algo.py` — with a day that turns against yesterday (RTH)
+
+`OFI_RULE=turn`, the default since 2026-12-28, on `OFI_SYMBOLS` (SOXX). Every 5 minutes from 10:30 to 15:00 (moved with an early close)
+it looks at 1-minute bars and goes with today's direction, long or short, when
+
+- the price is more than 0.6 mean daily ranges (14 sessions, gaps included) from yesterday's close,
+- yesterday went less than 0.3 ranges the same way, and
+- the last 10 minutes went against the day by more than 0.06 ranges: a pause.
+
+One trade a day (today's own fills say so, also after a restart), $5,000, an IB bracket with the stop at yesterday's close, which never moves;
+sold at 15:55. About 80 trades a year. It needs no Level 2 line.
+
+The scalper it replaced lost about $2.30 a trade on paper, ~12 times a day. A research team asked whether pressure read from price and volume
+by the minute lasts longer than its costs: volume said nothing, a large day that turns against yesterday did. The algo itself in the
+backtester (Tiered fees, SOXX, $5,000):
+
+| Days | Trades | A trade | A day | Without the 5 best trades |
+|---|---|---|---|---|
+| 2023-07..2024-11 | 113 | +$3.49 | +$1.11 | -$0.61 a day |
+| 2024-12..2026-12 | 158 | +$6.87 | +$2.13 | -$0.78 a day |
+
+Weak evidence: the rule was the best of about 1,150 looked at on 2019-01..2023-06, neither stretch is significant, 2026 lost (-$278),
+and the team's own final test failed in one of five conditions (its second half was below zero).
+
+**`OFI_RULE=book`, the old rule: Level 2 microstructure scalper.**
 
 Cont, Kukanov & Stoikov (2014): short-horizon price moves follow the
 imbalance between resting bid and ask depth. Polls `/market/depth` (top 5
-levels, geometrically down-weighted) every 2s on `OFI_SYMBOLS` (default SPY);
+levels, geometrically down-weighted) every 2s on `OFI_SYMBOLS` (default SPY under this rule);
 a ~30s window of persistent buy imbalance plus a microprice leaning above mid
 opens a long scalp (~$5,000). Exits: +0.06% target, −0.05% software stop, an
 imbalance flip, a 5-minute time stop — plus a resting −0.3% broker stop as a
@@ -875,8 +899,8 @@ every 5 minutes) to `backend/backtest/data/book/<date>/<SYMBOL>.csv`, so that
 next move — the assumption (`sim.edge`) every top trade rate backtest rests
 on. See `backend/backtest/README.md`, "Measuring the real edge".
 
-It uses the account's 3 depth lines. Stop top trade rate and order flow
-imbalance while it records, or split the lines (`TTR_DEPTH_LINES=2`,
+It uses the account's 3 depth lines. Stop top trade rate (and order flow with
+`OFI_RULE=book`) while it records, or split the lines (`TTR_DEPTH_LINES=2`,
 `REC_DEPTH_LINES=1`). It pauses outside these hours and while market
 data is not live. Before the open it records 3 books at a time into `book_pre/`
 (names from HOT_BY_VOLUME when IB leaves the top-trade-rate list empty) and gives
@@ -1033,9 +1057,10 @@ If you start/stop them manually:
 | `LCR_NOTIONAL`        | `2000` ($ per stock)        | low-close rebound |
 | `PAIR_SYMBOLS`        | `XLK:QQQ,EWA:EWC`           | pairs         |
 | `PAIR_NOTIONAL`       | `1000` (per leg)            | pairs         |
-| `OFI_SYMBOLS`         | `SPY`                       | order flow    |
+| `OFI_RULE`            | `turn` (`book`: the old Level 2 scalper) | order flow    |
+| `OFI_SYMBOLS`         | `SOXX` (`SPY` with `OFI_RULE=book`) | order flow    |
 | `OFI_NOTIONAL`        | `5000`                      | order flow    |
-| `OFI_RECORD_BOOKS`    | `0` (`1`: save every book read to `backtest/data/book_ofi/`; the dashboard's Start sets it) | order flow    |
+| `OFI_RECORD_BOOKS`    | `0` (`1`: save every book `OFI_RULE=book` reads to `backtest/data/book_ofi/`; the dashboard's Start sets it) | order flow    |
 | `OFI_MAX_BOOK_AGE`    | `10` (seconds: no entry on a book unchanged for longer) | order flow    |
 | `TTR_NATIVE_EXITS`    | `1` (`0`: software ladder)  | top trade rate|
 | `TTR_EXIT_LADDER`     | `1` (X5 exit ladder; `0`: the exits before it) | top trade rate|

@@ -129,7 +129,7 @@ dashboard card. None has passed the bar for more than paper trading.
 | `orb` | Opening-range breakout | Intraday | Kept on paper to compare real fills with the simulator; lost in every backtest period |
 | `vwap_reversion` | VWAP breakout | Intraday | Beat the rule it replaced on unseen days, but only about breaks even after costs |
 | `gap_continuation` | Momentum | Intraday | Buying gap-ups lost in every test; selling gap-downs short broke even over 2022-26 |
-| `order_flow_imbalance` | Microstructure | Scalp | Gross about zero against ~$2 of fees a trade |
+| `order_flow_imbalance` | Momentum | Intraday | With a large day that turns against yesterday; replaced an order book scalper that lost on fees. Small gain in the backtest on 2023-26, its last year lost |
 | `news_sentiment` | Event-driven | Intraday | No edge on six months of IB headlines |
 | `soxl_soxs` | Mean reversion | Overnight | SOXL the morning after a falling day: each year of 2019-24 positive on days not looked at before, lost in autumn 2026 |
 | `etf_dual_momentum` | Trend following | Multi-month | +79% vs +186% for holding SPY (2017-26 replay) |

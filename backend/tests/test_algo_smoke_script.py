@@ -29,7 +29,7 @@ from app.services.market_service import market_service
 from tests.test_agents_workflow import Broker
 from utils import BackendClient, OwnershipLedger, run_logger
 
-CHECKS = 31
+CHECKS = 32
 MORNING = datetime(
     2026, 12, 21, 10, 30, tzinfo=NY
 ).timestamp()  # the algos close another way at night
@@ -169,6 +169,10 @@ async def yes(*args):
     return True
 
 
+async def all_of_them(self, pos):
+    return pos.shares
+
+
 def whole_position(close):
     async def everything(self, symbol, shares=None):
         return await close(self, symbol)
@@ -182,7 +186,7 @@ def whole_position(close):
         (BackendClient, "adopt_exit_order", nothing, "vwap: started in an outage"),
         (BackendClient, "close_symbol", whole_position(BackendClient.close_symbol), "its close"),
         (OwnershipLedger, "cap", lambda *args: None, "it owns nothing then"),
-        (algo_smoke.ofi.OrderFlowImbalanceAlgo, "_sold_elsewhere", nothing, "isn't sold again"),
+        (algo_smoke.ofi.TurnDayAlgo, "_held", all_of_them, "isn't sold again"),
         (algo_smoke.vwap.VwapReversionAlgo, "_release_stop", yes, "one working at a time"),
     ],
     ids=["second-stop", "whole-position", "ledger", "sold-again", "stop-beside-a-stop"],

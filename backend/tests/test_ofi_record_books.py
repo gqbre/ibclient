@@ -97,7 +97,7 @@ def test_a_backtest_never_records(tmp_path, monkeypatch):
     start = NOW.timestamp()
     result = runner.run_window(
         {"algo": "order_flow_imbalance", "data_dir": str(tmp_path), "start": start,
-         "end": start + 5, "overrides": {}}
+         "end": start + 5, "overrides": {"RULE": "book"}}
     )  # fmt: skip
     assert result["error"] is None
     assert seen == [False] and ofi.RECORD_BOOKS is True

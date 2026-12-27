@@ -458,18 +458,17 @@ EXPECTATIONS = {
         since="2026-12-28",
         run_env="73ee513b",
     ),
-    # Re-set 2026-12-04 for SOXX (#140 moved it off XLF 11-26 without a new expectation, so the
-    # check pooled both symbols against XLF's one-day sd: -2.57 over 186 trades, OUTSIDE -2.49..-1.91;
-    # with the real sd, $2.98, it was inside). From the SOXX paper trades 11-27..12-04: 125, mean
-    # -$2.77 at Fixed, sd $3.00, 10-40 a day, worst -$7.20. Judged on new days only (from 12-07).
+    # Re-set 2026-12-27 for its new rule (OFI_RULE=turn), before its first day: the algo itself in the
+    # backtester on SOXX, 865 days 2023-07..2026-12 that the rule wasn't found on, at Fixed: 271 trades
+    # (0.31 a day), $4.54 each, sd $70, worst -$130. The scalper before it made -$2.27 a trade, ~12 a day.
     "order_flow_imbalance": Expectation(
-        -2.8,
-        3.0,
-        (0, 40),
-        15.0,
+        4.5,
+        70.0,
+        (0, 1),
+        250.0,
         40,
-        source="SOXX paper 11-27..12-04",
-        since="2026-12-07",
+        source="turn-day rule on SOXX, 2023-07..2026-12",
+        since="2026-12-28",
         run_env="589f8283",
     ),
     "news_sentiment": Expectation(
