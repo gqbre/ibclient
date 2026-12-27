@@ -136,10 +136,10 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R97 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R98 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R99 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
-| R100 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R100 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R101 | 2026-12-26 | - | - | - | yes | PASS | pre-registered locally | none |
 | R102 | 2026-12-26 | - | - | - | yes | PASS | pre-registered locally | none |
-| R103 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R103 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R104 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R105 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R106 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
@@ -147,8 +147,10 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R108 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R109 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R110 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
-| R111 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
-| R112 | 2026-12-26 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R111 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R112 | 2026-12-26 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
 <!-- registry:end -->
 
 ## Variants tried per dataset
