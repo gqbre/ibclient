@@ -64,13 +64,13 @@ All algos follow the same execution rules (mechanics in `utils/`):
 The algos decide what to trade; the backend decides how much (`app/core/allocator.py`, set on the dashboard's *Allocator* card, kept
 in `backtest/data/allocator/`: `settings.json`, and in `changes.jsonl` every change with its time, who and why). Every trading algo
 multiplies its usual size (dollars, or dollars at risk) by its answer, asked at the first purchase of a day. No exit or stop depends on
-it, and while it doesn't answer the size is the usual one. Two parts, each with its own switch, **both off** as shipped: every algo then
+it (a pair's dollar stop goes with what the pair cost), a hard cap in dollars never rises with it, and if it doesn't answer that day's size is the usual one. Two parts, each with its own switch, **both off** as shipped: every algo then
 trades its usual size, and the card shows what each part would give.
 
 - **By the market's state** (VIX): see `low_close_rebound_algo.py` below.
 - **By risk**: on the first session of a month each algo gets one over the standard deviation of its last 126 sessions'
   results, 0.5 to 1.5 times the mean, scaled so that the average stays 1. It needs 126 saved sessions of an algo; from 20 on
-  the card shows what it would be. A day traded at another size is converted to the usual one first
+  the card shows what it would be. A trade opened at another size is converted to the usual one first
   (`backtest/data/allocator/<day>.json` records the sizes given).
 - **Shadow record**: beside the sizes given, each day's file keeps under `would` what each algo would have been given
   with both parts switched on, from its first purchase that day. While the switches are off this is the allocator's paper
@@ -652,7 +652,9 @@ buying what others must sell pays more when the market is nervous.
 | Beats the states moved to other days | 98.6% | 98.8% |
 | Worst entry day | −$753 → −$1,128 | −$2,761, the same |
 
-Two thirds of low-close rebound's gain is simply the larger size ($5,434 of $8,158 with the states moved to other
+**Not proven: leave it off.** At equal risk (sizes scaled so that the days swing as much as at the usual size) it gave RSI pullback +8.0% and
+low-close rebound +2.7%, better than only 70.9% and 83.4% of the states moved to other days: no more than chance. The dollars above come
+mostly from being larger on the wilder days. Judge any other version at equal risk. Two thirds of low-close rebound's gain is simply the larger size ($5,434 of $8,158 with the states moved to other
 days); its worst stretch grows too, $2,111 → $3,157, and up to $15,000 is in use instead of $10,000. RSI pullback earns more with less
 money. The days had all been read before, though never split by state, and it was the only one of six versions that held up
 (for the trend algos and pairs no size by state did), so expect less than this. The cutoffs weren't fitted;

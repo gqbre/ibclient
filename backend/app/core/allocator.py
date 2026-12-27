@@ -5,7 +5,8 @@ dashboard, both off until the owner turns one on; until then every algo trades i
 
   * **the market's state**: algos that buy what has just fallen buy less when the market is calm and more
     when it is stressed, by VIX and VIX3M before the open (Nagel, RFS 2012: buying what others must sell
-    pays more then). Tested on 2009-26 for six algos; it held for two.
+    pays more then). NOT PROVEN: of six algos tested on 2009-26 it made more dollars for two, but most of
+    that came from being larger on the wilder days; at equal risk it is no better than chance.
   * **risk**: once a month, less for the algos whose results swing most. Tested on the same trades:
     a steadier total. More for those that did well lately was tested beside it and lost.
 

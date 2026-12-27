@@ -113,7 +113,7 @@ export default function AllocatorCard({ live }) {
           <div className="grid gap-3 p-3 md:grid-cols-2">
             <Switch
               label="Size by the market's state"
-              hint="The algos ticked below buy less when the market is calm and more when it is stressed (VIX)."
+              hint="The algos ticked below buy less when the market is calm and more when it is stressed (VIX). Not proven: at equal risk no better than chance."
               on={form.by_state}
               onChange={(by_state) => edit({ by_state })}
             />

@@ -266,14 +266,16 @@ def test_risk_sizes_apply_once_switched_on_with_enough_sessions(market):
     assert ask("gap_continuation") == {"size": 0.5, "why": "risk x 0.50"}
 
 
-def test_a_day_traded_at_half_size_counts_as_if_at_full(market):
-    paper_days(60)
-    whole = service.results()["orb"]
-    d = [x for x in scorecard.saved_days(service.executions, "9999") if x < "2026-12-01"][-1]
+def test_a_trade_counts_at_the_usual_size_by_the_day_it_was_opened(market):
+    """Bought at half the size on Monday, sold on Tuesday when the size was 1.5."""
+    buy, sell = trade(1, "rsi_pullback", "2026-11-23", 40)
+    sell["time"] = "2026-11-24T16:00:00+00:00"
+    scorecard.save(service.executions, [buy, sell, *trade(2, "rsi_pullback", "2026-11-24", 30)])
     service.folder.mkdir(exist_ok=True)
-    (service.folder / f"{d}.json").write_text(json.dumps({"sizes": {"orb": 0.5}}))
-    service._results = None
-    assert service.results()["orb"] == [*whole[:-1], 2 * whole[-1]]
+    for day, size in (("2026-11-23", 0.5), ("2026-11-24", 1.5)):
+        text = json.dumps({"sizes": {"rsi_pullback": size}})
+        (service.folder / f"{day}.json").write_text(text)
+    assert service.results()["rsi_pullback"] == [pytest.approx(40 / 0.5 + 30 / 1.5)]
 
 
 def test_a_day_without_a_trade_is_zero_from_the_algos_first_one_on(market):
@@ -308,18 +310,22 @@ def test_on_a_weekend_it_is_about_the_next_session(market):
 # ---- the algos
 
 
-def test_an_algo_asks_once_a_day_and_trades_its_usual_size_unanswered(broker, monkeypatch):
+def test_an_algo_asks_once_a_day_and_has_one_size_all_day(broker, monkeypatch):
     said, now = [], [datetime(2026, 12, 23, 10, 0, tzinfo=NY)]
     monkeypatch.setattr(client_module, "now_ny", lambda: now[0])
 
     async def go():
         client, out = BackendClient(log=said.append, owner="orb"), []
         client.http = broker.client()
-        out.append(await client.size_today())  # not answered: asked again
-        for answer in (0.5, 1.5):
+        for answer in (0.5, 1.5):  # the second comes too late for today
             broker.sizes["orb"] = answer
             out.append(await client.size_today())
         now[0] += timedelta(days=1)
+        out.append(await client.size_today())
+        now[0] += timedelta(days=1)
+        broker.sizes.clear()  # not answered: the usual size, also once it would answer again
+        out.append(await client.size_today())
+        broker.sizes["orb"] = 0.5
         out.append(await client.size_today())
         await client.aclose()
         nobody = BackendClient(log=said.append)
@@ -327,7 +333,7 @@ def test_an_algo_asks_once_a_day_and_trades_its_usual_size_unanswered(broker, mo
         await nobody.aclose()
         return out
 
-    assert asyncio.run(go()) == [1.0, 0.5, 0.5, 1.5, 1.0]
+    assert asyncio.run(go()) == [0.5, 0.5, 1.5, 1.0, 1.0, 1.0]
     assert said == [f"allocator: size x {x} today (test)" for x in (0.5, 1.5)]
 
 

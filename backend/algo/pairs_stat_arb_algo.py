@@ -98,7 +98,7 @@ MAX_HOLD_DAYS = 15
 # Sizing / risk
 LEG_NOTIONAL = float(os.environ.get("PAIR_NOTIONAL", "1000"))  # per leg, per pair
 EXIT_PNL_READS = 3  # executions reads (1 s apart) for a closing order's realized P&L (it comes with the commission report)
-PAIR_STOP_DOLLARS = -60.0  # combined-leg unrealized stop (~3% of pair notional)
+PAIR_STOP_DOLLARS = -60.0  # combined-leg unrealized stop of a pair of 2 x LEG_NOTIONAL (3% of it)
 COOLDOWN_HOURS = 12  # after any exit, let the spread establish a new regime
 
 # Execution
@@ -667,6 +667,14 @@ class PairsStatArbAlgo:
             total += float(pnl)
         return total
 
+    @staticmethod
+    def _pair_stop(pair: OpenPair, positions: dict[str, dict]) -> float:
+        """PAIR_STOP_DOLLARS in proportion to what the pair cost: a pair opened at half the size stops at half
+        the loss. The whole amount when TWS doesn't say what a leg cost."""
+        legs = [positions[s] for s in (pair.sym_a, pair.sym_b)]
+        costs = [abs(float(p.get("position") or 0) * float(p.get("avgCost") or 0)) for p in legs]
+        return PAIR_STOP_DOLLARS * (sum(costs) / (2 * LEG_NOTIONAL) if all(costs) else 1.0)
+
     async def _monitor(self, positions: dict[str, dict]) -> None:
         for key, pair in list(self.open_pairs.items()):
             # A missing leg means a manual close or a rejected short got us
@@ -686,7 +694,7 @@ class PairsStatArbAlgo:
                 continue
 
             unrealized = self._pair_unrealized(pair, positions)
-            if unrealized is not None and unrealized <= PAIR_STOP_DOLLARS:
+            if unrealized is not None and unrealized <= self._pair_stop(pair, positions):
                 await self._close_pair(pair, f"dollar-stop ({unrealized:+.2f})")
                 continue
 

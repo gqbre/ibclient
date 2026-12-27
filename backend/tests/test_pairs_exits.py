@@ -222,3 +222,10 @@ def test_a_stock_is_opened_by_the_allocators_size(broker, book, monkeypatch, siz
     monkeypatch.setattr(ps, "residual_side", lambda held, s: held or 1)  # GS isn't held: bought
     orders = cycle(broker, book, book._res_decide)
     assert [o for o in orders if o[0] == "GS"] == [("GS", "BUY", shares)], orders
+
+
+@pytest.mark.parametrize(("loss", "closed"), [(-29.99, False), (-30.01, True)])
+def test_a_pair_of_half_the_size_stops_at_half_the_loss(broker, desk, loss, closed):
+    hold(broker, desk, {"EWA": -10, "EWC": 10}, loss / 2)
+    desk.open_pairs[PAIR].shares_a = desk.open_pairs[PAIR].shares_b = 10
+    assert bool(cycle(broker, desk)) is closed
