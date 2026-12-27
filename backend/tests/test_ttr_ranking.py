@@ -166,7 +166,11 @@ def test_ranking_logs_every_ranked_name(ranked_algo, monkeypatch):
         await algo.backend.aclose()
 
     asyncio.run(run())
-    assert {name for name, _ in rows} == {"top_trade_rate_rank", "top_trade_rate_turns"}
+    assert {name for name, _ in rows} == {
+        "top_trade_rate_rank",
+        "top_trade_rate_shadow",
+        "top_trade_rate_turns",
+    }
     rows = [(name, r) for name, r in rows if name == "top_trade_rate_rank"]
     assert sorted(r["symbol"] for _, r in rows) == sorted(names)
     assert sum(r["watched"] for _, r in rows) == 3

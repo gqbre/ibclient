@@ -193,6 +193,8 @@ def run_window(task: dict) -> dict:
                 raise ValueError(f"{module_name} has no constant {name}{hint}")
         if hasattr(module, "RECORD_BOOKS"):  # never simulated books in the recordings
             constants = constants | {"RECORD_BOOKS": False}
+        if hasattr(module, "SHADOW_RANK"):  # a log for live days: here it only costs requests
+            constants = constants | {"SHADOW_RANK": False}
         saved = {name: getattr(module, name) for name in constants}
         for name, value in constants.items():
             setattr(module, name, value)

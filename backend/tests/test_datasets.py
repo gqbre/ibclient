@@ -70,6 +70,7 @@ def tree(tmp_path):
         "backtest/results/study/out.txt",
         "algo/logs/top_trade_rate_journal.csv",
         "algo/logs/top_trade_rate_rank.csv",
+        "algo/logs/top_trade_rate_shadow.csv",
         "algo/logs/orb.pid",
     ):
         path = tmp_path / rel
@@ -94,6 +95,8 @@ def test_backup_plan_lays_the_bucket_out_by_tier(tree):
     assert (
         plan["algo/logs/top_trade_rate_rank.csv"] == "recordings/journals/top_trade_rate_rank.csv"
     )
+    shadow = "top_trade_rate_shadow.csv"
+    assert plan[f"algo/logs/{shadow}"] == f"recordings/journals/{shadow}"
     # sensitive recordings sit under their own top-level prefix, same sub-layout
     assert plan["backtest/data/executions"] == "sensitive/data/executions"
     assert (
