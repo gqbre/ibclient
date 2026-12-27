@@ -355,10 +355,10 @@ contents (PR #88 wiped the backtest data this way).
   tools set `manual:mcp`). Open orders and executions return `orderRef`
 - Allocator (`app/core/allocator.py` the rules, `services/allocator_service.py` data + settings, `GET /allocator/`, `POST /allocator/settings`,
   `GET /allocator/size/{key}`): what every trading algo multiplies its usual size by, `BackendClient.size_today()`, asked once a day at the first
-  purchase (no answer = 1; never for an exit or stop; the agents in `agents/account.py`). By the market's state (VIX, VIX / VIX3M before
+  purchase (no answer = 1 that day; never for an exit or stop; a hard cap never rises with it; the agents in `agents/account.py`). By the market's state (VIX, VIX / VIX3M before
   the open: x 0.5 / 1 / 1.5 / 1.5) and by risk (monthly, one over the sd of 126 sessions), BOTH OFF until the owner switches them on,
   within bounds and a ceiling. Every algo has a line in `DECIDED`: it follows a part, or the reason why not (by state only the two rebound
-  algos, where it was tested and held; one that trades both ways or buys and sells options needs a test for each side); the owner's boxes
+  algos, and even there it is not proven: no better than chance at equal risk; one that trades both ways or buys and sells options needs a test for each side); the owner's boxes
   overrule it. A new algo needs that line and one call. Every setting on the dashboard's Allocator card, kept in `backtest/data/allocator/`
   (`settings.json`, every change with who and why in `changes.jsonl`, the sizes given by day; backed up). More for recent winners was
   tested and lost. The simulator answers with the settings as shipped

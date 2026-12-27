@@ -341,17 +341,16 @@ class BackendClient:
     async def size_today(self) -> float:
         """What the allocator (``app/core/allocator.py``, set on the dashboard) multiplies this algo's usual
         size by today: ``dollars = NOTIONAL * await self.backend.size_today()``. For new positions only: no
-        exit or stop may depend on it. Asked once a day, so all of a day's purchases have one size; 1
-        while it isn't answered (then asked again at the next purchase)."""
+        exit or stop may depend on it. Asked once a day, so all of a day's purchases have one size: 1 if it
+        isn't answered then."""
         day = now_ny().date()
         if self.owner and self._size[0] != day:
             answer = await self.get(f"/allocator/size/{self.owner}", quiet=True)
             data = (answer or {}).get("data") or {}
-            if not isinstance(data.get("size"), int | float):
-                return 1.0
-            self._size = (day, float(data["size"]))
-            if data["size"] != 1:
-                self.log(f"allocator: size x {data['size']:g} today ({data.get('why')})")
+            known = isinstance(data.get("size"), int | float)
+            self._size = (day, float(data["size"]) if known else 1.0)
+            if self._size[1] != 1:
+                self.log(f"allocator: size x {self._size[1]:g} today ({data.get('why')})")
         return self._size[1] if self.owner else 1.0
 
     async def fundamentals(self, symbol: str, quarters: int = 4) -> dict | None:

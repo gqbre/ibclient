@@ -89,18 +89,31 @@ def test_a_replay_is_reproducible(day, algo):
     assert first["trades"] == again["trades"] and first["requests"] == again["requests"]
 
 
-@pytest.mark.parametrize(
-    "algo", ["orb", "vwap_reversion", "gap_continuation", "top_trade_rate", "order_flow_imbalance"]
-)
+def sized_trades(day, algo, size, monkeypatch):
+    """(shares at the usual size, shares at ``size``, entry price) of the trades both replays make."""
+    whole = replay(day, algo)["trades"]
+    monkeypatch.setattr(SimBackend, "_size", lambda *_: {"size": size, "why": "test"})
+    other = {(t["symbol"], t["entry_time"]): t["shares"] for t in replay(day, algo)["trades"]}
+    keys = [(t["symbol"], t["entry_time"]) for t in whole]
+    return [(t["shares"], other[k], t["entry_price"]) for t, k in zip(whole, keys, strict=True) if k in other]  # fmt: skip
+
+
+@pytest.mark.parametrize("algo", ["orb", "vwap_reversion", "gap_continuation", "order_flow_imbalance"])  # fmt: skip
 def test_the_allocators_size_scales_what_an_algo_buys(day, algo, monkeypatch):
     if algo not in day[2]:
         pytest.skip("no trade that day")
-    # top trade rate skips a trade whose fees are 40% of its risk: smaller, it may not trade at all
-    size = 1.5 if algo == "top_trade_rate" else 0.5
-    whole = replay(day, algo)["trades"]
-    monkeypatch.setattr(SimBackend, "_size", lambda *_: {"size": size, "why": "test"})
-    sized = {(t["symbol"], t["entry_time"]): t["shares"] for t in replay(day, algo)["trades"]}
-    both = [
-        (t["shares"], sized[k]) for t in whole if (k := (t["symbol"], t["entry_time"])) in sized
-    ]
-    assert both and all(abs(b - size * a) <= 1.5 for a, b in both), both
+    both = sized_trades(day, algo, 0.5, monkeypatch)
+    assert both and all(abs(half - 0.5 * whole) <= 1.5 for whole, half, _ in both), both
+
+
+@pytest.mark.parametrize("algo", ["orb", "top_trade_rate"])
+def test_a_larger_size_risks_more_but_raises_no_cap(day, algo, monkeypatch):
+    """Both size by the risk to the stop, with at most $1,500 in a trade. (Top trade rate at half the size
+    may not trade: its fees are then 40% of the risk.)"""
+    if algo not in day[2]:
+        pytest.skip("no trade that day")
+    both = sized_trades(day, algo, 1.5, monkeypatch)
+    assert both and all(more * price <= 1510 for _, more, price in both), both
+    assert all(whole <= more <= 1.5 * whole + 1.5 for whole, more, _ in both), both
+    if algo == "top_trade_rate":
+        assert any(more > whole for whole, more, _ in both), both

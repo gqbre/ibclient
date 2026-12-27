@@ -602,7 +602,8 @@ class Account:
         distance = idea.stop_ranges * facts.day_range
         size = await self.backend.size_today()  # the allocator's: 1 unless the owner sizes it
         risk = limits.risk_usd * idea.conviction * size
-        shares = int(min(risk / distance, limits.position_usd * size / limit))
+        most = limits.position_usd * min(size, 1)  # a cap: a larger size doesn't raise it
+        shares = int(min(risk / distance, most / limit))
         stop = round(limit - side * distance, 2)
         if limit > limits.position_usd:
             raise Refused(f"One share costs more than the {limits.position_usd:.0f} allowed.")
