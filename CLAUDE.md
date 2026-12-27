@@ -360,7 +360,7 @@ contents (PR #88 wiped the backtest data this way).
   within bounds and a ceiling. Every algo has a line in `DECIDED`: it follows a part, or the reason why not (by state only the two rebound
   algos, and even there it is not proven: no better than chance at equal risk; one that trades both ways or buys and sells options needs a test for each side); the owner's boxes
   overrule it. A new algo needs that line and one call. Every setting on the dashboard's Allocator card, kept in `backtest/data/allocator/`
-  (`settings.json`, every change with who and why in `changes.jsonl`, the sizes given by day; backed up). More for recent winners was
+  (`settings.json`, every change with who and why in `changes.jsonl`, the sizes given by day and under `would` those both parts on would give, the paper record while off; backed up). More for recent winners was
   tested and lost. The simulator answers with the settings as shipped
 - Day loss limit of the whole account (`app/core/day_loss.py`, `IB_DAY_LOSS_PCT`, 3% of what the day began with, 0 = off): IB's daily P&L,
   open positions included, read every 10 s by the backend (`services/day_loss_watch`), past the limit for 60 s (IB's figure dips

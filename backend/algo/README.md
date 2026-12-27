@@ -72,6 +72,9 @@ trades its usual size, and the card shows what each part would give.
   results, 0.5 to 1.5 times the mean, scaled so that the average stays 1. It needs 126 saved sessions of an algo; from 20 on
   the card shows what it would be. A trade opened at another size is converted to the usual one first
   (`backtest/data/allocator/<day>.json` records the sizes given).
+- **Shadow record**: beside the sizes given, each day's file keeps under `would` what each algo would have been given
+  with both parts switched on, from its first purchase that day. While the switches are off this is the allocator's paper
+  record: the day's real fills at size 1 next to the size it would have used. Only the sizes given convert a day's result.
 
 Every algo has a line in `DECIDED` that says for each part whether it follows it, or why not; the card shows the reason beside the
 algo's two boxes, where the owner can decide otherwise. By state only the two rebound algos follow. An algo that trades both ways, or

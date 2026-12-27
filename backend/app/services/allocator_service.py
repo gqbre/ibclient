@@ -6,7 +6,9 @@ All of it is kept in ``backtest/data/allocator`` (backed up like the recordings)
   * ``changes.jsonl``: every change of them, when, by whom and why, with the old and the new values.
   * ``<day>.json``: the sizes given to the algos: what was decided, and what the result of a trade
     opened that day must be divided by before the next risk weights are taken from it, else a smaller size
-    would read as a calmer algo.
+    would read as a calmer algo. Beside them (``would``) what each algo would have been given with both
+    parts switched on: the allocator's paper record while its switches are off. Only ``sizes`` is
+    divided by.
 """
 
 import json
@@ -109,11 +111,17 @@ class AllocatorService:
             self._state = (day, found)  # complete: it can't change during the day
         return found
 
-    def _given(self, day: str) -> dict:
+    def _kept(self, day: str) -> dict:
+        """The day's file: {market, sizes, would}; {} when there is none or it can't be read."""
         try:
-            return json.loads((self.folder / f"{day}.json").read_text())["sizes"]
-        except OSError, ValueError, KeyError:
+            kept = json.loads((self.folder / f"{day}.json").read_text())
+        except OSError, ValueError:
             return {}
+        return kept if isinstance(kept, dict) else {}
+
+    def _given(self, day: str) -> dict:
+        sizes = self._kept(day).get("sizes")
+        return sizes if isinstance(sizes, dict) else {}
 
     def results(self) -> dict[str, list[float]]:
         """Each algo's dollars by session, from its first trade to the end of last month (the weights change
@@ -160,16 +168,24 @@ class AllocatorService:
         if settings.by_risk and own.by_risk:
             why.append(f"risk x {weights[key]:.2f}" if key in weights else "risk: too few sessions")
         size = rules.size(key, settings, market["state"], weights)
-        self._record(key, size, market)
+        both = settings.model_copy(update={"by_state": True, "by_risk": True})
+        would = rules.size(key, both, market["state"], self._weights(both))
+        self._record(key, size, would, market)
         return {"size": size, "why": ", ".join(why) or "the usual size"}
 
-    def _record(self, key: str, size: float, market: dict) -> None:
+    def _record(self, key: str, size: float, would: float, market: dict) -> None:
+        """``size`` as given; ``would``: with both parts switched on (the shadow record)."""
         day = str(self.day())
-        given = self._given(day)
-        if given.get(key) == size:
+        kept = self._kept(day)
+        given, shadow = self._given(day), kept.get("would")
+        shadow = shadow if isinstance(shadow, dict) else {}
+        if given.get(key) == size and shadow.get(key) == would:
             return
         try:
-            _write(self.folder / f"{day}.json", {"market": market, "sizes": given | {key: size}})
+            _write(
+                self.folder / f"{day}.json",
+                {"market": market, "sizes": given | {key: size}, "would": shadow | {key: would}},
+            )
         except OSError as e:
             log.error("allocator: the day's sizes can't be saved (%s)", e)
 

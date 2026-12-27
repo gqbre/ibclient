@@ -173,6 +173,7 @@ def test_an_algo_gets_its_size_and_why_and_it_is_recorded(market, by_state):
     assert ask("orb") == {"size": 1.0, "why": "the usual size"}  # stress doesn't help it
     kept = json.loads((service.folder / "2026-12-23.json").read_text())
     assert kept["sizes"] == {"rsi_pullback": 0.5, "orb": 1.0} and kept["market"]["vix"] == 14.0
+    assert kept["would"] == kept["sizes"]  # no risk weights yet: both parts on gives the same
     assert market.asked == [("VIX", "1 day", True, "CBOE"), ("VIX3M", "1 day", True, "CBOE")]
     assert api_request("GET", "/allocator/size/book_recorder").status_code == 404
 
