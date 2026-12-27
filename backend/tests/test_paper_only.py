@@ -48,6 +48,7 @@ SENDS_NO_ORDER = {
     "/watchlist/reload",
     "/algos/{key}/start",
     "/algos/{key}/stop",
+    "/allocator/settings",
     "/backtests/run",
     "/backtests/{run_id}",
     "/backtests/{run_id}/stop",

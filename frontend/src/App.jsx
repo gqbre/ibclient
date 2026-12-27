@@ -11,6 +11,7 @@ import ExposureChart from './components/ExposureChart'
 import OrdersPanel from './components/OrdersPanel'
 import AgentCard from './components/AgentCard'
 import AlgosPanel from './components/AlgosPanel'
+import AllocatorCard from './components/AllocatorCard'
 import BacktestPanel from './components/BacktestPanel'
 import CalendarCard from './components/CalendarCard'
 import ScorecardCard from './components/ScorecardCard'
@@ -280,6 +281,8 @@ export default function App() {
             document.getElementById('backtests')?.scrollIntoView({ behavior: 'smooth' })
           }}
         />
+
+        <AllocatorCard live={live} />
 
         <AgentCard onSelectSymbol={setPicked} />
 

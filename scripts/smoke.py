@@ -75,6 +75,8 @@ NOT_CALLED = {
     "POST /options/order": "an option order: by hand, after a preview",
     "POST /options/strategy": "an option order: by hand, after a preview",
     "POST /options/positions/close/{con_id}": "needs an option position",
+    "POST /allocator/settings": "changes the algos' sizes",
+    "GET /allocator/size/{key}": "records the size as given to the algo",
     "POST /orders/bracket": "an order: by hand (dashboard ticket)",
     "POST /orders/cancel-all": "kill switch: cancels the algos' stops too",
     "POST /orders/market": "an order: --orders uses limits",
@@ -300,6 +302,7 @@ class Smoke:
         c("GET", "/algos/top_trade_rate/log?lines=20")
         c("GET", "/algos/nope/log", expect=(404,))
         c("GET", "/agents/decisions", nonempty=False)
+        c("GET", "/allocator/")
         bt = c("GET", "/backtests/")
         c("GET", "/backtests/scorecard")
         c("GET", "/backtests/calendar", nonempty=False)

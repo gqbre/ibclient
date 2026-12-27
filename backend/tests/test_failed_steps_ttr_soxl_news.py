@@ -256,11 +256,13 @@ def test_news_buys_nothing_when(broker, news, monkeypatch, why):
     assert algo.active == {} and len(broker.sent()) == (1 if why in ("no fill", "refused") else 0)
 
 
-def test_news_buys_once_it_can(broker, news):
+@pytest.mark.parametrize("size", [1.0, 0.5])
+def test_news_buys_once_it_can(broker, news, size):
     ns, algo = news
+    broker.sizes["news_sentiment"] = size
     do(algo, lambda: algo._enter("AAPL", "RTH", 5))
     ((kind, shares, limit),) = broker.sent()
-    assert kind == "limit" and shares == int(ns.TARGET_NOTIONAL // limit) and limit > 100.0
+    assert kind == "limit" and shares == int(ns.TARGET_NOTIONAL * size // limit) and limit > 100.0
     assert algo.active["AAPL"].shares == shares
 
 

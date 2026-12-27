@@ -14,7 +14,7 @@ early closes), using daily bars whose last bar is today's session so far:
   * exit: a held symbol whose price is above its 5-day average, or that has
     been held RSI_MAX_HOLD_DAYS sessions, is sold
   * entry: a symbol not held, price above its 200-day average, RSI(2) below
-    RSI_ENTRY is bought for RSI_NOTIONAL dollars
+    RSI_ENTRY is bought for RSI_NOTIONAL dollars times the allocator's size
 
 No stop by design: the entries are already down-moves and the rule's
 published tests lose with stops; the trend filter, the time exit and the
@@ -194,9 +194,10 @@ class RsiPullbackAlgo:
         price = await self._limit_price(symbol, "BUY")
         if price is None:
             return False
-        shares = int(NOTIONAL // price)
+        dollars = NOTIONAL * await self.backend.size_today()
+        shares = int(dollars // price)
         if shares < 1:
-            log(f"[{symbol}] ${NOTIONAL:.0f} buys < 1 share @ {price:.2f}")
+            log(f"[{symbol}] ${dollars:.0f} buys < 1 share @ {price:.2f}")
             return True  # nothing to retry today
         result = await self.backend.fill_limit(symbol, "BUY", shares, price)
         filled = int(result.get("filled") or 0) if result else 0

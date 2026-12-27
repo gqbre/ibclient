@@ -65,6 +65,7 @@ class MockBroker:
             True  # False: a close is accepted but rests (after hours) and the position stays
         )
         self.positions_fail = False  # /positions/ answers 500
+        self.sizes = {}  # algo key -> what the allocator answers (absent: 404)
         self.ssr = {}  # symbol -> /market/ssr restricted (True / False / None); absent: 404
         self.on_close_status = {}  # symbol -> status /orders/on-close answers (PreSubmitted)
         # symbol -> execution rows a close of it produces; like IB's they arrive late: the first
@@ -87,6 +88,9 @@ class MockBroker:
             if sym not in self.ssr:
                 return httpx.Response(404)
             return ok({"symbol": sym, "restricted": self.ssr[sym]})
+        if path.startswith("/allocator/size/"):
+            size = self.sizes.get(path.rsplit("/", 1)[1])
+            return ok({"size": size, "why": "test"}) if size is not None else httpx.Response(404)
         if path.startswith("/market/price/"):
             sym = path.rsplit("/", 1)[1]
             return ok({"symbol": sym, "price": self.quotes.get(sym, {}).get("last")})
@@ -353,6 +357,17 @@ def isolated_conn_events(tmp_path, monkeypatch):
     monkeypatch.setattr(conn_events, "DIR", tmp_path / "ib_events")
     yield
     conn_events.enable(False)
+
+
+@pytest.fixture(autouse=True)
+def isolated_allocator(tmp_path, monkeypatch):
+    """The allocator's settings and recorded sizes are kept in a per-test folder."""
+    from app.services.allocator_service import allocator_service
+
+    monkeypatch.setattr(allocator_service, "folder", tmp_path / "allocator")
+    monkeypatch.setattr(allocator_service, "executions", str(tmp_path / "executions"))
+    monkeypatch.setattr(allocator_service, "_state", None)
+    monkeypatch.setattr(allocator_service, "_results", None)
 
 
 @pytest.fixture(autouse=True)

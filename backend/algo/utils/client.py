@@ -9,6 +9,7 @@ import functools
 import os
 import uuid
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import httpx
@@ -16,6 +17,7 @@ import httpx
 from app.core import clock
 from app.core.order_tags import algo_ref
 from utils.ledger import OwnershipLedger
+from utils.market_hours import now_ny
 
 DETAIL_CHARS = 200  # of the backend's error detail, in a log line
 
@@ -127,7 +129,8 @@ class BackendClient:
         ``ledger=False`` keeps the tag but no share ledger: the ledger is
         keyed by stock symbol, so an options algo — whose positions share
         their underlying's symbol — tracks its trades itself."""
-        self.log = log
+        self.log, self.owner = log, owner
+        self._size: tuple[date | None, float] = (None, 1.0)  # ``size_today``'s answer
         self._past_stop: dict[str, float] = {}  # symbol -> since when the price is past its stop
         self.orders_in_progress = 0  # ``order_work`` running now; ``run_algo`` waits for 0
         self._data_live, self._data_checked_at = True, float("-inf")
@@ -334,6 +337,22 @@ class BackendClient:
         data = await self.get(f"/market/ssr/{symbol}")
         value = (data.get("data") or {}).get("restricted") if data and data.get("success") else None
         return bool(value) if value is not None else None
+
+    async def size_today(self) -> float:
+        """What the allocator (``app/core/allocator.py``, set on the dashboard) multiplies this algo's usual
+        size by today: ``dollars = NOTIONAL * await self.backend.size_today()``. For new positions only: no
+        exit or stop may depend on it. Asked once a day, so all of a day's purchases have one size; 1
+        while it isn't answered (then asked again at the next purchase)."""
+        day = now_ny().date()
+        if self.owner and self._size[0] != day:
+            answer = await self.get(f"/allocator/size/{self.owner}", quiet=True)
+            data = (answer or {}).get("data") or {}
+            if not isinstance(data.get("size"), int | float):
+                return 1.0
+            self._size = (day, float(data["size"]))
+            if data["size"] != 1:
+                self.log(f"allocator: size x {data['size']:g} today ({data.get('why')})")
+        return self._size[1] if self.owner else 1.0
 
     async def fundamentals(self, symbol: str, quarters: int = 4) -> dict | None:
         """What ``symbol``'s company had reported before today (revenue, profit, cash, shares ...,

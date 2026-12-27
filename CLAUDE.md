@@ -353,6 +353,15 @@ contents (PR #88 wiped the backtest data this way).
 - Order tags: a middleware puts the request's `X-Order-Ref` header in a
   context variable and the services stamp it on every order they place (MCP
   tools set `manual:mcp`). Open orders and executions return `orderRef`
+- Allocator (`app/core/allocator.py` the rules, `services/allocator_service.py` data + settings, `GET /allocator/`, `POST /allocator/settings`,
+  `GET /allocator/size/{key}`): what every trading algo multiplies its usual size by, `BackendClient.size_today()`, asked once a day at the first
+  purchase (no answer = 1; never for an exit or stop; the agents in `agents/account.py`). By the market's state (VIX, VIX / VIX3M before
+  the open: x 0.5 / 1 / 1.5 / 1.5) and by risk (monthly, one over the sd of 126 sessions), BOTH OFF until the owner switches them on,
+  within bounds and a ceiling. Every algo has a line in `DECIDED`: it follows a part, or the reason why not (by state only the two rebound
+  algos, where it was tested and held; one that trades both ways or buys and sells options needs a test for each side); the owner's boxes
+  overrule it. A new algo needs that line and one call. Every setting on the dashboard's Allocator card, kept in `backtest/data/allocator/`
+  (`settings.json`, every change with who and why in `changes.jsonl`, the sizes given by day; backed up). More for recent winners was
+  tested and lost. The simulator answers with the settings as shipped
 - Day loss limit of the whole account (`app/core/day_loss.py`, `IB_DAY_LOSS_PCT`, 3% of what the day began with, 0 = off): IB's daily P&L,
   open positions included, read every 10 s by the backend (`services/day_loss_watch`), past the limit for 60 s (IB's figure dips
   at fills). Then on a live account `day_loss.refuse_new` answers 403 to market, limit, on-close, bracket, quick and option orders that
@@ -733,6 +742,8 @@ contents (PR #88 wiped the backtest data this way).
   checkboxes for top trade rate), Stop, Stop & flatten; a flask button opens
   the new-backtest form for that algo; the recorders are a separate "Data
   recorders" list (last write, amber when `recording.stale`)
+- Allocator card (`AllocatorCard.jsx`): each algo's size today, its parts (also of a switched-off one), both switches and every
+  setting; on a live account saving asks first
 - Agent decisions card (`AgentCard.jsx`, below the algo cards, hidden until an agent has decided something): a day's
   decisions with reasons, orders and cost; Studied / Trades / All (with the routine ones)
 - Performance calendar card (`CalendarCard.jsx`, above the scorecard): a month of days with the net result of the trades

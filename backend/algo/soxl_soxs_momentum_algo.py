@@ -589,7 +589,7 @@ class SoxlSoxsMomentumAlgo:
         price = (quote or {}).get("ask") or (quote or {}).get("last") or await self._price(symbol)
         if price is None:
             return
-        target_shares = int(TARGET_NOTIONAL // price)
+        target_shares = int(TARGET_NOTIONAL * await self.backend.size_today() // price)
         if target_shares < 1:
             log(f"[{symbol}] notional too small for 1 share @ {price:.2f}")
             return

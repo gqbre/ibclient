@@ -408,7 +408,7 @@ class GapContinuationAlgo:
 
         touch = ask if side > 0 else bid
         limit_price = round(touch * (1 + side * QUOTE_BUFFER_PCT), 2)
-        shares = int(NOTIONAL // limit_price)
+        shares = int(NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             return False
         stop_price = round(limit_price - side * STOP_ATR_MULT * cand.atr, 2)

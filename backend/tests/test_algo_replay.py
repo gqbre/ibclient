@@ -19,6 +19,7 @@ from datetime import date, datetime, time
 import pytest
 from backtest import fetch, runner
 from backtest.data import DataStore
+from backtest.server import SimBackend
 
 from app.core.market_calendar import NY, rth_close
 
@@ -86,3 +87,20 @@ def test_an_intraday_algo_runs_a_whole_day_and_books_consistently(day, algo):
 def test_a_replay_is_reproducible(day, algo):
     first, again = replay(day, algo), replay(day, algo)
     assert first["trades"] == again["trades"] and first["requests"] == again["requests"]
+
+
+@pytest.mark.parametrize(
+    "algo", ["orb", "vwap_reversion", "gap_continuation", "top_trade_rate", "order_flow_imbalance"]
+)
+def test_the_allocators_size_scales_what_an_algo_buys(day, algo, monkeypatch):
+    if algo not in day[2]:
+        pytest.skip("no trade that day")
+    # top trade rate skips a trade whose fees are 40% of its risk: smaller, it may not trade at all
+    size = 1.5 if algo == "top_trade_rate" else 0.5
+    whole = replay(day, algo)["trades"]
+    monkeypatch.setattr(SimBackend, "_size", lambda *_: {"size": size, "why": "test"})
+    sized = {(t["symbol"], t["entry_time"]): t["shares"] for t in replay(day, algo)["trades"]}
+    both = [
+        (t["shares"], sized[k]) for t in whole if (k := (t["symbol"], t["entry_time"])) in sized
+    ]
+    assert both and all(abs(b - size * a) <= 1.5 for a, b in both), both

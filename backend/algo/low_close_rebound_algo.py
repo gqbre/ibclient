@@ -3,7 +3,8 @@ large stocks that move most with it, for one night.
 
 The signal, from the session before: SPY closed in the lowest quarter of its regular-session range
 (LOW_PART) and VIX closed at 20 or more (VIX_MIN). Then, at 10:00, the PLACES stocks of SYMBOLS with the
-highest beta to SPY over 60 sessions are bought, $NOTIONAL each, and sold from the next session's 9:30.
+highest beta to SPY over 60 sessions are bought, $NOTIONAL each (times the
+allocator's size), and sold from the next session's 9:30.
 A new signal that day is a new purchase at 10:00.
 
 Why somebody loses this money: funds that must sell push the market into its close and pay for speed, most
@@ -27,7 +28,7 @@ Run (backend must be up):
 import asyncio
 import itertools
 import os
-from datetime import date, time, timedelta
+from datetime import date, time
 
 from utils import (
     BACKEND_URL,
@@ -35,13 +36,13 @@ from utils import (
     algo_ref,
     fills,
     is_rth,
-    is_trading_day,
     make_logger,
     now_ny,
     order_flags,
     run_algo,
     session,
 )
+from utils.market_hours import sessions_before
 
 ORDER_REF = algo_ref("low_close_rebound")
 SYMBOLS = [
@@ -74,16 +75,6 @@ MAX_SPREAD_PCT = 0.003  # no purchase into a wider book; sales never wait for th
 
 # Dated lines: it holds overnight, so a time-only stamp could be read as another day's.
 log = make_logger("low_close_rebound", time_fmt="%m-%d %H:%M:%S")
-
-
-def sessions_before(day: date, count: int) -> list[str]:
-    """The ``count`` trading days before ``day``, oldest first."""
-    out: list[str] = []
-    while len(out) < count:
-        day -= timedelta(days=1)
-        if is_trading_day(day):
-            out.append(day.isoformat())
-    return out[::-1]
 
 
 def by_day(bars: list[dict]) -> dict[str, dict]:
@@ -240,9 +231,10 @@ class LowCloseReboundAlgo:
         price = await self._price(symbol, "BUY")
         if price is None:
             return
-        shares = int(NOTIONAL // price)
+        dollars = NOTIONAL * await self.backend.size_today()
+        shares = int(dollars // price)
         if shares < 1:
-            self._say(f"[{symbol}] ${NOTIONAL:.0f} buys < 1 share @ {price:.2f}")
+            self._say(f"[{symbol}] ${dollars:.0f} buys < 1 share @ {price:.2f}")
             return
         result = await self.backend.fill_limit(symbol, "BUY", shares, price)
         filled = int(result.get("filled") or 0) if result else 0

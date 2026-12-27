@@ -388,8 +388,9 @@ class PairsStatArbAlgo:
             direction, action_a, action_b = "short_a", "SELL", "BUY"
         else:  # A cheap vs B: long A, short B
             direction, action_a, action_b = "long_a", "BUY", "SELL"
-        shares_a = int(LEG_NOTIONAL // stats.price_a)
-        shares_b = int(LEG_NOTIONAL // stats.price_b)
+        leg = LEG_NOTIONAL * await self.backend.size_today()
+        shares_a = int(leg // stats.price_a)
+        shares_b = int(leg // stats.price_b)
         if shares_a < 1 or shares_b < 1:
             return
 
@@ -573,7 +574,7 @@ class PairsStatArbAlgo:
                     f"{action} {filled}/{abs(held_sh)}"
                 )
             if side:
-                shares = int(RES_LEG_NOTIONAL // prices[stock])
+                shares = int(RES_LEG_NOTIONAL * await self.backend.size_today() // prices[stock])
                 if shares >= 1:
                     action = "BUY" if side > 0 else "SELL"
                     filled = await self._marketable_leg(stock, action, shares, gate_spread=True)

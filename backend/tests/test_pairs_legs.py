@@ -153,3 +153,13 @@ def test_closing_a_one_legged_pair_sends_only_the_held_leg(broker, monkeypatch):
     (sell,) = broker.orders_of("limit")
     assert (sell["symbol"], sell["action"], sell["quantity"]) == ("XLK", "SELL", 9)
     assert not algo.open_pairs
+
+
+def test_both_legs_follow_the_allocators_size(broker, monkeypatch):
+    ps, algo = _algo(broker, monkeypatch)
+    for size, legs in ((None, (9, 9)), (0.5, (4, 4))):  # $1,000 and $500 a leg
+        broker.sizes = {"pairs_stat_arb": size}
+        ps, algo = _algo(broker, monkeypatch)
+        _entry_with_leg_b_missing(ps, algo, 0)
+        pair = algo.open_pairs[("XLK", "QQQ")]
+        assert pair.shares_a == legs[0], size

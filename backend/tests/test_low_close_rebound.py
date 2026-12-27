@@ -9,7 +9,9 @@ import low_close_rebound_algo as lcr
 import pytest
 from backtest import fetch, runner
 from backtest.data import DataStore
+from backtest.server import SimBackend
 
+from app.core import allocator
 from app.core.market_calendar import NY
 
 TUE = datetime(2026, 12, 8, 10, 0, 20, tzinfo=NY)  # the session before is Monday 12-07
@@ -350,3 +352,15 @@ def test_failing_requests_and_restarts_never_buy_twice_or_forget_a_sale(tmp_path
         assert days.index(str(ny(t["exit_time"]).date())) == days.index(str(ny(t["entry_time"]).date())) + 1  # fmt: skip
     assert {str(ny(t["entry_time"]).date()) for t in r["open"]} <= {days[-1]}
     assert r["working"] == []
+
+
+@pytest.mark.parametrize(("sizing", "dollars"), [({}, 2000), ({"by_state": True}, 3000)])
+def test_it_buys_more_in_a_stressed_market_once_that_is_switched_on(
+    tmp_path_factory, monkeypatch, sizing, dollars
+):
+    monkeypatch.setattr(SimBackend, "sizing", allocator.Settings(**sizing))
+    _, r = replay(tmp_path_factory, 3)  # VIX 25
+    assert r["trades"]
+    for t in r["trades"]:  # to the last whole share
+        spent = t["shares"] * t["entry_price"]
+        assert dollars - 1.01 * t["entry_price"] < spent <= 1.005 * dollars, t

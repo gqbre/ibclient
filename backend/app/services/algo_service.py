@@ -104,7 +104,7 @@ PAPER_SYMBOLS = {
 }
 PAPER_EXCLUDE = ",".join(PAPER_SYMBOLS.values())
 
-ALGOS = [
+ALGOS: list[dict] = [
     {
         "key": "top_trade_rate",
         "stage": "paper",

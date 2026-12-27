@@ -398,7 +398,7 @@ class NewsSentimentAlgo:
         if limit_price is None:
             log(f"[{symbol}] entry skipped: no price")
             return
-        shares = int(TARGET_NOTIONAL // limit_price)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             log(f"[{symbol}] notional too small for 1 share @ {limit_price:.2f}")
             return

@@ -18,9 +18,9 @@ from datetime import datetime
 import httpx
 from pydantic import ValidationError
 
-from app.core import clock
+from app.core import allocator, clock
 from app.core.errors import AppError
-from app.core.market_calendar import NY, session
+from app.core.market_calendar import NY, session, sessions_before
 from app.core.ticks import round_to_tick
 from app.models.order_models import (
     BracketOrderRequest,
@@ -98,6 +98,8 @@ def _flag(value, default: bool) -> bool:
 
 
 class SimBackend:
+    sizing = allocator.Settings()  # the allocator's, as shipped
+
     def __init__(
         self,
         market: MarketSim,
@@ -189,6 +191,8 @@ class SimBackend:
                 if order is None:
                     raise ApiError(404, f"Order {tail[0]} not found")
                 return self.broker.info(order)
+            if head == "allocator" and tail[:1] == ["size"] and len(tail) == 2:
+                return self._size(tail[1], now)
             if head == "fundamentals" and len(tail) == 1:
                 return self._fundamentals(tail[0], params, now)
             if head == "news" and tail[:1] == ["headlines"] and len(tail) == 2:
@@ -278,6 +282,18 @@ class SimBackend:
             return fundamentals_service.get(symbol.upper(), as_of, int(params.get("quarters", 4)))
         except AppError as e:
             raise ApiError(e.status_code, str(e)) from None
+
+    def _size(self, key: str, now: float) -> dict:
+        """The allocator as shipped (``sizing``): its state from the data folder's VIX and VIX3M days, where it
+        sizes by it. No risk weights: they need months of results."""
+        closes = [
+            {b["date"][:10]: b["close"] for b in self.market.history(s, "1 day", "1 M", True, now)}
+            for s in ("VIX", "VIX3M")
+        ]
+        day = datetime.fromtimestamp(now, NY).date()
+        state = allocator.classify(*closes, sessions_before(day, allocator.RATIO_DAYS))
+        size = allocator.size(key, self.sizing, state, {})
+        return {"size": size, "why": f"market {state or 'state unknown'}"}
 
     def _ssr(self, symbol: str, now: float) -> dict:
         """The live route's shape (``market_service.get_ssr``); the rest of its fields are null here."""

@@ -254,7 +254,7 @@ class VwapReversionAlgo:
             log(f"[{symbol}] entry skipped: already back at VWAP {stop:.2f}")
             return
         limit_price = round((ask if side > 0 else bid) * (1 + side * QUOTE_BUFFER_PCT), 2)
-        shares = int(TARGET_NOTIONAL // limit_price)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             return
 

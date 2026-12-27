@@ -59,6 +59,39 @@ All algos follow the same execution rules (mechanics in `utils/`):
   hold their last trusted level until live data returns.
 - **Per-run logs** are written to `backend/algo/logs/<name>_<timestamp>.log`.
 
+## The allocator: how much each algo trades
+
+The algos decide what to trade; the backend decides how much (`app/core/allocator.py`, set on the dashboard's *Allocator* card, kept
+in `backtest/data/allocator/`: `settings.json`, and in `changes.jsonl` every change with its time, who and why). Every trading algo
+multiplies its usual size (dollars, or dollars at risk) by its answer, asked at the first purchase of a day. No exit or stop depends on
+it, and while it doesn't answer the size is the usual one. Two parts, each with its own switch, **both off** as shipped: every algo then
+trades its usual size, and the card shows what each part would give.
+
+- **By the market's state** (VIX): see `low_close_rebound_algo.py` below.
+- **By risk**: on the first session of a month each algo gets one over the standard deviation of its last 126 sessions'
+  results, 0.5 to 1.5 times the mean, scaled so that the average stays 1. It needs 126 saved sessions of an algo; from 20 on
+  the card shows what it would be. A day traded at another size is converted to the usual one first
+  (`backtest/data/allocator/<day>.json` records the sizes given).
+
+Every algo has a line in `DECIDED` that says for each part whether it follows it, or why not; the card shows the reason beside the
+algo's two boxes, where the owner can decide otherwise. By state only the two rebound algos follow. An algo that trades both ways, or
+buys as well as sells options, isn't one bet on the market's state: it joins once a test has shown that for each of its sides. By risk
+all follow but dual momentum, month-end and options. `tests/test_allocator.py` fails for a new algo without its line.
+
+| Six algos' replayed trades, 2010-04..2026-12, after costs (Tiered) | Result | Mean / sd a year | Largest drawdown |
+|---|---|---|---|
+| Fixed sizes | $30,189 | 0.60 | $6,964 |
+| By risk | $31,960 | 0.75 | $5,096 |
+| More for those that did well lately | $29,516 | 0.56 | $8,425 |
+
+So the allocator never gives more for recent profit. By risk was better in both halves, in the first only just (0.73 to 0.75),
+and all of these days had been read before for other questions.
+
+It was tested with six algos (low close, RSI, VWAP, ORB, gap, pairs), not with the others: test it again with all before switching it on.
+
+The product of the two is kept within the algo's own bounds (0.5 to 1.5) and under one ceiling (1.5). A new algo needs one line,
+`NOTIONAL * await self.backend.size_today()`; and its line in `DECIDED`; the same test finds one that forgets either.
+
 ## Running
 
 The backend must be up first (`./start.sh start` or `fastapi dev backend/main.py`).
@@ -601,6 +634,27 @@ from daily bars, so a restart decides the same. Until 10:05 every stock's bars m
 isn't the best), then 80% of them; a wide book (over 0.3%) waits until 10:30; without yesterday's SPY or VIX bar
 nothing is bought.
 
+**Size by the market's state** (off until switched on; the allocator's first part, `app/core/allocator.py`; `rsi_pullback` too). From
+closes before the day: V = VIX, R = the mean of VIX / VIX3M over three sessions. CRISIS: V ≥ 35, or V ≥ 25 with R ≥ 1. STRESSED:
+V ≥ 25 or R ≥ 1. CALM: V < 15 with R < 0.90. Purchases are 0.5, 1, 1.5, 1.5 times the usual size when calm / normal / stressed /
+in a crisis; sales never depend on it, and without a VIX close the size is the usual one. The idea is Nagel's (RFS 2012):
+buying what others must sell pays more when the market is nervous.
+
+| 2009-09..2026-11, after costs (Tiered) | Low-close rebound | RSI pullback |
+|---|---|---|
+| Usual size | $18,312 | $12,713 |
+| By the state | $26,470 | $13,803 |
+| Average size | 1.27 | 0.86 |
+| A $1,000 bought earned | $4.49 → $5.09 | $2.01 → $2.54 |
+| Beats the states moved to other days | 98.6% | 98.8% |
+| Worst entry day | −$753 → −$1,128 | −$2,761, the same |
+
+Two thirds of low-close rebound's gain is simply the larger size ($5,434 of $8,158 with the states moved to other
+days); its worst stretch grows too, $2,111 → $3,157, and up to $15,000 is in use instead of $10,000. RSI pullback earns more with less
+money. The days had all been read before, though never split by state, and it was the only one of six versions that held up
+(for the trend algos and pairs no size by state did), so expect less than this. The cutoffs weren't fitted;
+moving each of them by a step kept the gain.
+
 ### `month_end_treasury_algo.py` — month-end Treasury drift (3 days a month)
 
 Bond index funds and insurers add duration into the month-end rebalancing, and Treasuries have
@@ -634,6 +688,7 @@ the last close) is under `RSI_ENTRY` (10) is bought for `RSI_NOTIONAL`
 the price is back above its 5-day average, or after `RSI_MAX_HOLD_DAYS` (10)
 sessions. Sales go first; then the ETF with the lowest RSI is bought first,
 until `RSI_MAX_POSITIONS` (10) are held: on a weak day nearly all signal at once.
+The allocator can size it by the market's state (off as shipped): see `low_close_rebound_algo.py`.
 On paper it watches 34 ETFs since 2026-12-25 (six before). **No stop by design** (entries are already down-moves); holds
 overnight, typically 2–4 sessions. Restart adopts its own positions (ledger),
 with the holding period restarted.

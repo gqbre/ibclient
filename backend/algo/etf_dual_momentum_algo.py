@@ -252,7 +252,7 @@ class EtfDualMomentumAlgo:
         limit_price = await self._limit_price(target, "BUY")
         if limit_price is None:
             return
-        shares = int(TARGET_NOTIONAL // limit_price)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             log(f"[{target}] notional ${TARGET_NOTIONAL:.0f} buys < 1 share @ {limit_price:.2f}")
             return

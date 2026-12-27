@@ -151,6 +151,17 @@ export function useTradeAction(pathFn) {
   })
 }
 
+// --- allocator ---
+/** Each algo's size today, its parts and the settings. */
+export const useAllocator = () => usePoll(['allocator'], '/allocator/', 60000)
+export function useSaveAllocator() {
+  const qc = useQueryClient()
+  return useOnceMutation({
+    mutationFn: (body) => api('/allocator/settings', { method: 'POST', body }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['allocator'] }),
+  })
+}
+
 // --- backtests ---
 /** Paper scorecard from the fills saved after each close (`day` null = the latest saved day). */
 export const useScorecard = (day) =>

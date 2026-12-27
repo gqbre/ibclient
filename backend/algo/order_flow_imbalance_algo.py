@@ -252,7 +252,7 @@ class OrderFlowImbalanceAlgo:
         if spread_pct > MAX_SPREAD_PCT:
             return  # silently: at 2s cadence this would spam the log
         limit_price = round(read.ask * (1 + QUOTE_BUFFER_PCT), 2)
-        shares = int(TARGET_NOTIONAL // limit_price)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             return
 
