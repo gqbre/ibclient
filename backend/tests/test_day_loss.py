@@ -232,6 +232,14 @@ def test_paper_is_only_told(account, path):
     assert send(path).status_code == 200 and ib.placed
 
 
+def test_a_paper_account_blocks_too_when_asked_to(account, monkeypatch):
+    ib = account(10, ["DU1"])
+    monkeypatch.setattr(day_loss, "ON_PAPER", True)
+    assert send("/orders/market", action="BUY").status_code == 403 and ib.placed == []
+    assert send("/positions/close/AAPL").status_code == 200 and ib.placed
+    assert day_loss.status("paper_trading")["blocks"] is True
+
+
 def test_before_the_limit_a_live_account_trades(broker, clock):  # noqa: F811
     ib = broker([])
     ib.managedAccounts = lambda: ["U1234567"]
