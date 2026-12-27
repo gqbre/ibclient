@@ -1,4 +1,22 @@
-"""Level 2 order-flow imbalance scalper.
+"""Order flow algo: two rules, one runs (``OFI_RULE``; both are flat by the close).
+
+``OFI_RULE=turn`` (default since 2026-12-28): with a large day that turns against yesterday's direction. The order
+book over seconds never paid for its trades (about -$2.50 each on paper, ~12 a day). A research team then
+asked whether buying and selling pressure in SOXX, read from price and volume by the minute, lasts longer. Volume
+said nothing. What did last until the close: a large move against the way yesterday went.
+
+  * every 5 minutes from 10:30 to 15:00 (moved with an early close), on 1-minute RTH bars
+  * ENTER with today's direction, long or short, when the price is more than 0.6 mean daily ranges from
+    yesterday's close, yesterday went less than 0.3 ranges that way, and the last 10 minutes went
+    against it by more than 0.06 ranges (a pause); one trade a day, $5,000
+  * STOP at yesterday's close, resting at the broker from the first fill, never moved
+  * out 5 minutes before the close
+
+SOXX before / after costs of ~4 bp, bp a trade, out in the closing auction: +37 / +33 on the days it was found on
+(2019-01..2023-06), +21 / +17 on 2023-07..2024-11, +19 / +15 on 2024-12..2026-12, days not looked at before. It weakens:
+2026 lost, and five days made all of the last two years' gain. About 80 trades a year. Needs no Level 2 line.
+
+``OFI_RULE=book``: the old rule, a Level 2 order-flow imbalance scalper.
 
 The microstructure signal HFT desks actually trade: Cont, Kukanov & Stoikov
 (J. Financial Econometrics 2014) showed short-horizon price changes are
@@ -43,16 +61,46 @@ from utils import (
     BACKEND_URL,
     BackendClient,
     close_shifted,
+    fills,
     is_rth,
+    is_trading_day,
     make_logger,
     now_ny,
     order_work,
     run_algo,
 )
+from utils.client import DEAD_ORDER_STATES
 
-# One or two deep-book names at most: each cycle polls depth per symbol, and
-# the signal only means anything on thick, penny-wide books.
-SYMBOLS = [s.strip().upper() for s in os.environ.get("OFI_SYMBOLS", "SPY").split(",") if s.strip()]
+# The rule: "turn" or "book" (see the top of the file)
+RULE = os.environ.get("OFI_RULE", "turn")
+if RULE not in ("turn", "book"):
+    raise ValueError(f"OFI_RULE={RULE!r}: turn or book")
+
+# turn. Lengths in mean daily ranges (true range over the close before, RANGE_DAYS sessions).
+CYCLE_SECONDS = 10
+RANGE_DAYS = 14
+FAR = 0.6  # today's move from yesterday's close
+YESTERDAY = 0.3  # yesterday's move the same way, at most
+DIP = 0.06  # the pause: the last DIP_MINUTES went against today
+DIP_MINUTES = 10
+FIRST_LOOK, LAST_LOOK, LEAVE_AT = time(10, 30), time(15, 0), time(15, 55)
+LOOK_MINUTES = 5
+LOOK_DELAY_SECONDS = 3  # the minute that has just ended is final by then
+LOOK_WINDOW_SECONDS = 90  # a look that can't be read by then is skipped
+TURN_MAX_SPREAD_PCT = 0.001  # skip entries when spread/mid > 0.1% (SOXX: 0.02% usually)
+BLIND_BUFFER_PCT = 0.002  # an exit without a live bid / ask
+MOST_BUFFER_PCT = 0.01  # each exit that didn't fill crosses 4 times further, up to this
+LEFTOVER = "leftover"  # why a position of an earlier day is closed
+LOST_STOP_PCT = 0.02  # a restart that finds its position without a stop and no better level
+
+# The turn rule was found and tested on SOXX alone. The book rule: one or two deep-book names at
+# most, since each cycle polls depth per symbol and the signal needs thick, penny-wide books.
+DEFAULT_SYMBOLS = "SOXX" if RULE == "turn" else "SPY"
+SYMBOLS = [
+    s.strip().upper()
+    for s in os.environ.get("OFI_SYMBOLS", DEFAULT_SYMBOLS).split(",")
+    if s.strip()
+]
 
 # Cadence / session. Skips the opening rotation (the book is theater until
 # ~9:45) and stops entering before the closing auction imbalances take over.
@@ -62,7 +110,7 @@ ENTRY_START = time(9, 45)
 ENTRY_END = time(15, 30)
 FLATTEN_AT = time(15, 50)
 
-# Signal
+# Signal of the book rule
 DEPTH_ROWS = 5  # book levels requested per side
 LEVEL_DECAY = 0.6  # weight of level i is LEVEL_DECAY**i — touch dominates
 WINDOW_SAMPLES = 15  # rolling imbalance window (~30s at 2s polls)
@@ -533,8 +581,443 @@ class OrderFlowImbalanceAlgo:
             await asyncio.sleep(POLL_SECONDS)
 
 
+# ---------------------------------------------------------------------------------------------
+# OFI_RULE=turn: with a large day that turns against yesterday's direction
+
+
+@dataclass
+class Before:
+    """What is known of a symbol before the open."""
+
+    close: float  # yesterday's
+    day_range: float  # mean true range of the last RANGE_DAYS sessions over the close before each
+    ret: float  # yesterday's return
+
+
+@dataclass
+class Ride:
+    symbol: str
+    side: int  # +1 long, -1 short
+    shares: int
+    entry_price: float
+    stop_price: float
+    entry_time: datetime
+    last_price: float = 0.0
+    stop_id: int | None = None
+    closing: str = ""  # why it is being closed, until it is flat
+    stopped: bool = False  # its stop filled completely: nothing left to close or protect
+    unfilled: int = 0  # exits that didn't fill completely
+    odd: int = 0  # checks in a row that found its shares and its stops not matching
+
+
+def _when(bar: dict) -> datetime:
+    return datetime.fromisoformat(str(bar["date"]))
+
+
+def days_before(rows: list[dict], today: date) -> Before | None:
+    """From daily RTH bars; None with too few of them, or without yesterday's session."""
+    days = [b for b in rows if str(b["date"])[:10] < today.isoformat() and b.get("close")]
+    last = today - timedelta(days=1)
+    while not is_trading_day(last):
+        last -= timedelta(days=1)
+    if len(days) <= RANGE_DAYS or str(days[-1]["date"])[:10] != last.isoformat():
+        return None
+    ranges = [
+        (max(b["high"], a["close"]) - min(b["low"], a["close"])) / a["close"]
+        for a, b in zip(days[-RANGE_DAYS - 1 :], days[-RANGE_DAYS:], strict=False)
+    ]
+    return Before(
+        close=days[-1]["close"],
+        day_range=sum(ranges) / len(ranges),
+        ret=days[-1]["close"] / days[-2]["close"] - 1,
+    )
+
+
+def prices_at(rows: list[dict], at: datetime) -> tuple[float, float] | None:
+    """(close of the minute that ended at ``at``, close DIP_MINUTES before that) from today's 1-minute bars. IB
+    sends a bar for a minute without a trade too (the price before): one missing is late, so None."""
+    closes = {_when(b): b.get("close") for b in rows}
+    now = closes.get(at - timedelta(minutes=1))
+    then = closes.get(at - timedelta(minutes=1 + DIP_MINUTES))
+    return (now, then) if now and then else None
+
+
+def turn_side(price: float, earlier: float, before: Before) -> int:
+    """+1 / -1: go with today's direction, 0: nothing to do. Today's move from yesterday's close is large,
+    yesterday didn't go that way much, and the last minutes went against it."""
+    move = price / before.close - 1
+    side = 1 if move > 0 else -1
+    far = side * move > FAR * before.day_range
+    turned = side * before.ret < YESTERDAY * before.day_range
+    dip = side * (price / earlier - 1) < -DIP * before.day_range
+    return side if far and turned and dip else 0
+
+
+class TurnDayAlgo:
+    """OFI_RULE=turn. At most one trade a symbol and day: the day's own fills say so, also after a restart."""
+
+    def __init__(self) -> None:
+        self.backend = BackendClient(log=log, owner="order_flow_imbalance")
+        self.active: dict[str, Ride] = {}
+        self.looked: dict[str, datetime] = {}  # the last look done, by symbol
+        self.known: dict[str, tuple[date, Before]] = {}
+        self._running = False
+
+    async def close(self) -> None:
+        await self.backend.aclose()
+
+    # --- signal ---
+
+    def _due_look(self) -> datetime | None:
+        """The look the clock is at, for LOOK_WINDOW_SECONDS after it."""
+        now = now_ny()
+        at = now.replace(minute=now.minute // LOOK_MINUTES * LOOK_MINUTES, second=0, microsecond=0)
+        since = (now - at).total_seconds()
+        if not LOOK_DELAY_SECONDS <= since <= LOOK_WINDOW_SECONDS:
+            return None
+        return at if FIRST_LOOK <= at.time() <= close_shifted(LAST_LOOK, now) else None
+
+    async def _before(self, symbol: str) -> Before | None:
+        today = now_ny().date()
+        known = self.known.get(symbol)
+        if known is None or known[0] != today:
+            rows = await self.backend.history(symbol, "1 day", "2 M", use_rth=True)
+            before = days_before(rows, today)
+            if before is None:
+                return None
+            log(
+                f"[{symbol}] yesterday {before.close:.2f} ({before.ret:+.2%}), "
+                f"mean daily range {before.day_range:.2%}"
+            )
+            known = self.known[symbol] = (today, before)
+        return known[1]
+
+    async def _look(self, symbol: str, at: datetime) -> None:
+        """One look: enter if the rule says so. What can't be read is asked again until the window ends."""
+        before = await self._before(symbol)
+        if before is None:
+            return
+        rows = await self.backend.history(symbol, "1 min", "1 D", use_rth=True)
+        prices = prices_at(rows, at)
+        if prices is None:
+            return
+        side = turn_side(*prices, before)
+        if side:
+            execs = await self.backend.executions()
+            if execs is None:
+                return  # unknown isn't "not traded yet"
+            if symbol in fills.traded_today(execs, ORDER_REF, now_ny()):
+                self.looked[symbol] = at
+                return
+        self.looked[symbol] = at
+        if side:
+            await self._enter(symbol, side, prices[0], before)
+
+    # --- entry ---
+
+    @order_work
+    async def _enter(self, symbol: str, side: int, price: float, before: Before) -> None:
+        if not await self.backend.market_data_live():
+            log(f"[{symbol}] entry skipped: market data not live")
+            return
+        quote = await self.backend.quote(symbol) or {}
+        bid, ask, spread = quote.get("bid"), quote.get("ask"), quote.get("spread_pct")
+        if not bid or not ask:
+            log(f"[{symbol}] entry skipped: no live bid/ask")
+            return
+        if spread is not None and spread > TURN_MAX_SPREAD_PCT:
+            log(f"[{symbol}] entry skipped: spread {spread:.2%} > {TURN_MAX_SPREAD_PCT:.2%}")
+            return
+        stop = round(before.close, 2)
+        if side * ((bid if side > 0 else ask) - stop) <= 0:
+            log(f"[{symbol}] entry skipped: already back at yesterday's close {stop:.2f}")
+            return
+        limit_price = round((ask if side > 0 else bid) * (1 + side * QUOTE_BUFFER_PCT), 2)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
+        if shares < 1:
+            return
+        action = "BUY" if side > 0 else "SELL"
+        log(
+            f"[{symbol}] {price / before.close - 1:+.2%} since yesterday's {before.close:.2f} "
+            f"(range {before.day_range:.2%}, yesterday {before.ret:+.2%}), pausing: "
+            f"{action} {shares} @ {limit_price:.2f} stop {stop:.2f}"
+        )
+        # One bracket: the stop is live at the broker the instant the entry fills.
+        result = await self.backend.enter_with_stop(symbol, action, shares, limit_price, stop)
+        filled = result["filled"] if result else 0
+        if filled <= 0:
+            log(f"[{symbol}] entry did not fill")  # a later look may try again
+            return
+        fill_price = float(result.get("avgFillPrice") or limit_price)
+        log(f"[{symbol}] filled {filled} @ {fill_price:.2f} | stop @ {stop:.2f}")
+        self.active[symbol] = Ride(
+            symbol, side, filled, fill_price, stop, now_ny(), fill_price, result["stopOrderId"]
+        )
+
+    # --- exits ---
+
+    async def _place_stop(self, pos: Ride) -> int | None:
+        action = "SELL" if pos.side > 0 else "BUY"
+        return await self.backend.place_stop(pos.symbol, pos.shares, pos.stop_price, action)
+
+    @order_work
+    async def _release_stop(self, pos: Ride, held: int) -> bool:
+        """Cancel the stop before closing; True once IB confirmed it ended unfilled. Not confirmed, or its
+        fills unreadable: nothing is sent this cycle (an order beside a live stop could close twice).
+        Filled in part: the ledger is capped at what is left, which gets a stop again."""
+        outcome = await self.backend.cancel_confirmed(pos.stop_id, pos.symbol, pos.side * held)
+        if outcome == "done":
+            pos.stop_id = None
+            return True
+        if outcome == "unknown":
+            log(f"[{pos.symbol}] stop {pos.stop_id} cancel not confirmed: retried next cycle")
+            return False
+        stop = await self.backend.order(pos.stop_id)
+        if stop is None:
+            log(f"[{pos.symbol}] stop {pos.stop_id} filled; its fills unreadable: retried")
+            return False
+        closed = min(pos.shares, int(float(stop.get("filled") or 0)))
+        pos.stop_id = None
+        self.backend.cap_owned(pos.symbol, pos.shares - closed)
+        if closed == pos.shares:
+            pos.stopped = True
+            log(f"[{pos.symbol}] stop filled before its cancel: exit booked from its fills")
+            return False
+        price = float(stop.get("avgFillPrice") or 0.0) or pos.stop_price
+        log(
+            f"[{pos.symbol}] stop closed {closed} before its cancel @ {price:.2f} "
+            f"realized={pos.side * (price - pos.entry_price) * closed:+.2f}; the rest re-protected"
+        )
+        pos.shares -= closed
+        pos.stop_id = await self._place_stop(pos)
+        return False
+
+    async def _held(self, pos: Ride) -> int | None:
+        """This algo's shares the account still holds on the position's side; None = unreadable."""
+        owned = await self.backend.owned_positions()
+        if owned is None:
+            return None
+        return max(0, pos.side * int((owned.get(pos.symbol) or {}).get("position") or 0))
+
+    @order_work
+    async def _exit(self, pos: Ride, reason: str) -> None:
+        """Cancel the stop (confirmed), then close at a limit across the touch. Not flat after it: the
+        stop goes back and the next cycle tries again."""
+        if pos.stopped:
+            return
+        pos.closing = reason
+        held = await self._held(pos)
+        age = (now_ny() - pos.entry_time).total_seconds()
+        if held is None or (held < pos.shares and age < ENTRY_SETTLE_SECONDS):
+            return  # unreadable, or the fill may not be in the positions yet: retried next cycle
+        if not await self._release_stop(pos, held):
+            return
+        if held < pos.shares:
+            # A flatten-all or a close by hand: selling them again would open a short.
+            price = pos.last_price or pos.entry_price
+            log(f"[{pos.symbol}] {pos.shares - held} shares were closed elsewhere")
+            pos.shares = held or pos.shares
+            if not held:
+                self._book(pos, price, f"~@ {price:.2f} est.", "closed elsewhere")
+                return
+        quote = await self.backend.quote(pos.symbol) or {}
+        touch = quote.get("bid" if pos.side > 0 else "ask")
+        ref = touch or pos.last_price or pos.entry_price
+        buffer = QUOTE_BUFFER_PCT if touch else BLIND_BUFFER_PCT
+        buffer = min(MOST_BUFFER_PCT, buffer * 4 ** min(pos.unfilled, 5))
+        limit_price = round(ref * (1 - pos.side * buffer), 2)
+        action = "SELL" if pos.side > 0 else "BUY"
+        result = await self.backend.fill_limit(pos.symbol, action, pos.shares, limit_price)
+        filled = int(result.get("filled") or 0) if result else 0
+        price = float((result or {}).get("avgFillPrice") or limit_price)
+        if filled >= pos.shares:
+            self._book(pos, price, f"@ {price:.2f}", reason)
+            return
+        log(f"[{pos.symbol}] {reason} exit filled {filled} of {pos.shares}; stop back on the rest")
+        pos.shares -= filled
+        pos.unfilled += 1
+        pos.stop_id = await self._place_stop(pos)
+
+    def _book(self, pos: Ride, price: float, how: str, reason: str) -> None:
+        realized = pos.side * (price - pos.entry_price) * pos.shares
+        log(f"[{pos.symbol}] exited {how} realized={realized:+.2f} ({reason})")
+        self.active.pop(pos.symbol, None)
+
+    async def _monitor(self, positions: dict[str, dict]) -> None:
+        for symbol, pos in list(self.active.items()):
+            row = positions.get(symbol) or {}
+            if pos.stopped or not row.get("position"):  # its stop, or a close by hand
+                age = (now_ny() - pos.entry_time).total_seconds()
+                if age < ENTRY_SETTLE_SECONDS and not pos.stopped:
+                    continue
+                filled = fills.exit_fill(
+                    await self.backend.executions() or [],
+                    symbol,
+                    ORDER_REF,
+                    "SLD" if pos.side > 0 else "BOT",
+                    pos.shares,
+                    pos.entry_time,
+                )
+                price = filled or pos.last_price or pos.entry_price
+                how = f"@ {price:.2f} (fills)" if filled else f"~@ {price:.2f} est."
+                self._book(pos, price, how, "stop")
+                await self.backend.cancel(pos.stop_id)
+                continue
+            price = float(row.get("marketPrice") or 0.0)
+            pos.last_price = price or pos.last_price
+            if pos.closing:
+                await self._exit(pos, pos.closing)
+            elif await self.backend.stop_failed(symbol, pos.side, pos.stop_price, price):
+                await self._exit(pos, "stop-failed")
+            else:
+                await self._check_stop(pos)
+
+    @order_work
+    async def _check_stop(self, pos: Ride) -> None:
+        """The shares really held against the stops really working: exactly one, for all of them. Not so
+        twice in a row (once can be a fill or an order on its way): its stops are cancelled, and once none is
+        listed any more one is placed for what is held then. Covers a stop somebody cancelled, shares sold by
+        hand and a stop of the wrong size after a restart."""
+        held, listed = await self._held(pos), await self.backend.open_orders()
+        if held is None or listed is None:
+            return
+        action = "SELL" if pos.side > 0 else "BUY"
+        stops = [
+            o
+            for o in listed
+            if (o.get("symbol"), o.get("action"), o.get("orderRef"))
+            == (pos.symbol, action, ORDER_REF)
+            and str(o.get("orderType", "")).startswith("STP")
+            and o.get("status") not in DEAD_ORDER_STATES
+        ]
+        left = [int(o.get("remaining") or o.get("quantity") or 0) for o in stops]
+        if held == pos.shares and left == [held]:
+            pos.odd, pos.stop_id = 0, stops[0]["orderId"]
+            return
+        pos.odd += 1
+        if pos.odd < 2:
+            return
+        log(f"[{pos.symbol}] holds {held} of {pos.shares} shares, stops working for {left}")
+        for o in stops:
+            if o.get("status") != "PendingCancel":
+                await self.backend.cancel(o["orderId"])
+        if stops:
+            return
+        if not held:
+            pos.stopped = True  # booked at the next cycle
+            return
+        # Not listed any more because it filled? Somebody else's shares in the account can hide that.
+        if pos.stop_id is not None and not await self._release_stop(pos, held):
+            return
+        pos.shares = held
+        pos.stop_id = await self._place_stop(pos)
+
+    # --- start, stop, main loop ---
+
+    async def _reconcile(self) -> None:
+        """Adopt the algo's own positions, each with exactly one stop: the one already working, else a new
+        one at yesterday's close, or LOST_STOP_PCT from the price when that is on the wrong side or unknown."""
+        positions = await self.backend.owned_positions_answered()
+        orders = await self.backend.open_orders_answered()
+        for o in orders:  # a stop left working for shares that were sold while the algo was off
+            if o.get("orderRef") == ORDER_REF and o.get("symbol") in set(SYMBOLS) - set(positions):
+                log(f"[{o['symbol']}] cancelled order {o.get('orderId')}: nothing held for it")
+                await self.backend.cancel(o.get("orderId"))
+        execs = (await self.backend.executions()) if positions else None
+        for symbol, row in positions.items():
+            held = int(row.get("position") or 0)
+            entry = float(row.get("avgCost") or row.get("marketPrice") or 0.0)
+            if symbol not in SYMBOLS or not held or entry <= 0:
+                continue
+            side = 1 if held > 0 else -1
+            price = float(row.get("marketPrice") or entry)
+            level = round(price * (1 - side * LOST_STOP_PCT), 2)
+            pos = Ride(symbol, side, abs(held), entry, level, now_ny(), price)
+            action = "SELL" if side > 0 else "BUY"
+            kept = await self.backend.adopt_exit_order(symbol, orders, action)
+            if kept is not None:
+                pos.stop_id = kept.get("orderId")
+                pos.stop_price = float(kept.get("auxPrice") or 0.0) or level
+            else:
+                before = await self._before(symbol)
+                if before and side * (price - before.close) > 0:
+                    pos.stop_price = round(before.close, 2)
+                pos.stop_id = await self._place_stop(pos)
+            if execs is not None and symbol not in fills.traded_today(execs, ORDER_REF, now_ny()):
+                pos.closing = LEFTOVER
+            self.active[symbol] = pos
+            log(
+                f"[{symbol}] adopted {held} @ {entry:.2f}; "
+                f"{'existing ' if kept else ''}stop @ {pos.stop_price:.2f}"
+            )
+
+    async def _cycle(self) -> None:
+        now = now_ny()
+        if not is_rth(now):
+            return
+        for pos in self.active.values():  # of an earlier day: out at the first chance
+            if pos.entry_time.date() != now.date():
+                pos.closing = pos.closing or LEFTOVER
+        if now.time() >= close_shifted(LEAVE_AT, now):
+            for pos in list(self.active.values()):
+                pos.closing = pos.closing or "close"
+        at = self._due_look()
+        due = [s for s in SYMBOLS if at and s not in self.active and self.looked.get(s) != at]
+        positions = await self.backend.positions_or_none() if self.active or due else {}
+        if positions is None:
+            return  # unknown isn't flat: try again next cycle
+        await self._monitor(positions)
+        for symbol in due:
+            if (positions.get(symbol) or {}).get("position"):
+                continue  # never beside somebody's shares
+            try:
+                await self._look(symbol, at)
+            except Exception as e:
+                log(f"[{symbol}] look error: {e}")
+
+    async def flatten_owned(self) -> None:
+        """Close only the positions this algo holds (run_algo's flatten signal)."""
+        for pos in list(self.active.values()):
+            await self._exit(pos, "flatten")
+
+    async def restore_stops(self, held: dict[str, float]) -> dict[str, str | None]:
+        """A flatten that couldn't close: each position still held gets its stop back, or keeps
+        the one still working."""
+        out: dict[str, str | None] = {}
+        for symbol, shares in held.items():
+            pos = self.active.get(symbol)
+            if pos is None or not shares:
+                out[symbol] = None
+                continue
+            action = "SELL" if pos.side > 0 else "BUY"
+            out[symbol] = await self.backend.protect(
+                symbol, int(abs(shares)), pos.stop_price, action
+            )
+        return out
+
+    async def run(self) -> None:
+        await self._reconcile()
+        self._running = True
+        log(
+            f"algo running via {BACKEND_URL} | rule=turn symbols={','.join(SYMBOLS)} "
+            f"notional=${TARGET_NOTIONAL:.0f} looks every {LOOK_MINUTES}m "
+            f"{FIRST_LOOK:%H:%M}-{LAST_LOOK:%H:%M}, stop at yesterday's close, out {LEAVE_AT:%H:%M}"
+        )
+        while self._running:
+            try:
+                await self._cycle()
+            except Exception as e:
+                log(f"cycle error: {e}")
+            await asyncio.sleep(CYCLE_SECONDS)
+
+
+def make_algo() -> TurnDayAlgo | OrderFlowImbalanceAlgo:
+    """The rule that runs (OFI_RULE); the backtester asks here too."""
+    return TurnDayAlgo() if RULE == "turn" else OrderFlowImbalanceAlgo()
+
+
 def main() -> None:
-    run_algo(OrderFlowImbalanceAlgo(), log)
+    run_algo(make_algo(), log)
 
 
 if __name__ == "__main__":

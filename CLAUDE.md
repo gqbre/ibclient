@@ -195,7 +195,7 @@ python -m backtest exits replay --days 2026-11-24,2026-11-25 --ladder be=0.05,lo
 python -m backtest exits replay --days 2026-12-16 --baseline x5 --ladder be=0.05,lock=0.5:0.25,trail=1.5,w=0.75   # from 12-16 the algo runs X5: judge a challenger against it (default baseline: the pre-ladder exit)
 ```
 
-`tests/test_algo_replay.py` replays every intraday algo (top trade rate, ORB, VWAP, gap, order flow, SOXL/SOXS's old momentum rule) for one synthetic day and one half day (13:00 close) through the simulated backend and checks that it finishes without error, is flat by the close, tags its orders, books every trade consistently and is reproducible: a change to an algo, the client, the ledger, the broker simulation or the clock can't silently break a whole algo. `tests/test_algo_failures.py` runs them through days on which requests fail and the algo restarts (`sim.fail`, `sim.restarts`): nothing may be left behind. The daily algos have their own tests; SOXL's overnight rule is
+`tests/test_algo_replay.py` replays every intraday algo (top trade rate, ORB, VWAP, gap, order flow's and SOXL/SOXS's old rules; order flow's new one: `tests/test_ofi_turn.py`) for one synthetic day and one half day (13:00 close) through the simulated backend and checks that it finishes without error, is flat by the close, tags its orders, books every trade consistently and is reproducible: a change to an algo, the client, the ledger, the broker simulation or the clock can't silently break a whole algo. `tests/test_algo_failures.py` runs them through days on which requests fail and the algo restarts (`sim.fail`, `sim.restarts`): nothing may be left behind. The daily algos have their own tests; SOXL's overnight rule is
 replayed over 12 days, also with failures and restarts, in `tests/test_soxl_after_fall.py`. `tests/test_agents_workflow.py` does the same for the trading agents, from a piece of
 news to a closed position, on the simulated market and through the real app over a fake IB.
 
@@ -714,7 +714,7 @@ contents (PR #88 wiped the backtest data this way).
   tag, spread gate, bracket orders with risk-based sizing, one-click
   protective stop); dashboard orders are tagged `manual:dashboard`
 - Order book card (`OrderBookCard.jsx`, below the Protect card): Level 2 of the books the
-  backend already streams (top trade rate's, order flow's, the Book Recorder's; IBKR allows
+  backend already streams (top trade rate's, the Book Recorder's; IBKR allows
   3 and they hold them), read with `peek` so it never takes a line: a tab per book (clicking one also selects that
   symbol for the chart, ticket and options panel), a 10-level
   ladder with exchange and size bars, spread / mid / microprice, the imbalance gauge with top
@@ -1247,8 +1247,13 @@ stop is live the instant the entry fills; the stop is priced off the limit
   (`backtest/results/al1`, 20 y daily, 90 names): the pre-registered tune pick
   (k 1.5, 2007-2016 net Sharpe +0.29, mostly 2008) FAILED its 2017-2025 judge
   (Sharpe -0.37, 4 of 9 years positive); on paper at the user's request.
-- `order_flow_imbalance_algo.py` — Cont/Kukanov/Stoikov Level 2
-  microstructure scalper on `OFI_SYMBOLS` (default SPY): polls `/market/depth`
+- `order_flow_imbalance_algo.py` — `OFI_RULE=turn` (`TurnDayAlgo`, default since 2026-12-28; key and file keep their names): on SOXX, every
+  5 min from 10:30 to 15:00, goes with today's direction, long or short, once the price is > 0.6 mean daily ranges from yesterday's close, yesterday
+  went < 0.3 ranges that way and the last 10 min went against it by > 0.06; $5,000, one trade a day (its own fills say so), stop at yesterday's
+  close from the first fill, out 15:55. No Level 2. Evidence: +$1.11 a day on 2023-07..2024-11, +$2.13 on 2024-12..2026-12 (backtester, Tiered), not
+  significant, 2026 lost; the scalper lost ~$26 a day. `make_algo` picks the class, for the backtester too.
+  `OFI_RULE=book` (`OrderFlowImbalanceAlgo`) = the old rule, a Cont/Kukanov/Stoikov Level 2
+  microstructure scalper (default symbol SPY): polls `/market/depth`
   every 2s, computes depth-weighted bid/ask imbalance plus the Stoikov
   microprice, and scalps long when the book is persistently buy-imbalanced.
   Small target/stop, imbalance-flip and time exits, resting broker disaster
@@ -1313,7 +1318,7 @@ All algos can run at once on the one paper account: `algo_service.PAPER_SYMBOLS`
 gives each a set of stocks no other trades (IB nets an account's shares by
 symbol), pinned through each entry's `run_env`, and the scanner-driven ones
 exclude all of those (`TTR_EXCLUDE`, `GAP_EXCLUDE`). The 3 depth lines are split
-one each between top trade rate, order flow and the Book Recorder. A script run
+one each to top trade rate and the Book Recorder (the third is free since order flow's new rule). A script run
 by hand uses its own defaults, which do overlap: start from the dashboard.
 
 Run (backend must be up), or use Start / Stop / Stop & flatten on the

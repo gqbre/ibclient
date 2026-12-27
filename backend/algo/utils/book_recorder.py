@@ -88,7 +88,9 @@ LEVEL_DECAY = 0.6
 MIN_PRICE = 2.0
 ALLOWED_STOCK_TYPES = {"COMMON", "ADR", "REIT", "ETF"}
 EXCLUDED_EXCHANGES = {"PINK", "OTC", "OTCBB", "GREY"}
-DEPTH_USERS = ("top_trade_rate", "order_flow_imbalance")  # algos that also hold depth lines
+DEPTH_USERS = (
+    "top_trade_rate",
+)  # algos that also hold depth lines (order flow: only with OFI_RULE=book)
 
 log = make_logger("book_recorder")
 

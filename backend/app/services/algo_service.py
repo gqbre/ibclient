@@ -183,17 +183,18 @@ ALGOS: list[dict] = [
     {
         "key": "order_flow_imbalance",
         "stage": "paper",
-        "verdict": "Gross -$0.5 to +$0.5 a trade against ~$2 of fees.",
-        "title": "Order Flow Imbalance",
+        "verdict": "Replaced the order book scalper (about -$26 a day on paper); +$2 a day in the "
+        "backtest on 2024-26, but its last year lost and it failed one of five conditions.",
+        "title": "Order Flow (Turn Day)",
         "script": "order_flow_imbalance_algo.py",
-        "style": "Microstructure",
-        "summary": "Scalps persistent Level 2 bid/ask imbalance with a Stoikov "
-        "microprice; small target/stop, daily trade and loss caps.",
+        "style": "Momentum",
+        "summary": "When SOXX makes a large move against yesterday's direction, goes with it "
+        "after a short pause, long or short; stop at yesterday's close, flat before the close.",
         "sessions": ["RTH"],
-        "horizon": "Scalp",
+        "horizon": "Intraday",
         "run_env": {
             "OFI_SYMBOLS": PAPER_SYMBOLS["order_flow_imbalance"],
-            "OFI_RECORD_BOOKS": "1",  # the books it really traded on (backtest/data/book_ofi)
+            "OFI_RECORD_BOOKS": "1",  # only its old rule (OFI_RULE=book) reads books
         },
     },
     {
@@ -372,7 +373,7 @@ ALGOS: list[dict] = [
         # Folders by NY date under backtest/data/<dir>; quiet longer than
         # stale_seconds inside these sessions means data is being lost.
         "records": {"dir": "book", "sessions": ["RTH"], "stale_seconds": 300},
-        # 1 of the 3 depth lines; top trade rate and order flow have one each.
+        # 1 of the 3 depth lines; top trade rate has another
         "run_env": {"REC_DEPTH_LINES": "1"},
     },
     {

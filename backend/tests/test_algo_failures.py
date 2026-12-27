@@ -22,7 +22,7 @@ SEEDS = (4, 24)  # before #526 / #527 gap, ORB, SOXL/SOXS and VWAP failed on the
 SETTINGS = {
     "gap_continuation": ({"MIN_GAP_PCT": 0.0005}, 1500),
     "orb": ({}, 1500),
-    "order_flow_imbalance": ({}, 5000),
+    "order_flow_imbalance": ({"RULE": "book", "SYMBOLS": ["SPY"]}, 5000),
     "soxl_soxs": (
         {
             "RULE": "momentum",

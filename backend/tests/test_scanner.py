@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
-from ib_async import IB
+from eventkit import Event
 from ib_async.objects import ScanDataList
 
 from app.core import ib_connection as ibc
@@ -26,7 +26,7 @@ def _row(symbol):
 class FakeIB:
     def __init__(self):
         self.calls, self.param_calls, self.says = [], 0, []
-        self.errorEvent = IB().errorEvent
+        self.errorEvent = Event("errorEvent")  # not a real IB's: that one listens to it itself
 
     async def reqScannerDataAsync(self, sub, options, filters):
         self.calls.append((sub, {t.tag: t.value for t in filters}))

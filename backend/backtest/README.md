@@ -76,7 +76,7 @@ cannot tell us this. So:
   take-profit levels, time stops, sizing, fees, cooldowns, position caps,
   session rules. These are tuned against real paths (at 1-minute fidelity).
 - **Don't trust** entry-threshold tuning for the book-driven algos (top trade
-  rate's `ENTER_IMBALANCE`, order flow imbalance) beyond "how does it behave
+  rate's `ENTER_IMBALANCE`, order flow's old rule) beyond "how does it behave
   if the book has this much edge". Always sweep `sim.edge` (include 0, where
   entries are effectively random) and prefer settings that hold up across it.
 - Anything that depends on moves *inside* a minute (a stop a few cents away,
@@ -460,7 +460,7 @@ trades arrive, while the totals keep everything. order_flow_imbalance moved
 from XLF to SOXX on 11-26 without one, and its check pooled both symbols
 against XLF's one-day sd: OUTSIDE at -2.57 over 186 trades, where the real sd
 ($2.98, not $2.00) would have kept it inside. Its expectation was re-set from
-the SOXX paper days and is judged from 2026-12-07.
+the SOXX paper days, and again on 12-27 for its new rule.
 Each expectation also carries `run_env`, a fingerprint (`env_fingerprint`) of
 the algo's pinned `run_env` in `algo_service.ALGOS` it was written for, and a
 test fails while the two differ: a change there has to re-set the expectation
@@ -575,8 +575,8 @@ cd backend && python -m backtest edge     # what the recordings say
   --scanner` list; not with `REC_SYMBOLS`): the day's backtest universe.
 - Files: `data/book/<date>/<SYMBOL>.csv` (`book.py`): time, touch, the algo's
   imbalance and the five best prices per side. About 10 MB a day.
-- IB allows 3 depth requests at once. Stop top trade rate and order flow
-  imbalance while recording, or split the lines (`TTR_DEPTH_LINES=2` with
+- IB allows 3 depth requests at once. Stop top trade rate (and order flow
+  with `OFI_RULE=book`) while recording, or split the lines (`TTR_DEPTH_LINES=2` with
   `REC_DEPTH_LINES=1`); otherwise both get holes (error 309).
 
 ### Spreads outside the regular session

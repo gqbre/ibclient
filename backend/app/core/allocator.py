@@ -44,7 +44,10 @@ DECIDED: dict[str, dict[str, str | None]] = {
         "by_risk": None,
     },
     "top_trade_rate": {"by_state": _YOUNG, "by_risk": None},
-    "order_flow_imbalance": {"by_state": _YOUNG, "by_risk": None},
+    "order_flow_imbalance": {
+        "by_state": "trades both ways; better on nervous days, but not tested by state",
+        "by_risk": None,
+    },
     "news_sentiment": {"by_state": _YOUNG, "by_risk": None},
     "soxl_soxs": {"by_state": "it buys only after a falling day already", "by_risk": None},
     "agent_releases": {"by_state": "trades both ways, no results yet", "by_risk": None},

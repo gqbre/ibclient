@@ -65,7 +65,7 @@ CLASSES = {
     ttr: "TopTradeRateAlgo",
     vwap: "VwapReversionAlgo",
     news: "NewsSentimentAlgo",
-    ofi: "OrderFlowImbalanceAlgo",
+    ofi: "TurnDayAlgo",
     soxl: "SoxlSoxsMomentumAlgo",
 }
 
@@ -318,26 +318,25 @@ class Smoke:
         await self.sold(algo, "news")
 
     async def order_flow(self) -> None:
+        """Its turn rule: a short with its stop, then shares somebody else closed."""
+        stop = await self.enter(ofi, "smoke-ofi", -1)
+        await self.held(-MINE)
+        algo, pos = await self.start(ofi, "smoke-ofi")
+        took, own = pos and (pos.side, pos.shares), await self.orders("algo:smoke-ofi")
+        self.report(
+            took == (-1, MINE) and pos.stop_id == stop and own == [stop],
+            "order flow: a restart takes over a short and keeps its working stop",
+            f"took {took}, its stop {stop}, its orders {own}",
+        )
+        await self.sold(algo, "order flow's short")
+
         await self.enter(ofi, "smoke-ofi")
         await self.held(MINE)
         algo, pos = await self.start(ofi, "smoke-ofi")
-        shares, orders = await self.held(0), await self.orders()
-        self.report(
-            pos is None and shares == 0 and not orders,
-            "order flow: a restart cancels its stop and sells the leftover",
-            f"{shares} shares, orders {orders}",
-        )
-        await algo.backend.aclose()
-
-        stop = await self.enter(ofi, "smoke-ofi")
-        await self.held(MINE)
-        algo = self.new(ofi, "smoke-ofi")
-        entered = ofi.now_ny() - timedelta(minutes=1)
-        scalp = ofi.Scalp(self.symbol, MINE, (await self.price())["last"], entered, stop)
-        algo.active[self.symbol] = scalp
+        pos.entry_time -= timedelta(minutes=1)
         await self.close_by_hand("order flow's shares")
         before = await self.traded()
-        await algo._exit(scalp, None, "time-stop")
+        await algo.flatten_owned()
         await asyncio.sleep(self.pause * 4)
         shares, more = await self.held(0), await self.traded() - before
         self.report(
