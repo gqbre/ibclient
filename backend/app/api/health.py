@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.core import day_loss
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import now_ny, session
 from app.services import data_feed, position_service
@@ -39,4 +40,6 @@ async def health():
         # Positions TWS holds without a portfolio row: /positions answers 503 until they arrive
         # (after TWS restarted itself on 12-04 they never did). None while disconnected.
         "portfolio": position_service.portfolio_status(),
+        # The most the account may lose today, the day so far, and whether new positions are refused.
+        "day_loss": day_loss.status(ib_connection.mode),
     }

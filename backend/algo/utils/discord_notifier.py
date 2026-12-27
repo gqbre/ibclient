@@ -210,6 +210,17 @@ def health_alerts(health: dict | None, now: datetime) -> dict[str, str]:
             f"{pf.get('missing_s'):.0f} s: /positions answers 503, algos keep their last snapshot "
             f"({pf.get('resyncs', 0)} re-request(s); a backend restart opens a fresh session)"
         )
+    loss = health.get("day_loss") or {}
+    if loss.get("hit_at"):
+        what = (
+            "nothing new is opened until the next trading day; closes and stops work"
+            if loss.get("blocks")
+            else "paper account: a warning only"
+        )
+        found["day_loss"] = (
+            f"🔴 The account passed its day loss limit of {loss.get('limit_pct'):g}% at "
+            f"{loss['hit_at'][11:16]}: {what}"
+        )
     md = health.get("market_data") or {}
     if md.get("live") is False and market_session(now) != "CLOSED":
         blocked = ", ".join(md.get("blocked") or []) or "competing login?"

@@ -268,3 +268,15 @@ test("a paper account's percentages are of 250,000 in its own currency, whatever
   await expect(calendar).toContainText('Month−1.00%')
   await expect(calendar).toContainText("Percent of 250,000 in the paper account's currency")
 })
+
+test('past the day loss limit the page says so, and what it means on paper and live', async ({ page }) => {
+  const day_loss = { limit_pct: 1, daily: -400, limit: 1000, currency: 'CAD', hit_at: null, blocks: false }
+  const b = await openDesk(page, { 'GET /health': health({ day_loss }) })
+  await expect(page.getByTitle('Day loss limit −CA$1,000.00 (1% of the account)')).toBeVisible()
+  await expect(page.getByText('day loss limit')).toHaveCount(0)
+  const hit = { ...day_loss, daily: -1100, hit_at: '2026-12-28T11:02:00-05:00' }
+  b.on('GET /health', health({ day_loss: hit }))
+  await expect(page.getByRole('alert')).toHaveText(/passed its day loss limit \(1% of its value\) at 11:02 ET — on a paper account this is a warning only/, { timeout: 15_000 })
+  b.on('GET /health', health({ mode: 'live_trading', day_loss: { ...hit, blocks: true } }))
+  await expect(page.getByRole('alert')).toHaveText(/nothing new is opened until the next trading day\. Closes and stops work\./, { timeout: 15_000 })
+})

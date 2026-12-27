@@ -49,7 +49,9 @@ All algos follow the same execution rules (mechanics in `utils/`):
   position (two could both fill and flip the book short).
 - **Valid ticks**: the backend snaps every price to a legal increment ($0.01 at
   or above $1, $0.0001 below), so algos may send raw computed prices.
-- **Daily loss limits** halt new entries for the day; exits always run.
+- **Daily loss limits** halt new entries for the day; exits always run. Above the algos' own ones stands the
+  account's (`IB_DAY_LOSS_PCT`, 1% of its value, `app/core/day_loss.py`): on a live account the backend then refuses
+  whatever would open or add to a position, from anyone, with a 403; on paper it only warns.
 - **Live data only**: no algo opens a position, and no software stop acts,
   while the backend reports market data isn't live (another session on the
   same IBKR username — typically the mobile app — holds the live feed, so

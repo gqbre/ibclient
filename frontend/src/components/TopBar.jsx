@@ -199,6 +199,16 @@ export default function TopBar() {
         </div>
       )}
 
+      {!isError && health?.day_loss?.hit_at && (
+        <div className="border-t border-loss/30 bg-loss/10 px-4 py-1.5 text-center text-xs text-loss" role="alert">
+          <b>The account passed its day loss limit</b> ({health.day_loss.limit_pct}% of its value) at {health.day_loss.hit_at.slice(11, 16)} ET
+          {' — '}
+          {health.day_loss.blocks
+            ? 'nothing new is opened until the next trading day. Closes and stops work.'
+            : 'on a paper account this is a warning only; a live one would open nothing new until the next trading day.'}
+        </div>
+      )}
+
       {!isError && health?.portfolio?.synced === false && health.portfolio.missing_s >= PORTFOLIO_GAP_S && (
         <div className="border-t border-loss/30 bg-loss/10 px-4 py-1.5 text-center text-xs text-loss" role="alert">
           <b>TWS holds {health.portfolio.missing.join(', ')} but hasn't sent their portfolio rows</b>

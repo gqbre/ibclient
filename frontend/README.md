@@ -114,6 +114,8 @@ standalone algos.
   read, the latest first: the decision (passed, opened, closed ...), its forecast, the reason in the model's
   words (click it for all of it and the first look), the order or why it was refused, and what it cost. A
   forecast whose last day is over also shows what the stock did next to SPY. Routine filings are under *All*.
+- **Day loss limit**: a banner once the account has lost 1% of its value in a day (`IB_DAY_LOSS_PCT`); hover *Day P&L*
+  for the amount. A live account then opens nothing new until the next trading day; paper is only warned.
 - **Performance calendar**: a month at a time, each day's net result of the algos' closed paper trades
   after commissions (green up, red down, stronger the larger), each week's total, and the month's total,
   up / down days, best and worst day. Click a day for its algos and TWS's figure. *$ / %*: dollars, or percent: on a paper

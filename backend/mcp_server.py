@@ -22,6 +22,7 @@ os.environ.setdefault("IB_CLIENT_ID_POOL", "10")
 # at once, so each keeps 10 (an option chain is read in batches that fit).
 os.environ.setdefault("IB_MAX_MKT_LINES", "10")
 
+from app.core import day_loss
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import now_ny, session
 from app.core.order_tags import ORDER_REF
@@ -178,6 +179,8 @@ async def get_status() -> str:
             # this server's own IB session, as /health reports the backend's
             "ib_runtime": ib_connection.runtime_status(),
             "market_data": data_feed.market_data_status(),
+            # set once the account passed its day loss limit: a live one then opens nothing new
+            "day_loss_hit": day_loss.hit_today(),
             "session": session(now),
             "ny_time": now.isoformat(timespec="seconds"),
             "algos": [
