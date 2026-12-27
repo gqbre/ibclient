@@ -217,7 +217,7 @@ export default function App() {
     <div className="min-h-screen">
       <TopBar />
       <main className="mx-auto flex max-w-[1800px] flex-col gap-4 p-4">
-        <KpiStrip stats={stats} />
+        <KpiStrip stats={stats} dayLoss={health.data?.day_loss} />
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:h-[640px] lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)]">
           <div className="h-[320px] lg:h-full">

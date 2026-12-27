@@ -34,7 +34,7 @@ from datetime import datetime
 
 from ib_async import ComboLeg, Contract, LimitOrder
 
-from app.core import market_calendar, trend_regime
+from app.core import day_loss, market_calendar, trend_regime
 from app.core import option_math as om
 from app.core import option_strategies as strategies
 from app.core.contracts import contracts
@@ -788,6 +788,13 @@ class OptionService:
         net = self._resolve_limit(priced, price_mode, limit_price)
         ladder = await self._coarsest(contracts_)
         ib = ib_connection.order_ib()
+        day_loss.refuse_new(
+            ib,
+            [
+                (c, l["action"], l["ratio"] * quantity)
+                for c, l in zip(contracts_, legs, strict=True)
+            ],
+        )
         symbol = priced["symbol"]
 
         if len(legs) == 1:

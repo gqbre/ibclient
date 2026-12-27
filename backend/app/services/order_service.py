@@ -3,7 +3,7 @@ import logging
 
 from ib_async import LimitOrder, MarketOrder, Order, StopLimitOrder, StopOrder
 
-from app.core import arrivals, market_calendar, routing, stop_fills
+from app.core import arrivals, day_loss, market_calendar, routing, stop_fills
 from app.core.config import get_quick_order_amount
 from app.core.contracts import contracts
 from app.core.errors import AppError, BadRequestError, NotConnectedError, NotFoundError
@@ -161,6 +161,7 @@ class OrderService:
     async def place_market_order(self, symbol: str, action: str, quantity: int):
         ib = ib_connection.order_ib()
         contract = await contracts.stock(symbol)
+        day_loss.refuse_new(ib, [(contract, action, quantity)])
         trade = arrivals.place(ib, contract, tagged(MarketOrder(action, quantity)))
         return self._order_result(trade, orderType="MARKET")
 
@@ -180,6 +181,7 @@ class OrderService:
         (``arrivals`` stamps MKT / LMT only): its benchmark is the closing price."""
         ib = ib_connection.order_ib()
         contract = await contracts.stock(symbol)
+        day_loss.refuse_new(ib, [(contract, action, quantity)])
         order = Order(action=action, totalQuantity=quantity, orderType="MOC")
         if limit_price is not None:
             order.orderType = "LOC"
@@ -214,6 +216,7 @@ class OrderService:
     ):
         ib = ib_connection.order_ib()
         contract = await contracts.stock(symbol, exchange)
+        day_loss.refuse_new(ib, [(contract, action, quantity)])
         limit_price = round_to_tick(limit_price)
 
         order = LimitOrder(action, quantity, limit_price)
@@ -346,6 +349,7 @@ class OrderService:
         (or converts to a trail) at the trigger."""
         ib = ib_connection.order_ib()
         contract = await contracts.stock(symbol)
+        day_loss.refuse_new(ib, [(contract, action, quantity)])
         exit_action = "SELL" if action == "BUY" else "BUY"
         common = {"tif": tif, "outsideRth": outside_rth}
         limit_price = round_to_tick(limit_price)
@@ -680,6 +684,7 @@ class OrderService:
         # A market order in RTH; outside it a marketable limit off the touch (routed to
         # the overnight venue at night), as a close is: a market order would rest until
         # the open.
+        day_loss.refuse_new(ib, [(contract, action, order_qty)])
         session = _current_session()
         contract = session_orders.routed(contract, session)
         order, order_type, limit_price = await session_orders.session_order(

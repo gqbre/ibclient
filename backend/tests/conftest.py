@@ -371,6 +371,14 @@ def isolated_allocator(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def isolated_day_loss(tmp_path, monkeypatch):
+    """The day the account passed its loss limit is kept in a per-test folder, never logs/."""
+    from app.core import day_loss
+
+    monkeypatch.setattr(day_loss, "PATH", tmp_path / "day_loss.json")
+
+
+@pytest.fixture(autouse=True)
 def isolated_ownership_ledgers(tmp_path, monkeypatch):
     """Algos' ownership ledgers (logs/<key>.owned.json) live in a per-test
     temp dir: a test's fake fills must never be adopted by a real algo."""

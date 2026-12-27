@@ -41,6 +41,14 @@ What to look for:
 - The dashboard shows the same: algo cards, the Positions table ("No stop (by
   design)" for algos that hold without a broker stop), the paper scorecard.
 
+## The account's day loss limit
+
+Past 3% of its value lost in a day (`IB_DAY_LOSS_PCT` in `.env`; open positions count) a live account opens nothing new until
+the next trading day, whoever asks: algos, dashboard, Claude. Closes and stops work, nothing is sold for you, and entry orders
+already working stay (cancel them with *Cancel all orders*, which also cancels stops). On paper it is a banner and a
+Discord alert. `curl -s localhost:8000/health | jq .day_loss` shows the limit, the day so far and `hit_at`. An order that must go
+out anyway goes through TWS itself.
+
 ## Start / stop algos (paper only)
 
 ```bash
