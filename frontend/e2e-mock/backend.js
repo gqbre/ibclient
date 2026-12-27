@@ -86,6 +86,7 @@ function answers() {
     'GET /algos/': ok(ALGOS),
     'GET /agents/decisions': ok({ day: null, days: [], rows: [], looked_at: 0, tradable: 0, cost_usd: 0 }),
     'GET /backtests/': runList([RUNS.bt_empty, RUNS.bt_running]),
+    'GET /backtests/calendar': ok({ days: [], holidays: [] }),
     'GET /backtests/scorecard': ok({ day: '2026-12-21', days: ['2026-12-21'], upto: ['2026-12-21'], rows: [] }),
     'GET /backtests/bt_empty': ok(RUNS.bt_empty),
     'GET /backtests/bt_running': ok(RUNS.bt_running),

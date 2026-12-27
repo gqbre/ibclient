@@ -385,6 +385,7 @@ def test_tws_shows_the_day_in_the_accounts_currency_with_the_open_positions():
     a = scorecard.account_today(PNL, CAD, [], AT)
     assert a == {
         "base": "CAD", "daily": -729.09, "daily_usd": -507.45, "closed_usd": -415.95, "rest_usd": -91.49,
+        "value_usd": 168680.44,
     }  # fmt: skip
     assert scorecard.account_line(a) == (
         "-729.09 CAD = -507.45 USD: closed trades -415.95 (test and manual ones too), the rest, "

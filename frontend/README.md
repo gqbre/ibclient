@@ -114,6 +114,12 @@ standalone algos.
   read, the latest first: the decision (passed, opened, closed ...), its forecast, the reason in the model's
   words (click it for all of it and the first look), the order or why it was refused, and what it cost. A
   forecast whose last day is over also shows what the stock did next to SPY. Routine filings are under *All*.
+- **Performance calendar**: a month at a time, each day's net result of the algos' closed paper trades
+  after commissions (green up, red down, stronger the larger), each week's total, and the month's total,
+  up / down days, best and worst day. Click a day for its algos and TWS's figure. *$ / %*: dollars, or percent: on a paper
+  account of a fixed 250,000 in its currency, on a live one of what it was worth before that day, week or month (saved
+  with each day; where it wasn't, worked back from a later value). A day appears once its
+  fills are saved after the close; weekends show only in a month that traded on one.
 - **Paper scorecard**: every algo's real paper trades after commissions, from
   the fills `python -m backtest scorecard` saves after each close (IB keeps only
   today's): the picked day's trades and net, all trades, net and fees so far,
@@ -208,6 +214,7 @@ src/
     ├── OrderTicket.jsx  PositionsTable.jsx  ExposureChart.jsx
     ├── OrdersPanel.jsx  AlgosPanel.jsx
     ├── ProtectCard.jsx      # protect an unprotected manual position (stop, option, or market hedge)
+    ├── CalendarCard.jsx     # performance calendar: each day's net result, by month
     ├── ScorecardCard.jsx    # paper scorecard: real algo trades after fees vs their expectation
     ├── OptionsPanel.jsx     # regime, strategy builder, chain legs, preview + order, positions
     ├── OrderBookCard.jsx    # Level 2 of the books already streaming (peek: never takes a depth line)
