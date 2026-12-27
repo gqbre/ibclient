@@ -451,7 +451,7 @@ test('the allocator shows each size with its parts and saves every setting', asy
   await expect(a).toContainText('Market calm')
   await expect(a).toContainText('Settings last changed 2026-12-20 18:05 ET by manual:dashboard.')
   await expect(a.getByRole('row', { name: /^RSI/ })).toContainText('1.00×0.50×1.20×23/1260.60×')
-  await expect(a.getByRole('row', { name: /^Opening Range/ })).toContainText('1.00×—0.80×23/1260.80×')
+  await expect(a.getByRole('row', { name: /^Opening Range/ })).toContainText('1.00×tested: no better than chance0.80×23/1260.80×')
   for (const name of ["Size by the market's state", 'Size by risk']) await expect(a.getByRole('switch', { name })).not.toBeChecked() // off until somebody wants it
   await expect(a.getByRole('button', { name: 'Save' })).toBeDisabled()
   await a.getByRole('switch', { name: 'Size by risk' }).check()
@@ -459,6 +459,8 @@ test('the allocator shows each size with its parts and saves every setting', asy
   await expect(a.getByRole('switch', { name: 'Size by risk' })).not.toBeChecked()
   await a.getByRole('switch', { name: 'Size by risk' }).check()
   await a.getByRole('switch', { name: "Size by the market's state" }).check()
+  await a.getByRole('checkbox', { name: 'RSI(2) Pullback: by risk' }).uncheck()
+  await a.getByRole('checkbox', { name: "Opening Range Breakout: by the market's state" }).check() // the owner decides otherwise
   await a.getByRole('spinbutton', { name: 'When calm' }).fill('0.4')
   await a.getByRole('spinbutton', { name: 'Never above' }).fill('1.25')
   await a.getByRole('spinbutton', { name: 'Opening Range Breakout: largest size' }).fill('1.2')

@@ -62,16 +62,21 @@ All algos follow the same execution rules (mechanics in `utils/`):
 ## The allocator: how much each algo trades
 
 The algos decide what to trade; the backend decides how much (`app/core/allocator.py`, set on the dashboard's *Allocator* card, kept
-in `backtest/data/allocator/`: `settings.json`, and in `changes.jsonl` every change with its time, who and why). Low-close rebound, RSI pullback, VWAP breakout, ORB, gap continuation and pairs multiply their usual size by
-its answer, asked at the first purchase of a day; the others trade their usual size. No exit or stop depends on it, and while it
-doesn't answer the size is the usual one. Two parts, each with its own switch, **both off** as shipped: every
-algo then trades its usual size, and the card shows what each part would give.
+in `backtest/data/allocator/`: `settings.json`, and in `changes.jsonl` every change with its time, who and why). Every trading algo
+multiplies its usual size (dollars, or dollars at risk) by its answer, asked at the first purchase of a day. No exit or stop depends on
+it, and while it doesn't answer the size is the usual one. Two parts, each with its own switch, **both off** as shipped: every algo then
+trades its usual size, and the card shows what each part would give.
 
-- **By the market's state**, the two rebound algos only: see `low_close_rebound_algo.py` below.
+- **By the market's state** (VIX): see `low_close_rebound_algo.py` below.
 - **By risk**: on the first session of a month each algo gets one over the standard deviation of its last 126 sessions'
   results, 0.5 to 1.5 times the mean, scaled so that the average stays 1. It needs 126 saved sessions of an algo; from 20 on
   the card shows what it would be. A day traded at another size is converted to the usual one first
   (`backtest/data/allocator/<day>.json` records the sizes given).
+
+Every algo has a line in `DECIDED` that says for each part whether it follows it, or why not; the card shows the reason beside the
+algo's two boxes, where the owner can decide otherwise. By state only the two rebound algos follow. An algo that trades both ways, or
+buys as well as sells options, isn't one bet on the market's state: it joins once a test has shown that for each of its sides. By risk
+all follow but dual momentum, month-end and options. `tests/test_allocator.py` fails for a new algo without its line.
 
 | Six algos' replayed trades, 2010-04..2026-12, after costs (Tiered) | Result | Mean / sd a year | Largest drawdown |
 |---|---|---|---|
@@ -82,8 +87,10 @@ algo then trades its usual size, and the card shows what each part would give.
 So the allocator never gives more for recent profit. By risk was better in both halves, in the first only just (0.73 to 0.75),
 and all of these days had been read before for other questions.
 
-The product of the two is kept within the algo's own bounds (0.5 to 1.5) and under one ceiling (1.5). Another algo joins with its key in
-`ALGOS` and two lines: `self.size = Allocation(self.backend, "<key>", log)` and `NOTIONAL * await self.size.today()`.
+It was tested with six algos (low close, RSI, VWAP, ORB, gap, pairs), not with the others: test it again with all before switching it on.
+
+The product of the two is kept within the algo's own bounds (0.5 to 1.5) and under one ceiling (1.5). A new algo needs one line,
+`NOTIONAL * await self.backend.size_today()`; and its line in `DECIDED`; the same test finds one that forgets either.
 
 ## Running
 

@@ -19,7 +19,8 @@ from app.core.market_calendar import NY, is_trading_day, sessions_before
 from app.services import allocator_service as module
 from app.services.allocator_service import allocator_service as service
 from conftest import api_request
-from utils import BackendClient, allocation
+from utils import BackendClient
+from utils import client as client_module
 
 TODAY = date(2026, 12, 23)
 DAYS = sessions_before(TODAY, 3)
@@ -98,7 +99,7 @@ def test_risk_weights_look_at_the_last_sessions_and_need_all_of_them():
         ("rsi_pullback", BOTH, "CALM", {"rsi_pullback": 1.2}, 0.6),
         ("rsi_pullback", BOTH, "CRISIS", {"rsi_pullback": 1.2}, 1.5),  # 1.8, kept at the ceiling
         ("rsi_pullback", BOTH, "CALM", {"rsi_pullback": 0.6}, 0.5),
-        ("orb", rules.Settings(bounds={"orb": {"least": 0, "most": 0}}), None, {}, 0.0),
+        ("orb", rules.Settings(algos={"orb": {"least": 0, "most": 0}}), None, {}, 0.0),
         ("orb", rules.Settings(ceiling=0.25), None, {}, 0.25),  # above every bound
     ],
 )
@@ -110,8 +111,8 @@ def test_the_size(key, settings, state, weights, size):
     "bad",
     [
         {"ceiling": 2.5},
-        {"bounds": {"orb": {"least": 1.2, "most": 1.0}}},
-        {"bounds": {"nope": {}}},
+        {"algos": {"orb": {"least": 1.2, "most": 1.0}}},
+        {"algos": {"orb": {"by_vix": True}}},
         {"state_sizes": {"CALM": 1}},
         {"state_sizes": dict.fromkeys(rules.STATES, 3)},
         {"by_riks": True},
@@ -127,9 +128,9 @@ def test_settings_that_make_no_sense_are_refused(bad):
 
 def test_nothing_is_on_until_somebody_switches_it_on():
     assert (OFF.by_state, OFF.by_risk) == (False, False)
-    for key in rules.ALGOS:
+    for key in module.TITLES:
         for state in rules.STATES:
-            assert rules.size(key, OFF, state, dict.fromkeys(rules.ALGOS, 0.6)) == 1.0
+            assert rules.size(key, OFF, state, dict.fromkeys(module.TITLES, 0.6)) == 1.0
 
 
 # ---- the service
@@ -173,7 +174,7 @@ def test_an_algo_gets_its_size_and_why_and_it_is_recorded(market, by_state):
     kept = json.loads((service.folder / "2026-12-23.json").read_text())
     assert kept["sizes"] == {"rsi_pullback": 0.5, "orb": 1.0} and kept["market"]["vix"] == 14.0
     assert market.asked == [("VIX", "1 day", True, "CBOE"), ("VIX3M", "1 day", True, "CBOE")]
-    assert api_request("GET", "/allocator/size/top_trade_rate").status_code == 404
+    assert api_request("GET", "/allocator/size/book_recorder").status_code == 404
 
 
 def test_what_cant_be_read_is_the_usual_size_and_asked_again(market, by_state):
@@ -190,7 +191,7 @@ def test_a_new_day_reads_the_market_again(market, by_state):
 
 
 def test_settings_are_kept_and_a_broken_file_means_the_defaults(market):
-    saved = rules.Settings(ceiling=1.2, bounds={"orb": {"least": 0.8, "most": 1.1}})
+    saved = rules.Settings(ceiling=1.2, algos={"orb": {"least": 0.8, "most": 1.1}})
     r = api_request("POST", "/allocator/settings", json=saved.model_dump())
     assert r.status_code == 200 and r.json()["data"]["settings"]["ceiling"] == 1.2
     assert service.settings() == saved and ask("rsi_pullback") == {
@@ -284,9 +285,14 @@ def test_a_day_without_a_trade_is_zero_from_the_algos_first_one_on(market):
 def test_the_overview_without_any_result(market):
     data = api_request("GET", "/allocator/").json()["data"]
     assert data["day"] == "2026-12-23" and data["market"]["state"] == "CALM"
-    assert data["settings"]["bounds"]["orb"] == {"least": 0.5, "most": 1.5}
+    assert data["settings"]["algos"]["orb"] == {
+        "by_state": False,
+        "by_risk": True,
+        "least": 0.5,
+        "most": 1.5,
+    }
     rows = {r["key"]: r for r in data["algos"]}
-    assert set(rows) == set(rules.ALGOS) and rows["rsi_pullback"]["size"] == 1.0
+    assert set(rows) == set(module.TITLES) and rows["rsi_pullback"]["size"] == 1.0
     assert (
         rows["rsi_pullback"]["state_size"] == rows["rsi_pullback"]["with_both"] == 0.5
     )  # shown, not used
@@ -303,22 +309,24 @@ def test_on_a_weekend_it_is_about_the_next_session(market):
 
 def test_an_algo_asks_once_a_day_and_trades_its_usual_size_unanswered(broker, monkeypatch):
     said, now = [], [datetime(2026, 12, 23, 10, 0, tzinfo=NY)]
-    monkeypatch.setattr(allocation, "now_ny", lambda: now[0])
+    monkeypatch.setattr(client_module, "now_ny", lambda: now[0])
 
     async def go():
-        client = BackendClient(log=said.append, owner="orb")
+        client, out = BackendClient(log=said.append, owner="orb"), []
         client.http = broker.client()
-        size, out = allocation.Allocation(client, "orb", said.append), []
-        out.append(await size.today())  # not answered: asked again
+        out.append(await client.size_today())  # not answered: asked again
         for answer in (0.5, 1.5):
             broker.sizes["orb"] = answer
-            out.append(await size.today())
+            out.append(await client.size_today())
         now[0] += timedelta(days=1)
-        out.append(await size.today())
+        out.append(await client.size_today())
         await client.aclose()
+        nobody = BackendClient(log=said.append)
+        out.append(await nobody.size_today())  # a tool without a key
+        await nobody.aclose()
         return out
 
-    assert asyncio.run(go()) == [1.0, 0.5, 0.5, 1.5]
+    assert asyncio.run(go()) == [1.0, 0.5, 0.5, 1.5, 1.0]
     assert said == [f"allocator: size x {x} today (test)" for x in (0.5, 1.5)]
 
 
@@ -345,16 +353,52 @@ def test_low_close_rebound_buys_by_its_size(broker, algo):  # noqa: F811
     assert low.sent(broker) == [("BUY", "BBB", 29), ("BUY", "DDD", 29)]
 
 
-def test_every_algo_it_sizes_asks_under_its_own_key():
-    """The key is what the registry, the orders' tag and the scorecard call the algo."""
+def test_every_trading_algo_asks_for_its_size():
+    """A new algo that forgets to is found here. The agents ask in ``agents/account.py``."""
     from pathlib import Path
 
     from app.services.algo_service import ALGOS
 
-    scripts = {a["key"]: a["script"] for a in ALGOS}
     folder = Path(rsi.__file__).parent
-    asking = {k for k, f in scripts.items() if "Allocation(" in (folder / f).read_text()}
-    assert asking == set(rules.ALGOS)
-    for key in rules.ALGOS:
-        text = (folder / scripts[key]).read_text()
-        assert f'Allocation(self.backend, "{key}"' in text and f'owner="{key}"' in text
+    asks = "self.backend.size_today()"
+    scripts = {a["key"]: folder / a["script"] for a in ALGOS if a["key"] in module.TITLES}
+    agents = {k for k in scripts if k.startswith("agent_")}
+    assert asks in (folder.parent / "agents" / "account.py").read_text() and len(agents) == 2
+    public = {k: f for k, f in scripts.items() if "private" not in f.parts and k not in agents}
+    assert [k for k, f in public.items() if asks not in f.read_text()] == [] and len(public) == 13
+
+
+def test_somebody_has_decided_about_every_algo():
+    """Yes, or the reason why not, for each part: a new algo needs its line in ``DECIDED``."""
+    from app.services.algo_service import ALGOS
+
+    public = {a["key"] for a in ALGOS if a.get("trades", True) and "private" not in a["script"]}
+    assert set(rules.DECIDED) == public
+    for said in rules.DECIDED.values():
+        assert set(said) == {"by_state", "by_risk"} and all(v is None or len(v) > 10 for v in said.values())  # fmt: skip
+    assert {k for k, v in rules.DECIDED.items() if v["by_state"] is None} == {"rsi_pullback", "low_close_rebound"}  # fmt: skip
+    assert OFF.of("a_new_one") == rules.Sizing() and rules.reasons("a_new_one")["by_state"]
+
+
+def test_which_parts_an_algo_follows_and_why_not():
+    assert OFF.of("rsi_pullback") == rules.Sizing(by_state=True, by_risk=True)
+    assert OFF.of("top_trade_rate") == rules.Sizing(by_state=False, by_risk=True)
+    assert rules.reasons("top_trade_rate")["by_state"].startswith("not tested")
+    assert rules.reasons("month_end_treasury")["by_risk"].startswith("one trade a month")
+    rows = rows_by_key()
+    assert rows["orb"]["why_not"]["by_state"].startswith("tested")
+
+
+def test_the_owner_decides_otherwise_for_one_algo(market):
+    own = {"orb": {"by_state": True, "by_risk": False}}
+    r = api_request("POST", "/allocator/settings", json={"by_state": True, "algos": own})
+    assert r.status_code == 200 and ask("orb") == {"size": 0.5, "why": "market CALM"}
+    r = api_request("POST", "/allocator/settings", json={"algos": {"nope": {}}})
+    assert r.status_code == 400 and "nope" in r.json()["detail"]
+
+
+def test_risk_is_weighed_among_the_algos_that_follow_it(market):
+    paper_days(150)
+    service.save(RISK.model_copy(update={"algos": {"gap_continuation": rules.Sizing()}}), "test")
+    assert ask("gap_continuation") == {"size": 1.0, "why": "the usual size"}
+    assert ask("orb") == {"size": 1.0, "why": "risk: too few sessions"}  # alone: nothing to compare

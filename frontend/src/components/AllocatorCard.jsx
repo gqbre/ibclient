@@ -40,18 +40,32 @@ function Size({ label, value, onChange, className }) {
   )
 }
 
-const draftOf = (s) => ({
+const each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]))
+/** The settings with their numbers as text (typed) or as numbers (sent). */
+const convert = (s, to) => ({
   ...s,
-  ceiling: String(s.ceiling),
-  state_sizes: Object.fromEntries(Object.entries(s.state_sizes).map(([k, v]) => [k, String(v)])),
-  bounds: Object.fromEntries(Object.entries(s.bounds).map(([k, b]) => [k, { least: String(b.least), most: String(b.most) }])),
+  ceiling: to(s.ceiling),
+  state_sizes: each(s.state_sizes, to),
+  algos: each(s.algos, (a) => ({ ...a, least: to(a.least), most: to(a.most) })),
 })
-const settingsOf = (d) => ({
-  ...d,
-  ceiling: Number(d.ceiling),
-  state_sizes: Object.fromEntries(Object.entries(d.state_sizes).map(([k, v]) => [k, Number(v)])),
-  bounds: Object.fromEntries(Object.entries(d.bounds).map(([k, b]) => [k, { least: Number(b.least), most: Number(b.most) }])),
-})
+const draftOf = (s) => convert(s, String)
+const settingsOf = (d) => convert(d, Number)
+
+/** One part of an algo's size: whether the algo follows it, what it gives, and why it doesn't as shipped. */
+function Part({ label, on, onChange, size, note, why }) {
+  return (
+    <td className="px-3 py-2">
+      <label className="flex items-start gap-2" title={why ?? undefined}>
+        <input type="checkbox" aria-label={label} checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-1 accent-accent" />
+        <span>
+          {(on || !why) && <span className="num text-ink-2">{times(size)}</span>}
+          {on && note && <span className="ml-1.5 text-[11px] text-ink-3">{note}</span>}
+          {why && <span className="block max-w-64 text-[11px] leading-snug text-ink-3">{why}</span>}
+        </span>
+      </label>
+    </td>
+  )
+}
 
 /**
  * How much each algo trades today: what its usual size is multiplied by, the parts it comes from (also of a
@@ -66,6 +80,7 @@ export default function AllocatorCard({ live }) {
   const data = query.data
   const form = draft ?? (data && draftOf(data.settings))
   const edit = (change) => setDraft({ ...form, ...change })
+  const editAlgo = (key, change) => edit({ algos: { ...form.algos, [key]: { ...form.algos[key], ...change } } })
   const changed = !!draft && JSON.stringify(settingsOf(draft)) !== JSON.stringify(settingsOf(draftOf(data.settings)))
 
   const send = () =>
@@ -98,7 +113,7 @@ export default function AllocatorCard({ live }) {
           <div className="grid gap-3 p-3 md:grid-cols-2">
             <Switch
               label="Size by the market's state"
-              hint="Rebound algos buy less when the market is calm and more when it is stressed (VIX)."
+              hint="The algos ticked below buy less when the market is calm and more when it is stressed (VIX)."
               on={form.by_state}
               onChange={(by_state) => edit({ by_state })}
             />
@@ -110,13 +125,13 @@ export default function AllocatorCard({ live }) {
             />
           </div>
           <div className="overflow-x-auto border-t border-line">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="text-left text-[11px] tracking-wide text-ink-3 uppercase">
                   <th className={th}>Algo</th>
                   <th className={clsx(th, 'text-right')}>Size today</th>
-                  <th className={clsx(th, 'text-right')}>By state</th>
-                  <th className={clsx(th, 'text-right')}>By risk</th>
+                  <th className={th}>By market state</th>
+                  <th className={th}>By risk</th>
                   <th className={clsx(th, 'text-right')}>With both on</th>
                   <th className={clsx(th, 'text-right')}>Smallest</th>
                   <th className={clsx(th, 'text-right')}>Largest</th>
@@ -127,22 +142,28 @@ export default function AllocatorCard({ live }) {
                   <tr key={a.key} className="border-t border-line">
                     <td className={clsx(td, 'font-medium text-ink')}>{a.title}</td>
                     <td className={clsx(td, 'num text-right font-semibold', sizeTone(a.size))}>{times(a.size)}</td>
-                    <td className={clsx(td, 'num text-right text-ink-2')}>{times(a.state_size)}</td>
-                    <td className={clsx(td, 'num text-right text-ink-2')} title={a.risk_ready ? undefined : 'Not used before it has enough sessions'}>
-                      {times(a.risk_size)}
-                      {!a.risk_ready && (
-                        <span className="ml-1.5 text-[11px] text-ink-3">
-                          {a.sessions}/{data.risk_days}
-                        </span>
-                      )}
-                    </td>
+                    <Part
+                      label={`${a.title}: by the market's state`}
+                      on={form.algos[a.key].by_state}
+                      onChange={(by_state) => editAlgo(a.key, { by_state })}
+                      size={a.state_size}
+                      why={a.why_not.by_state}
+                    />
+                    <Part
+                      label={`${a.title}: by risk`}
+                      on={form.algos[a.key].by_risk}
+                      onChange={(by_risk) => editAlgo(a.key, { by_risk })}
+                      size={a.risk_size}
+                      note={a.risk_ready ? null : `${a.sessions}/${data.risk_days}`}
+                      why={a.why_not.by_risk}
+                    />
                     <td className={clsx(td, 'num text-right text-ink-2')}>{times(a.with_both)}</td>
                     {['least', 'most'].map((k) => (
                       <td key={k} className={clsx(td, 'text-right')}>
                         <Size
                           label={`${a.title}: ${k === 'least' ? 'smallest' : 'largest'} size`}
-                          value={form.bounds[a.key][k]}
-                          onChange={(v) => edit({ bounds: { ...form.bounds, [a.key]: { ...form.bounds[a.key], [k]: v } } })}
+                          value={form.algos[a.key][k]}
+                          onChange={(v) => editAlgo(a.key, { [k]: v })}
                           className="ml-auto max-w-20"
                         />
                       </td>

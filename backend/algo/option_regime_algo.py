@@ -764,7 +764,10 @@ class OptionRegimeAlgo:
         if not candidates:
             self._skip(symbol, f"regime calls for {rec['strategy']}, which this algo doesn't trade")
             return False
-        budget = min(RISK_PER_TRADE, MAX_TOTAL_RISK - self.book.committed())
+        budget = min(
+            RISK_PER_TRADE * await self.backend.size_today(),
+            MAX_TOTAL_RISK - self.book.committed(),
+        )
         priced, why = None, ""
         for strategy in candidates:
             priced, why = await self._build(symbol, strategy, budget)

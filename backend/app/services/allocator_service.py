@@ -18,13 +18,13 @@ from pathlib import Path
 from backtest import DATA_DIR, scorecard
 
 from app.core import allocator as rules
-from app.core.errors import AppError, NotFoundError
+from app.core.errors import AppError, BadRequestError, NotFoundError
 from app.core.market_calendar import is_trading_day, now_ny, sessions_before
 from app.services.algo_service import ALGOS as REGISTRY
 from app.services.market_service import market_service
 
 log = logging.getLogger(__name__)
-TITLES = {str(a["key"]): a["title"] for a in REGISTRY}
+TITLES = {a["key"]: a["title"] for a in REGISTRY if a.get("trades", True)}  # every trading algo
 
 
 def _write(path: Path, data: dict) -> None:
@@ -55,6 +55,8 @@ class AllocatorService:
 
     def save(self, settings: rules.Settings, by: str, why: str = "") -> None:
         """``by``: who changed them (the request's tag, or the program that did)."""
+        if unknown := set(settings.algos) - set(TITLES):
+            raise BadRequestError(f"No such algo: {', '.join(sorted(unknown))}")
         old, new = self.settings().model_dump(), settings.model_dump()
         changed = {k: [old[k], new[k]] for k in new if old[k] != new[k]}
         if not changed:
@@ -129,7 +131,7 @@ class AllocatorService:
             for r in scorecard.calendar(self.executions)
         }
         out: dict[str, list[float]] = {}
-        for key in rules.ALGOS:
+        for key in TITLES:
             rows = [net[d].get(key, 0.0) / (self._given(d).get(key) or 1.0) for d in days]
             first = next((i for i, d in enumerate(days) if key in net[d]), len(days))
             out[key] = rows[first:]
@@ -138,18 +140,23 @@ class AllocatorService:
 
     # --- answers ---
 
+    def _weights(self, settings: rules.Settings, need: int = rules.RISK_DAYS) -> dict[str, float]:
+        """Among the algos that follow the risk part."""
+        results = {k: v for k, v in self.results().items() if settings.of(k).by_risk}
+        return rules.risk_weights(results, need)
+
     async def size(self, key: str) -> dict:
         """For an algo about to buy; recorded the first time it asks on a day."""
-        if key not in rules.ALGOS:
-            raise NotFoundError(f"The allocator doesn't size {key}")
+        if key not in TITLES:
+            raise NotFoundError(f"The allocator knows no trading algo {key}")
         settings, market = self.settings(), await self.market()
-        weights = rules.risk_weights(self.results()) if settings.by_risk else {}
-        size = rules.size(key, settings, market["state"], weights)
-        why = []
-        if settings.by_state and key in rules.BY_STATE:
+        own, why = settings.of(key), []
+        weights = self._weights(settings) if settings.by_risk and own.by_risk else {}
+        if settings.by_state and own.by_state:
             why.append(f"market {market['state'] or 'state unknown'}")
-        if settings.by_risk:
+        if settings.by_risk and own.by_risk:
             why.append(f"risk x {weights[key]:.2f}" if key in weights else "risk: too few sessions")
+        size = rules.size(key, settings, market["state"], weights)
         self._record(key, size, market)
         return {"size": size, "why": ", ".join(why) or "the usual size"}
 
@@ -167,38 +174,33 @@ class AllocatorService:
         """For the dashboard: the settings, the market, and each algo's size with its parts, the risk
         part also while it is off."""
         settings, market = self.settings(), await self.market()
-        results = self.results()
-        ready = rules.risk_weights(results)
-        sessions = min(rules.RISK_DAYS, max(map(len, results.values()), default=0))
-        soon = ready or (
-            rules.risk_weights(results, sessions) if sessions >= rules.PREVIEW_DAYS else {}
-        )
+        results, ready = self.results(), self._weights(settings)
+        longest = max((len(v) for k, v in results.items() if settings.of(k).by_risk), default=0)
+        soon = ready or (self._weights(settings, longest) if longest >= rules.PREVIEW_DAYS else {})
         both = settings.model_copy(update={"by_state": True, "by_risk": True})
+        state = market["state"]
         return {
             "day": str(self.day()),
             "settings": settings.model_dump()
-            | {
-                "bounds": {
-                    k: (settings.bounds.get(k) or rules.Bounds()).model_dump() for k in rules.ALGOS
-                }
-            },
+            | {"algos": {k: settings.of(k).model_dump() for k in TITLES}},
             "market": market,
             "risk_days": rules.RISK_DAYS,
             "last_change": self.last_change(),
             "algos": [
                 {
                     "key": k,
-                    "title": TITLES[k],
-                    "state_size": settings.state_sizes[market["state"]]
-                    if k in rules.BY_STATE and market["state"]
+                    "title": title,
+                    "why_not": rules.reasons(k),
+                    "state_size": settings.state_sizes[state]
+                    if state and settings.of(k).by_state
                     else None,
                     "risk_size": round(soon[k], 2) if k in soon else None,
                     "sessions": len(results[k]),
                     "risk_ready": k in ready,
-                    "size": rules.size(k, settings, market["state"], ready),
-                    "with_both": rules.size(k, both, market["state"], soon),
+                    "size": rules.size(k, settings, state, ready),
+                    "with_both": rules.size(k, both, state, soon),
                 }
-                for k in rules.ALGOS
+                for k, title in TITLES.items()
             ],
         }
 

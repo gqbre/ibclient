@@ -134,7 +134,7 @@ class MonthEndTreasuryAlgo:
         positions = await self.backend.positions_or_none()
         if not quote or not quote.get("ask") or positions is None:
             return
-        shares = int(NOTIONAL // quote["ask"])
+        shares = int(NOTIONAL * await self.backend.size_today() // quote["ask"])
         if shares < 1:
             self._say_once(entry_day, f"[{SYMBOL}] ${NOTIONAL:.0f} buys < 1 share")
             return

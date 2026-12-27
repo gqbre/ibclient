@@ -42,7 +42,6 @@ from utils import (
     run_algo,
     session,
 )
-from utils.allocation import Allocation
 from utils.market_hours import sessions_before
 
 ORDER_REF = algo_ref("low_close_rebound")
@@ -114,7 +113,6 @@ class LowCloseReboundAlgo:
         self._bars: tuple[date | None, dict[str, dict]] = (None, {})  # today's reads of daily bars
         self._bought: tuple[date | None, set[str]] = (None, set())  # today's purchases, when known
         self._said: tuple[date | None, set[str]] = (None, set())  # to log a reason once a day
-        self.size = Allocation(self.backend, "low_close_rebound", log)
         self._running = False
 
     async def close(self) -> None:
@@ -233,7 +231,7 @@ class LowCloseReboundAlgo:
         price = await self._price(symbol, "BUY")
         if price is None:
             return
-        dollars = NOTIONAL * await self.size.today()
+        dollars = NOTIONAL * await self.backend.size_today()
         shares = int(dollars // price)
         if shares < 1:
             self._say(f"[{symbol}] ${dollars:.0f} buys < 1 share @ {price:.2f}")

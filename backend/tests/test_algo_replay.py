@@ -89,12 +89,18 @@ def test_a_replay_is_reproducible(day, algo):
     assert first["trades"] == again["trades"] and first["requests"] == again["requests"]
 
 
-@pytest.mark.parametrize("algo", ["orb", "vwap_reversion", "gap_continuation"])
+@pytest.mark.parametrize(
+    "algo", ["orb", "vwap_reversion", "gap_continuation", "top_trade_rate", "order_flow_imbalance"]
+)
 def test_the_allocators_size_scales_what_an_algo_buys(day, algo, monkeypatch):
     if algo not in day[2]:
         pytest.skip("no trade that day")
+    # top trade rate skips a trade whose fees are 40% of its risk: smaller, it may not trade at all
+    size = 1.5 if algo == "top_trade_rate" else 0.5
     whole = replay(day, algo)["trades"]
-    monkeypatch.setattr(SimBackend, "_size", lambda *_: {"size": 0.5, "why": "test"})
-    half = {(t["symbol"], t["entry_time"]): t["shares"] for t in replay(day, algo)["trades"]}
-    both = [(t["shares"], half[k]) for t in whole if (k := (t["symbol"], t["entry_time"])) in half]
-    assert both and all(b in (a // 2, a // 2 - 1, (a + 1) // 2) for a, b in both), both
+    monkeypatch.setattr(SimBackend, "_size", lambda *_: {"size": size, "why": "test"})
+    sized = {(t["symbol"], t["entry_time"]): t["shares"] for t in replay(day, algo)["trades"]}
+    both = [
+        (t["shares"], sized[k]) for t in whole if (k := (t["symbol"], t["entry_time"])) in sized
+    ]
+    assert both and all(abs(b - size * a) <= 1.5 for a, b in both), both

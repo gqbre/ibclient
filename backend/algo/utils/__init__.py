@@ -11,8 +11,6 @@ the non-trading tools, live here:
                        signals) and ``make_logger``
   * ``market_hours`` — the session calendar shared with the backend and
                        ``order_flags`` (session-routed limit fields)
-  * ``allocation``   — ``Allocation``: what the allocator multiplies the algo's
-                       usual size by today
   * ``indicators``   — ``ema`` / ``rsi`` / ``book_imbalance``
   * ``fills``        — ``realized_today``: today's realized P&L from fills
   * ``run_logger``   — per-run log files, pid markers, journals (``logs/``)

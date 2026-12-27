@@ -45,7 +45,6 @@ from utils import (
     run_algo,
     session,
 )
-from utils.allocation import Allocation
 
 SYMBOLS = [
     s.strip().upper()
@@ -144,7 +143,6 @@ class RsiPullbackAlgo:
         self.held: dict[str, int] = {}  # symbol -> sessions held (0 on the entry day)
         self._decided_day: date | None = None
         self._sold: tuple[date | None, set[str]] = (None, set())  # today's sales: not bought again
-        self.size = Allocation(self.backend, "rsi_pullback", log)
         self._running = False
 
     async def close(self) -> None:
@@ -196,7 +194,7 @@ class RsiPullbackAlgo:
         price = await self._limit_price(symbol, "BUY")
         if price is None:
             return False
-        dollars = NOTIONAL * await self.size.today()
+        dollars = NOTIONAL * await self.backend.size_today()
         shares = int(dollars // price)
         if shares < 1:
             log(f"[{symbol}] ${dollars:.0f} buys < 1 share @ {price:.2f}")

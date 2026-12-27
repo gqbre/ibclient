@@ -43,7 +43,6 @@ from utils import (
     order_work,
     run_algo,
 )
-from utils.allocation import Allocation
 
 # Deep-liquidity index ETFs only: the edge is a few basis points, which a wide book would eat.
 SYMBOLS = [
@@ -169,7 +168,6 @@ def look_at(rows: list[dict], at: datetime, usual: float, prev_close: float) -> 
 class VwapReversionAlgo:
     def __init__(self) -> None:
         self.backend = BackendClient(log=log, owner="vwap_reversion")
-        self.size = Allocation(self.backend, "vwap_reversion", log)  # purchases only
         self.active: dict[str, ActivePosition] = {}
         self.looked: dict[str, datetime] = {}  # the last look done, by symbol
         self.usual: dict[str, tuple[date, dict[time, float], float]] = {}
@@ -256,7 +254,7 @@ class VwapReversionAlgo:
             log(f"[{symbol}] entry skipped: already back at VWAP {stop:.2f}")
             return
         limit_price = round((ask if side > 0 else bid) * (1 + side * QUOTE_BUFFER_PCT), 2)
-        shares = int(TARGET_NOTIONAL * await self.size.today() // limit_price)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit_price)
         if shares < 1:
             return
 

@@ -56,7 +56,6 @@ from utils import (
     order_work,
     run_algo,
 )
-from utils.allocation import Allocation
 from utils.day_state import DayState
 
 # Liquid, high-beta names where the opening range is well-defined and the
@@ -155,7 +154,6 @@ class ActivePosition:
 class OpeningRangeBreakoutAlgo:
     def __init__(self) -> None:
         self.backend = BackendClient(log=log, owner="orb")
-        self.size = Allocation(self.backend, "orb", log)  # purchases only
         self.ranges: dict[str, OpeningRange] = {}
         self.active: dict[str, ActivePosition] = {}
         self.traded_today: set[str] = set()  # the day's one-shots, saved in day_state
@@ -311,7 +309,7 @@ class OpeningRangeBreakoutAlgo:
         risk_per_share = limit_price - stop_price
         if risk_per_share <= 0:
             return
-        size = await self.size.today()
+        size = await self.backend.size_today()
         shares = int(RISK_PER_TRADE * size / risk_per_share)
         shares = min(shares, int(MAX_NOTIONAL * size / limit_price))
         if shares < 1:

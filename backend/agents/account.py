@@ -600,8 +600,9 @@ class Account:
                 raise Refused(f"{symbol} can't be sold short today.")
             limit = round(touch + 0.01, 2)
         distance = idea.stop_ranges * facts.day_range
-        risk = limits.risk_usd * idea.conviction
-        shares = int(min(risk / distance, limits.position_usd / limit))
+        size = await self.backend.size_today()  # the allocator's: 1 unless the owner sizes it
+        risk = limits.risk_usd * idea.conviction * size
+        shares = int(min(risk / distance, limits.position_usd * size / limit))
         stop = round(limit - side * distance, 2)
         if limit > limits.position_usd:
             raise Refused(f"One share costs more than the {limits.position_usd:.0f} allowed.")
