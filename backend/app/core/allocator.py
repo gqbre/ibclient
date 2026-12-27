@@ -32,7 +32,7 @@ DECIDED: dict[str, dict[str, str | None]] = {
     "low_close_rebound": {"by_state": None, "by_risk": None},
     "rsi_pullback": {"by_state": None, "by_risk": None},
     "vwap_reversion": {
-        "by_state": "trades both ways; better when stressed in one look, to be tested on other years",
+        "by_state": "tested: good on 2015-26, not on 2009-14",
         "by_risk": None,
     },
     "gap_continuation": {"by_state": "its shorts did worse when stressed", "by_risk": None},
