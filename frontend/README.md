@@ -56,11 +56,11 @@ standalone algos.
   market hedge). For the uncovered shares it shows three priced choices: a
   stop 2 x ATR(14) away (recommended: caps the loss), options for 100+
   shares (a protective put or collar on a long, a protective call on a short;
-  one contract per 100 shares, the rest flagged for a stop), and a market hedge in VOO / QQQM
+  one contract per 100 shares, the rest flagged for a stop), and a market hedge in VOO / IYW
   sized by beta, with how much of the daily variance it removes (often
   little for one stock: the loss isn't capped). Each opens a confirmation
-  with the exact order. Market hedges use VOO / QQQM because the algos trade
-  SPY / QQQ and IB nets shares.
+  with the exact order. Market hedges use VOO / IYW because the algos trade
+  SPY / QQQ / QQQM and IB nets shares.
 - **Options** (for the selected symbol):
   - *Strategy*: the underlying's regime (trend, premium cheap / fair / rich
     with its volatility rank, squeeze, ADX / IV / HV) and the strategy it

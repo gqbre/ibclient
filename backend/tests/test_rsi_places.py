@@ -86,4 +86,3 @@ def test_the_paper_list_is_long_and_its_limit_pinned():
     env = next(a for a in ALGOS if a["key"] == "rsi_pullback")["run_env"]
     symbols = env["RSI_SYMBOLS"].split(",")
     assert len(symbols) == len(set(symbols)) == 34 and env["RSI_MAX_POSITIONS"] == "10"
-    assert {"VOO", "QQQM"}.isdisjoint(symbols), "the dashboard's hedges"

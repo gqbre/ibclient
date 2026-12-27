@@ -21,7 +21,7 @@ async def get_hedge(
     price: float | None = Query(None, gt=0, description="Current price (default last close)"),
 ):
     """How to protect a stock position: a 2 x ATR stop, and a beta hedge in
-    VOO / QQQM (index ETFs no algo trades) with its risk cut and cost."""
+    VOO / IYW (index ETFs no algo trades) with its risk cut and cost."""
     return ok(await hedge_service.suggest(symbol, quantity, price))
 
 

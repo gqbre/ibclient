@@ -453,9 +453,9 @@ contents (PR #88 wiped the backtest data this way).
 - Hedge suggestions (`GET /positions/hedge/{symbol}?quantity=` signed,
   `services/hedge_service.py`, math in `core/hedge_math.py`; 1 Y daily bars
   cached 10 min): a stop 2 x ATR(14) away with its max loss, the one-day 95%
-  loss, and a market hedge in VOO / QQQM sized by 1-year beta with the share
+  loss, and a market hedge in VOO / IYW sized by 1-year beta with the share
   of the variance it removes (correlation squared) and its commissions. VOO /
-  QQQM, not SPY / QQQ: the algos trade those, and IB nets an account's
+  IYW, not SPY / QQQ / QQQM: the algos trade those, and IB nets an account's
   shares, so a manual SPY short would offset an algo's fills and shrink its
   ledger
 - Market data: current price (`GET /market/price/{symbol}`: mid or last
@@ -724,11 +724,11 @@ contents (PR #88 wiped the backtest data this way).
   (protective put or collar on a long, protective call on a short; one
   contract per 100 shares, the remainder flagged for a stop; priced by the
   options preview) and a market hedge in
-  VOO / QQQM (flagged weak when it removes < 30% of the variance; an ETF
+  VOO / IYW (flagged weak when it removes < 30% of the variance; an ETF
   held the other way as another position's hedge is skipped, since IB nets
   shares), each
   recomputed at the live price and placed only after a confirmation. A
-  manual VOO / QQQM position of at least 80% of a position's suggested hedge
+  manual VOO / IYW position of at least 80% of a position's suggested hedge
   counts as its hedge (`insights.betaCover`); the table shows "β-hedged" and
   "Hedge leg"
 - Positions (stock only: `insights.holdings` excludes option rows, which
@@ -1109,6 +1109,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   skipped. A broker-stop exit logs `realized=` at the stop's fills (`fills.exit_fill`, read by `scripts/pnl_check.py`;
   the last price seen, `est.`, only before they arrive). On unseen days (SPY / QQQ 2022-24) it beat the old rule,
   +7.5 against -0.6 bp a trade before costs; on IVV / DIA, 2024-12..2026-12, it about breaks even.
+  QQQM on trial on paper since 2026-12-27 (even at Tiered over the same two years; on QQQ after costs +9.5% a year 2020-26, but -2.7% in
+  2009-14 and -17% in 2005-09).
 - `gap_continuation_algo.py` — overnight-gap continuation. At 10:00 it ranks
   the TOP_TRADE_RATE scanner names (or `GAP_SYMBOLS`) by overnight gap (open
   vs previous close, daily bars) and sells the 5 largest gap-downs of ≥ 1%

@@ -85,7 +85,7 @@ test('a bracket sized for another risk, with the numbers it shows', async ({ pag
 const shortHedge = ok({
   symbol: 'TSLA', quantity: -150, price: 200, value: -30000, days: 251, vol: 0.5, var95: 1500,
   stop: { method: '2 x ATR(14)', multiple: 2, atr: 5, price: 210, distance_pct: 0.05, max_loss: 1500, action: 'BUY', quantity: 150 },
-  hedges: [{ etf: 'QQQM', beta: 1, corr: 0.5, etf_price: 200, shares: 150, action: 'BUY', notional: 30000, variance_cut: 0.25, observations: 250 }],
+  hedges: [{ etf: 'IYW', beta: 1, corr: 0.5, etf_price: 200, shares: 150, action: 'BUY', notional: 30000, variance_cut: 0.25, observations: 250 }],
 })
 const CALL = { ...PUT, symbol: 'TSLA', title: 'Protective call', strategy: 'protective_call', quantity: 1, legs: [{ ...PUT.legs[0], strike: 220, right: 'C' }], net_mid: 6, risk: { ...PUT.risk, max_loss_total: 2600 } }
 

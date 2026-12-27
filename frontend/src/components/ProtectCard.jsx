@@ -19,7 +19,7 @@ const commission = (shares) => Math.max(1, 0.005 * Math.abs(shares))
  * no market hedge. One section per such position, with the ways to protect
  * it priced: a stop 2 x ATR away, options (100+ shares: a protective put or
  * collar on a long, a protective call on a short; one contract per 100, the
- * rest left to a stop), or a market hedge in VOO / QQQM sized by beta. Every choice opens a
+ * rest left to a stop), or a market hedge in VOO / IYW sized by beta. Every choice opens a
  * confirmation with the exact order; nothing is placed without it.
  */
 export default function ProtectCard({ candidates, hedgeHoldings = {}, live }) {
@@ -256,7 +256,7 @@ function BetaChoice({ data, px, signed, held, onPick }) {
   const session = useHealth().data?.session
   const sized = (data?.hedges ?? []).filter((h) => h.shares)
   // IB nets an account's shares: a hedge in the opposite direction to a
-  // VOO / QQQM position already held would offset it (undoing another
+  // VOO / IYW position already held would offset it (undoing another
   // position's hedge), so such an ETF is skipped.
   const blocked = sized.filter((h) => held[h.etf] && Math.sign(held[h.etf]) !== Math.sign(h.shares))
   const options = sized.filter((h) => !blocked.includes(h)).sort((a, b) => b.corr - a.corr)

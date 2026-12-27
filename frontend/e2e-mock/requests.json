@@ -34,7 +34,7 @@
   "limit kept to regular hours": { "method": "POST", "path": "/orders/limit", "body": { "symbol": "AAPL", "action": "SELL", "quantity": 5, "tif": "DAY", "outside_rth": false, "limit_price": 201.25 } },
   "stop for a short from the ticket": { "method": "POST", "path": "/orders/stop", "body": { "symbol": "TSLA", "action": "BUY", "quantity": 150, "tif": "GTC", "outside_rth": false, "stop_price": 204 } },
   "protect a short with a stop": { "method": "POST", "path": "/orders/stop", "body": { "symbol": "TSLA", "action": "BUY", "quantity": 150, "stop_price": 210, "tif": "GTC", "outside_rth": false } },
-  "protect a short with the index": { "method": "POST", "path": "/orders/market", "body": { "symbol": "QQQM", "action": "BUY", "quantity": 150 } },
+  "protect a short with the index": { "method": "POST", "path": "/orders/market", "body": { "symbol": "IYW", "action": "BUY", "quantity": 150 } },
   "price a call for a short": { "method": "POST", "path": "/options/strategy/preview", "body": { "symbol": "TSLA", "strategy": "protective_call", "quantity": 1 } },
   "protect a short with a call": { "method": "POST", "path": "/options/order", "body": { "symbol": "TSLA", "legs": [{ "expiry": "20300118", "strike": 220, "right": "C", "action": "BUY", "ratio": 1 }], "quantity": 1, "limit_price": 6, "tif": "DAY" } },
   "protect the rest with a stop": { "method": "POST", "path": "/orders/stop", "body": { "symbol": "AAPL", "action": "SELL", "quantity": 150, "stop_price": 190, "tif": "GTC", "outside_rth": false } },

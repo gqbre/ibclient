@@ -427,13 +427,13 @@ def test_a_hedge_goes_on_without_one_of_the_funds(ib, monkeypatch):
     ]
 
     async def daily(symbol):
-        if symbol == "QQQM":
-            raise MarketDataError("no bars for QQQM")
+        if symbol == "IYW":
+            raise MarketDataError("no bars for IYW")
         return [] if symbol == "NEW" else bars
 
     monkeypatch.setattr(hedge_service, "_daily", daily)
     got = asyncio.run(hedge_service.suggest("AAPL", 100, 100.0))
     by = {h["etf"]: h for h in got["hedges"]}
-    assert by["VOO"]["shares"] < 0 and by["QQQM"]["error"] == "no bars for QQQM"
+    assert by["VOO"]["shares"] < 0 and by["IYW"]["error"] == "no bars for IYW"
     with pytest.raises(BadRequestError, match="No daily history for NEW"):
         asyncio.run(hedge_service.suggest("NEW", 100, 100.0))
