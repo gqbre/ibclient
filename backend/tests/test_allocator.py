@@ -223,6 +223,8 @@ def test_a_size_given_without_all_figures_is_worked_out_anew_when_asked_again(
     figure, market.bars[gone] = market.bars[gone], None
     first = ask("rsi_pullback")
     assert first["size"] == 1.0 and first["why"].startswith("market")
+    row = rows_by_key()["rsi_pullback"]
+    assert (row["size"], row["given"]) == (1.0, True)  # what the running algo trades by
     market.bars[gone] = figure
     assert ask("rsi_pullback") == {"size": 0.5, "why": "market CALM"}
     assert ask("rsi_pullback")["why"] == "as given earlier today"

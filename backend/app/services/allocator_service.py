@@ -123,6 +123,10 @@ class AllocatorService:
         sizes = self._kept(day).get("sizes")
         return sizes if isinstance(sizes, dict) else {}
 
+    def _shadow(self, day: str) -> dict:
+        would = self._kept(day).get("would")
+        return would if isinstance(would, dict) else {}
+
     def _unsure(self, day: str) -> list:
         """The algos whose size was given without all of the market's figures."""
         unsure = self._kept(day).get("unsure")
@@ -167,6 +171,9 @@ class AllocatorService:
             raise NotFoundError(f"The allocator knows no trading algo {key}")
         # Also after a restart of the algo, or a change of the settings meanwhile.
         if (before := self._decided(key)) is not None:
+            if key not in self._shadow(str(self.day())):
+                market = await self.market()
+                self._record(key, before, self._would(key, self.settings(), market), market, True)
             return {"size": before, "why": "as given earlier today"}
         settings, market = self.settings(), await self.market()
         own, why = settings.of(key), []
@@ -190,6 +197,8 @@ class AllocatorService:
         """The size with both parts on, for the record only: whatever goes wrong here (it reads every saved
         fill, which the answer doesn't need while risk is off), the algo still gets its answer."""
         both = settings.model_copy(update={"by_state": True, "by_risk": True})
+        if settings.of(key).by_state and not (market["state"] and market["vix3m"]):
+            return None  # not a guess: worked out when it is asked again
         try:
             return rules.size(key, both, market["state"], self._weights(both))
         except Exception as e:
@@ -201,8 +210,7 @@ class AllocatorService:
         ``sure``: the market's figures it needed were all there."""
         day = str(self.day())
         kept = self._kept(day)
-        given, shadow = self._given(day), kept.get("would")
-        shadow = shadow if isinstance(shadow, dict) else {}
+        given, shadow = self._given(day), self._shadow(day)
         shadow = shadow if would is None else shadow | {key: would}
         unsure = [k for k in self._unsure(day) if k != key] + ([] if sure else [key])
         new = {"market": market, "sizes": given | {key: size}, "would": shadow, "unsure": unsure}
@@ -223,7 +231,7 @@ class AllocatorService:
         longest = max((len(v) for k, v in results.items() if settings.of(k).by_risk), default=0)
         soon = ready or (self._weights(settings, longest) if longest >= rules.PREVIEW_DAYS else {})
         both = settings.model_copy(update={"by_state": True, "by_risk": True})
-        state, given = market["state"], {k: self._decided(k) for k in TITLES}
+        state, given = market["state"], self._given(str(self.day()))
         return {
             "day": str(self.day()),
             "settings": settings.model_dump()
@@ -242,8 +250,8 @@ class AllocatorService:
                     "risk_size": round(soon[k], 2) if k in soon else None,
                     "sessions": len(results[k]),
                     "risk_ready": k in ready,
-                    "size": rules.size(k, settings, state, ready) if given[k] is None else given[k],
-                    "given": given[k] is not None,  # today already: it stays until tomorrow
+                    "size": rules.size(k, settings, state, ready) if k not in given else given[k],
+                    "given": k in given,  # today already: it stays until tomorrow or a restart
                     "with_both": rules.size(k, both, state, soon),
                 }
                 for k, title in TITLES.items()

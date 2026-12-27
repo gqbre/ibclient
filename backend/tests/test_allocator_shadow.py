@@ -44,3 +44,16 @@ def test_when_the_shadow_cant_be_worked_out_the_algo_still_gets_its_size(market,
     assert ask("rsi_pullback")["size"] == size
     kept = json.loads((service.folder / "2026-12-23.json").read_text())
     assert kept["sizes"] == {"rsi_pullback": size} and kept["would"] == {}
+
+
+def test_without_vix_nothing_is_guessed_and_it_is_filled_in_when_asked_again(market):  # noqa: F811
+    figure, market.bars["VIX"] = market.bars["VIX"], None
+    assert ask("rsi_pullback")["size"] == ask("orb")["size"] == 1.0
+    kept = json.loads((service.folder / "2026-12-23.json").read_text())
+    assert kept["would"] == {"orb": 1.0}  # it doesn't follow the market's state
+    market.bars["VIX"] = figure
+    assert ask("rsi_pullback") == {"size": 1.0, "why": "as given earlier today"}
+    kept = json.loads((service.folder / "2026-12-23.json").read_text())
+    assert (
+        kept["would"] == {"orb": 1.0, "rsi_pullback": 0.5} and kept["sizes"]["rsi_pullback"] == 1.0
+    )

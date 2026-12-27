@@ -173,12 +173,13 @@ keeps its N.
 | 15-year daily (dm_long, adjusted) | 7 | 7 |
 | xasset 15 Y adjusted daily | 20 | 20 |
 | sp500px (point-in-time S&P 500) | 28 | 28 |
-| vixdata | 20 | 20 |
+| vixdata | 26: 20, then the 6 sizings by the market's state (R106-R108) read it as their signal | 26 |
 | lc15 (39 large caps) | 10 | 10 |
 | book recordings 11-23..27 and quotes (the H-PASS family) | about 60 (H-PASS 1, H-PASS2 36, H-LEAD 16, exploration 20 overlapping) | 60 |
 | tick recordings from 11-30 | 0 | 0 |
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
+| six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
 <!-- variants:end -->
 
 ## Adding an experiment
