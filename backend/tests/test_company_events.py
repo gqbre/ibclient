@@ -15,12 +15,14 @@ from app.services import earnings_service as es
 from app.services import short_interest_service as si
 
 HEAD = "|".join(f'"{c}"' for c in (
-    "accountingYearMonthNumber", "symbolCode", "issueName", "currentShortPositionQuantity", "averageDailyVolumeQuantity"))  # fmt: skip
+    "accountingYearMonthNumber", "symbolCode", "issueName", "currentShortPositionQuantity", "averageDailyVolumeQuantity", "stockSplitFlag"))  # fmt: skip
 
 
 def count(**short):
     """A FINRA file. ``Say "hi`` has the stray quotation mark that real names have."""
-    rows = [f'"20261130"|"{s}"|"Say "hi"|"{n}"|"{v}"' for s, (n, v) in short.items()]
+    rows = [
+        f'"20261130"|"{s}"|"Say "hi"|"{n}"|"{v}"|"{"".join(x)}"' for s, (n, v, *x) in short.items()
+    ]
     return "\n".join([HEAD, *rows]) + "\n"
 
 
@@ -28,8 +30,12 @@ def count(**short):
 
 
 def test_a_stray_quotation_mark_swallows_nothing():
-    rows = short_interest.parse(count(AAPL=(100, 50), **{"BRK.B": (7, 0)}, ZZZ=(5, 5)))
-    assert rows == [("AAPL", 100.0, 50.0), ("BRKB", 7.0, None), ("ZZZ", 5.0, 5.0)]
+    rows = short_interest.parse(count(AAPL=(100, 50), **{"BRK.B": (7, 0)}, ZZZ=(5, 5, "S")))
+    assert rows == [
+        ("AAPL", 100.0, 50.0, False),
+        ("BRKB", 7.0, None, False),
+        ("ZZZ", 5.0, 5.0, True),
+    ]
 
 
 def test_a_file_that_cannot_be_read_is_an_error():
@@ -110,6 +116,37 @@ def test_a_stock_that_left_is_not_answered_with_its_last_count(shorts):
             service.get(symbol, day)
 
 
+def test_an_unreadable_count_doesnt_hold_up_the_later_ones(shorts):
+    service, load, _asked, _said, files = shorts
+    files["20261215"] = count(AAPL=(1, 1)).replace("symbolCode", "ticker")
+    files["20261231"] = count(AAPL=(130, 60))
+    for _ in range(2):  # and it is asked for again each night
+        with pytest.raises(ValueError, match="unreadable: 2026-12-15"):
+            load(date(2027, 1, 4))
+    assert service.counts()[-1] == "2026-12-31"
+    files["20261215"] = count(AAPL=(125, 60))
+    assert load(date(2027, 1, 4)) == 1
+
+
+def test_after_a_split_there_is_no_change(shorts):
+    """NVDA 2024-06-14: 29 million short, then 315 million after 10 for 1. FINRA marks it, restates nothing."""
+    service, load, _asked, _said, files = shorts
+    files["20261215"] = count(AAPL=(1200, 600, "S"))
+    files["20261231"] = count(AAPL=(1320, 600))
+    load(date(2027, 1, 18))
+    got = service.get("AAPL", "2026-12-29")
+    assert (got["settled"], got["split"], got["change"]) == ("2026-12-15", True, None)
+    assert service.get("AAPL", "2027-01-18")["change"] == pytest.approx(0.1)
+
+
+def test_an_old_count_is_no_answer(shorts):
+    """The load failed for weeks: unknown, not "as in November"."""
+    service = shorts[0]
+    assert service.get("AAPL", "2027-01-14")["settled"] == "2026-11-30"
+    with pytest.raises(NotFoundError, match="is of 2026-11-30"):
+        service.get("AAPL", "2027-01-15")
+
+
 # ---- the earnings calendar
 
 
@@ -118,16 +155,26 @@ class Scanner:
 
     def __init__(self, reports):
         self.reports, self.asked, self.fail = reports, 0, 0
+        self.lost, self.blank, self.no_price = 0, lambda first, last, prices: False, set()
 
     def __call__(self, request):
         self.asked += 1
         if self.fail:
             self.fail -= 1
             return httpx.Response(504, json={"success": False, "detail": "IBKR did not answer"})
+        if self.lost:
+            self.lost -= 1
+            raise httpx.ReadTimeout("slow")
         f = dict(x.split("=") for x in request.url.params.get_list("filter"))
         low, high = float(f.get("priceAbove", 0)), float(f.get("priceBelow", 1e9))
         first, last = int(f["nextEarningsDateTimeAbove"]), int(f["nextEarningsDateTimeBelow"])
         names = [s for s, (t, p) in self.reports.items() if first <= t <= last and low <= p <= high]
+        if "priceAbove" in f:
+            names = [s for s in names if s not in self.no_price]
+        if self.blank(
+            first, last, "priceAbove" in f
+        ):  # IB refused: the route answers 200 all the same
+            names = []
         return httpx.Response(200, json={"success": True, "data": {"symbols": names[:50]}})
 
 
@@ -166,7 +213,7 @@ def test_everybody_is_found_though_a_scan_names_fifty(saved):
         "2027-01-28": {"before the open": 121, "during the day": 1, "after the close": 131},
         "2027-01-29": {"before the open": 1, "after the close": 1},
     }
-    assert scanner.asked < 60
+    assert scanner.asked < 100
 
 
 def test_a_slow_scanner_is_asked_again_and_a_dead_one_saves_nothing(saved, tmp_path):
@@ -183,6 +230,66 @@ def test_a_slow_scanner_is_asked_again_and_a_dead_one_saves_nothing(saved, tmp_p
     with pytest.raises(earnings.Unanswered, match="only 0"):
         record()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_a_lost_connection_is_only_one_try(saved):
+    _service, record, scanner, _now = saved
+    scanner.lost = 3
+    assert record() == len(reports())
+
+
+def test_who_reports_today_is_still_in_tonights_calendar(saved):
+    service, record, _scanner, now = saved
+    now["t"] = datetime(2027, 1, 28, 15, 0, tzinfo=NY)
+    record()
+    assert service.next("LATE")["days_away"] == 0
+
+
+def test_a_day_ib_refused_once_is_asked_again(saved):
+    """Left empty, everybody of that day would read "none expected"."""
+    _service, record, scanner, _now = saved
+    left = [2]
+
+    def refused(first, last, prices):
+        whole = last - first > 86_000 and first == at(28, 0)
+        left[0] -= whole
+        return whole and left[0] >= 0
+
+    scanner.blank = refused
+    assert record() == len(reports())
+
+
+def test_a_part_ib_refused_saves_nothing(saved, tmp_path):
+    _service, record, scanner, _now = saved
+    scanner.reports = {f"S{n}": (at(28, 6) + 60 * n, 10) for n in range(200)}
+    scanner.blank = lambda first, last, prices: last - first == (at(28, 9, 30) - at(28, 0)) // 2 - 1
+    with pytest.raises(earnings.Unanswered, match="in none of its parts"):
+        record()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_stocks_without_a_price_and_those_below_a_dollar_are_found(saved):
+    _service, record, scanner, _now = saved
+    cheap = {f"PENNY{n}": (at(28, 16), 0.01 + n * 0.004) for n in range(120)}
+    scanner.reports = {"HALT": (at(28, 16), 0), **reports(), **cheap}
+    scanner.no_price = {"HALT"}
+    assert record() == len(reports()) + 121
+
+
+def test_a_scan_short_of_fifty_by_doubles_counts_as_full(saved):
+    """IB's 50 rows held a symbol twice: 49 names, and 130 more behind them."""
+    _service, _record, scanner, _now = saved
+    real = Scanner.__call__
+
+    def doubled(request):
+        r = real(scanner, request)
+        names = r.json().get("data", {}).get("symbols", [])
+        return httpx.Response(200, json={"success": True, "data": {"symbols": names[:47]}})
+
+    monkey = httpx.MockTransport(doubled)
+    assert earnings.record(
+        "http://test", str(saved[0].folder), 12, monkey, lambda _: None, wait=0
+    ) == len(reports())
 
 
 def test_the_next_results(saved):

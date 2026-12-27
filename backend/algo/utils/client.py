@@ -361,7 +361,8 @@ class BackendClient:
         return data["data"] if data and data.get("success") else None
 
     async def short_interest(self, symbol: str) -> dict | None:
-        """Shares sold short at FINRA's last count (``short_shares``, ``days_to_cover``, ``change``);
+        """Shares sold short at FINRA's last count (``short_shares``, ``days_to_cover``,
+        ``change``: None after a split);
         None when unknown or the backend can't be asked."""
         data = await self.get(f"/short-interest/{symbol}", unknown={})
         return data["data"] if data and data.get("success") else None

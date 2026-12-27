@@ -38,14 +38,20 @@ def due(today: date) -> list[date]:
     return out
 
 
-def parse(text: str) -> list[tuple[str, float, float | None]]:
-    """[(symbol, shares short, average daily volume)], one row a symbol, sorted. Company names hold
+def parse(text: str) -> list[tuple[str, float, float | None, bool]]:
+    """[(symbol, shares short, average daily volume, split since the last count)], one row a symbol, sorted. Company names hold
     stray quotation marks, so quotes are taken off by hand: a CSV reader would swallow the lines up
     to the next one."""
     lines = [[c.strip().strip('"') for c in line.split("|")] for line in text.splitlines()]
     at = {name: n for n, name in enumerate(lines[0])}
-    symbol_at, short_at, volume_at = (
-        at[c] for c in ("symbolCode", "currentShortPositionQuantity", "averageDailyVolumeQuantity")
+    symbol_at, short_at, volume_at, split_at = (
+        at[c]
+        for c in (
+            "symbolCode",
+            "currentShortPositionQuantity",
+            "averageDailyVolumeQuantity",
+            "stockSplitFlag",
+        )
     )
     out = {}
     for row in lines[1:]:
@@ -53,7 +59,8 @@ def parse(text: str) -> list[tuple[str, float, float | None]]:
             continue
         symbol = "".join(c for c in row[symbol_at].upper() if c.isalnum())
         if symbol and row[short_at]:
-            out[symbol] = (symbol, float(row[short_at]), float(row[volume_at] or 0) or None)
+            volume = float(row[volume_at] or 0) or None
+            out[symbol] = (symbol, float(row[short_at]), volume, row[split_at] == "S")
     if len(out) < WHOLE * (len(lines) - 1):
         raise ValueError(f"{len(out)} symbols from {len(lines) - 1} lines")
     return [out[s] for s in sorted(out)]
@@ -66,14 +73,15 @@ def update(
     say: Callable[[str], None] = print,
     pause: float = 0.2,
 ) -> int:
-    """Loads every count that is due and missing; returns how many."""
+    """Loads every count that is due and missing; returns how many. One that can't be read doesn't hold up
+    the later ones: they are loaded, then it is an error."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
     today = today or now_ny().date()
     os.makedirs(folder, exist_ok=True)
     have = {n[:-8] for n in os.listdir(folder) if n.endswith(".parquet")}
-    loaded, late = 0, []
+    loaded, late, bad = 0, [], []
     with httpx.Client(base_url=SITE, timeout=60, transport=transport) as http:
         for d in due(today):
             days = [d - timedelta(n) for n in range(BACK + 1)]
@@ -86,12 +94,18 @@ def update(
                 r = http.get(FILE.format(day))
                 if r.status_code in MISSING:
                     continue
-                r.raise_for_status()
-                rows = parse(r.text)
-                if len(rows) < FEWEST:
-                    raise ValueError(f"short interest of {day}: only {len(rows)} rows")
+                r.raise_for_status()  # their site is down: the others wouldn't load either
+                try:
+                    rows = parse(r.text)
+                    if len(rows) < FEWEST:
+                        raise ValueError(f"only {len(rows)} rows")
+                except (ValueError, KeyError, IndexError) as e:
+                    bad.append(f"{day}: {e}")
+                    break
                 columns = zip(
-                    ("symbol", "short", "average_volume"), zip(*rows, strict=True), strict=True
+                    ("symbol", "short", "average_volume", "split"),
+                    zip(*rows, strict=True),
+                    strict=True,
                 )
                 path = os.path.join(folder, f"{day}.parquet")
                 pq.write_table(
@@ -105,4 +119,6 @@ def update(
                 if known_from(d.isoformat()) <= today.isoformat():
                     late.append(d.isoformat())
     say(f"short interest: {loaded} new counts" + (f"; MISSING: {', '.join(late)}" if late else ""))
+    if bad:
+        raise ValueError(f"unreadable: {'; '.join(bad)}")
     return loaded

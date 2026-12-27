@@ -302,7 +302,8 @@ async def get_fundamentals(symbol: str, as_of: str | None = None, quarters: int 
 @_reads("Shares sold short")
 async def get_short_interest(symbol: str, periods: int = 6) -> str:
     """How many shares of a stock are sold short, from FINRA's counts (twice a month, about two weeks
-    old): shares, days to cover (at the average volume) and the change since the count before.
+    old): shares, days to cover (at the average volume) and the change since the count before
+    (none after a split: ``split``).
 
     Args:
         symbol: Stock or ETF ticker symbol (e.g., AAPL, SPY)

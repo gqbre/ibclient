@@ -529,10 +529,11 @@ contents (PR #88 wiped the backtest data this way).
 - Short interest (`GET /short-interest/{symbol}`, `services/short_interest_service.py`): FINRA's counts, twice a month
   since 2017-12-29, dead stocks included; `python -m backtest short-interest` loads the missing ones into
   `backtest/data/short_interest/` (a file a count). Known from the tenth weekday after the settlement day (FINRA publishes
-  after about seven). Earnings dates (`GET /earnings/{symbol}`, `GET /earnings/?days=7`, `services/earnings_service.py`):
+  after about seven); older than 45 days isn't answered; `change` is None across a split (FINRA's marker). Earnings dates (`GET /earnings/{symbol}`, `GET /earnings/?days=7`, `services/earnings_service.py`):
   the scanner's own calendar (Wall Street Horizon; IB refuses the calendar itself), read day by day through its
   `nextEarningsDateTimeAbove / Below` filters by `python -m backtest earnings` into `backtest/data/earnings/<day>.parquet`,
-  a recording: IB keeps no history, and dates move. Both in `after_close.sh` step 8b, `BackendClient.short_interest` /
+  a recording: IB keeps no history, and dates move. IB allows that scan at some times and not at others ("not allowed"): then nothing is saved, run it
+  again later. Both in `after_close.sh` step 8b, `BackendClient.short_interest` /
   `next_earnings`, MCP `get_short_interest` / `get_earnings`, and the simulator, as known before the simulated day
 - Options (`/options/*`, `services/option_service.py`):
   - Chain (`GET /options/chain/{symbol}`: SMART expirations + strikes of the
@@ -614,7 +615,7 @@ contents (PR #88 wiped the backtest data this way).
   `avg_volume_above`, `market_cap_above_m` ($ millions) and any other IB
   filter tag as repeated `filter=NAME=VALUE` (`stkTypes=inc:CORP` drops ETFs,
   `changePercAbove=3`, `shortSaleRestrictionIs=false` ...). Rows are ranked
-  symbols only: IB sends no values (no gap %, no relative volume), and keeps
+  symbols only (a scan IB refuses is a 503 with its reason, never an empty list): IB sends no values (no gap %, no relative volume), and keeps
   no scanner history, so a scanner-picked universe is backtestable only from
   recordings. Trading-time scans (TOP_TRADE_RATE) return nothing outside
   their session; gap scans show the last session's gaps until the open
