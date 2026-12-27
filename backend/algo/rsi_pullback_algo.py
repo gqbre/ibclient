@@ -14,8 +14,8 @@ early closes), using daily bars whose last bar is today's session so far:
   * exit: a held symbol whose price is above its 5-day average, or that has
     been held RSI_MAX_HOLD_DAYS sessions, is sold
   * entry: a symbol not held, price above its 200-day average, RSI(2) below
-    RSI_ENTRY is bought for RSI_NOTIONAL dollars, half of it when the market
-    is calm and 1.5 times it when it is stressed (utils/market_state.py)
+    RSI_ENTRY is bought for RSI_NOTIONAL dollars times the allocator's size
+    (half when the market is calm, 1.5 when it is stressed)
 
 No stop by design: the entries are already down-moves and the rule's
 published tests lose with stops; the trend filter, the time exit and the
@@ -46,7 +46,7 @@ from utils import (
     run_algo,
     session,
 )
-from utils.market_state import SizeByState
+from utils.allocation import Allocation
 
 SYMBOLS = [
     s.strip().upper()
@@ -66,8 +66,6 @@ MAX_HOLD_DAYS = int(os.environ.get("RSI_MAX_HOLD_DAYS", "10"))  # sessions
 LOOKBACK_DURATION = "1 Y"
 
 NOTIONAL = float(os.environ.get("RSI_NOTIONAL", "2000"))
-# times NOTIONAL when the market is calm, normal, stressed, in a crisis (utils/market_state.py)
-STATE_SIZES = os.environ.get("RSI_STATE_SIZES", "0.5,1,1.5,1.5")
 MAX_POSITIONS = int(os.environ.get("RSI_MAX_POSITIONS", "10"))  # held at once, at most
 QUOTE_BUFFER_PCT = 0.0005  # cross the touch by 0.05%
 MAX_SPREAD_PCT = 0.0015  # these books are penny-wide; wider means bad data
@@ -147,7 +145,7 @@ class RsiPullbackAlgo:
         self.held: dict[str, int] = {}  # symbol -> sessions held (0 on the entry day)
         self._decided_day: date | None = None
         self._sold: tuple[date | None, set[str]] = (None, set())  # today's sales: not bought again
-        self.size = SizeByState(self.backend, STATE_SIZES, log)
+        self.size = Allocation(self.backend, "rsi_pullback", log)
         self._running = False
 
     async def close(self) -> None:
@@ -280,7 +278,7 @@ class RsiPullbackAlgo:
             f"algo running via {BACKEND_URL} | symbols={','.join(SYMBOLS)} "
             f"RSI{RSI_PERIOD}<{ENTRY_RSI:g} above {TREND_DAYS}-day, exit above "
             f"{EXIT_MA_DAYS}-day or {MAX_HOLD_DAYS} sessions | ${NOTIONAL:.0f} each, "
-            f"at most {MAX_POSITIONS} at once | {self.size} | "
+            f"at most {MAX_POSITIONS} at once | "
             f"decide {decide_window_label()} ET"
         )
         while self._running:

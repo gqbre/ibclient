@@ -6,8 +6,6 @@ them next to the limit-order fields each session needs. Algo code reads time
 only through ``clock`` / ``now_ny`` so the backtester can drive it.
 """
 
-from datetime import date, timedelta
-
 from app.core import clock
 from app.core.market_calendar import (
     NY,
@@ -17,6 +15,7 @@ from app.core.market_calendar import (
     now_ny,
     session,
     session_end,
+    sessions_before,
 )
 from app.core.routing import overnight_venue
 
@@ -33,16 +32,6 @@ __all__ = [
     "session_end",
     "sessions_before",
 ]
-
-
-def sessions_before(day: date, count: int) -> list[str]:
-    """The ``count`` trading days before ``day``, oldest first."""
-    out: list[str] = []
-    while len(out) < count:
-        day -= timedelta(days=1)
-        if is_trading_day(day):
-            out.append(day.isoformat())
-    return out[::-1]
 
 
 def order_flags(session_name: str) -> dict:

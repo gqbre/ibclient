@@ -86,7 +86,7 @@ test('loads with every card and the mode /health reports', async ({ page, reques
   const health = await (await request.get(`${BACKEND}/health`)).json()
   const banner = page.getByRole('banner')
   await expect(banner).toContainText(health.mode === 'paper_trading' ? 'PAPER' : 'LIVE')
-  for (const name of ['Order ticket', 'Positions', 'Orders', 'Exposure', 'Algos', 'Performance calendar', 'Paper scorecard', 'Backtests']) {
+  for (const name of ['Order ticket', 'Positions', 'Orders', 'Exposure', 'Algos', 'Allocator', 'Performance calendar', 'Paper scorecard', 'Backtests']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
   await expect(page.getByRole('heading', { name: /^Options · / })).toBeVisible()

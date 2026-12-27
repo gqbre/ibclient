@@ -69,6 +69,7 @@ from utils import (
     run_logger,
     session,
 )
+from utils.allocation import Allocation
 
 # Pairs as A:B, comma-separated. Same-industry / same-index ETFs whose spread
 # has a reason to mean-revert: XLK vs QQQ (tech sector vs Nasdaq-100), EWA vs
@@ -250,6 +251,7 @@ class PairsStatArbAlgo:
 
     def __init__(self) -> None:
         self.backend = BackendClient(log=log, owner="pairs_stat_arb")
+        self.size = Allocation(self.backend, "pairs_stat_arb", log)  # purchases only
         self.open_pairs: dict[tuple[str, str], OpenPair] = {}
         self.cooldowns: dict[tuple[str, str], datetime] = {}
         self._running = False
@@ -388,8 +390,9 @@ class PairsStatArbAlgo:
             direction, action_a, action_b = "short_a", "SELL", "BUY"
         else:  # A cheap vs B: long A, short B
             direction, action_a, action_b = "long_a", "BUY", "SELL"
-        shares_a = int(LEG_NOTIONAL // stats.price_a)
-        shares_b = int(LEG_NOTIONAL // stats.price_b)
+        leg = LEG_NOTIONAL * await self.size.today()
+        shares_a = int(leg // stats.price_a)
+        shares_b = int(leg // stats.price_b)
         if shares_a < 1 or shares_b < 1:
             return
 
@@ -573,7 +576,7 @@ class PairsStatArbAlgo:
                     f"{action} {filled}/{abs(held_sh)}"
                 )
             if side:
-                shares = int(RES_LEG_NOTIONAL // prices[stock])
+                shares = int(RES_LEG_NOTIONAL * await self.size.today() // prices[stock])
                 if shares >= 1:
                     action = "BUY" if side > 0 else "SELL"
                     filled = await self._marketable_leg(stock, action, shares, gate_spread=True)

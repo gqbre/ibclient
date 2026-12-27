@@ -1,7 +1,7 @@
 // What a choice on the page changes in the request that follows it: the time in force, the sessions, the size,
 // the price, the legs. And the positions the other tests don't hold: a short one, one already half protected.
 import { expect, test } from '@playwright/test'
-import { AAPL, ALGOS, CREDIT, DEBIT, GME, PUT, RUNS, SPY_CALL, card, checkDesk, expectSent, health, ok, openDesk, quote, runList, toast } from './backend.js'
+import { AAPL, ALGOS, ALLOCATOR, CREDIT, DEBIT, GME, PUT, RUNS, SPY_CALL, card, checkDesk, expectSent, health, ok, openDesk, quote, runList, toast } from './backend.js'
 
 const dialog = (page) => page.getByRole('dialog')
 const confirm = (page, name) => dialog(page).getByRole('button', { name, exact: true }).click()
@@ -441,4 +441,39 @@ test('the request light turns amber with its reasons', async ({ page }) => {
   const light = page.getByRole('banner').getByTitle(/2 timed out/)
   await expect(light).toBeVisible()
   for (const text of [/throttling now/, /1 refused/, /errors 162×3/, /warnings 2104×1/]) await expect(light).toHaveAttribute('title', text)
+})
+
+// ---- allocator
+
+test('the allocator shows each size with its parts and saves every setting', async ({ page }) => {
+  const b = await openDesk(page, { 'POST /allocator/settings': ok(ALLOCATOR) })
+  const a = card(page, 'Allocator')
+  await expect(a).toContainText('Market calm')
+  await expect(a.getByRole('row', { name: /^RSI/ })).toContainText('0.50×0.50×1.20×23/1260.60×')
+  await expect(a.getByRole('row', { name: /^Opening Range/ })).toContainText('1.00×—0.80×23/1260.80×')
+  await expect(a.getByRole('switch', { name: "Size by the market's state" })).toBeChecked()
+  await expect(a.getByRole('switch', { name: 'Size by risk' })).not.toBeChecked() // off until somebody wants it
+  await expect(a.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await a.getByRole('switch', { name: 'Size by risk' }).check()
+  await a.getByRole('button', { name: 'Undo' }).click()
+  await expect(a.getByRole('switch', { name: 'Size by risk' })).not.toBeChecked()
+  await a.getByRole('switch', { name: 'Size by risk' }).check()
+  await a.getByRole('spinbutton', { name: 'When calm' }).fill('0.4')
+  await a.getByRole('spinbutton', { name: 'Never above' }).fill('1.25')
+  await a.getByRole('spinbutton', { name: 'Opening Range Breakout: largest size' }).fill('1.2')
+  await a.getByRole('button', { name: 'Save' }).click()
+  await expectSent(b, 'allocator settings')
+  await toast(page, 'Allocator settings saved')
+})
+
+test('on a live account the allocator asks before it changes a size', async ({ page }) => {
+  const b = await openDesk(page, { 'GET /health': health({ mode: 'live_trading' }), 'POST /allocator/settings': ok(ALLOCATOR) })
+  const a = card(page, 'Allocator')
+  await a.getByRole('switch', { name: 'Size by risk' }).check()
+  await a.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog(page)).toContainText('real money')
+  expect(b.sent).toEqual([])
+  await confirm(page, 'Save')
+  await toast(page, 'Allocator settings saved')
+  expect(b.sent).toHaveLength(1)
 })

@@ -42,6 +42,14 @@ export const ALGOS = [
   algo('book_recorder', 'Book Recorder', { trades: false, recording: { last_write: null, age_s: null, expected: true, stale: true } }),
 ]
 
+const sized = (key, title, over) => ({ key, title, state_size: null, risk_size: null, sessions: 23, risk_ready: false, size: 1, with_both: 1, ...over })
+const BOUNDS = { least: 0.5, most: 1.5 }
+export const ALLOCATOR = {
+  day: '2026-12-21', market: { state: 'CALM', vix: 14.8, vix3m: 17.9 }, risk_days: 126,
+  settings: { by_state: true, by_risk: false, ceiling: 1.5, state_sizes: { CALM: 0.5, NORMAL: 1, STRESSED: 1.5, CRISIS: 1.5 }, bounds: { rsi_pullback: BOUNDS, orb: BOUNDS } },
+  algos: [sized('rsi_pullback', 'RSI(2) Pullback', { state_size: 0.5, size: 0.5, risk_size: 1.2, with_both: 0.6 }), sized('orb', 'Opening Range Breakout', { risk_size: 0.8, with_both: 0.8 })],
+}
+
 const leg = (action, strike, right, mid) => ({ action, ratio: 1, right, strike, expiry: EXPIRY, bid: mid - 0.05, ask: mid + 0.05, mid, iv: 0.3, delta: 0.4, greeks_source: 'ib', data_type: 'live' })
 const priced = (title, strategy, legs, net, quantity = 1, over = {}) => ({
   symbol: 'AAPL', underlying_price: 200, quantity, multiplier: 100, legs, net_mid: net, net_natural: net > 0 ? net + 0.1 : net + 0.1, live: true, warnings: [], strategy, title,
@@ -84,6 +92,7 @@ function answers() {
     'GET /orders/open': ok([ORDER, GME_STOP]),
     'GET /orders/executions': ok([{ execId: 'e1', time: '2026-12-21T15:00:00+00:00', symbol: 'KO', secType: 'STK', side: 'BOT', shares: 10, price: 60, orderId: 40, orderRef: 'manual:dashboard', commission: 1, realizedPNL: null }]),
     'GET /algos/': ok(ALGOS),
+    'GET /allocator/': ok(ALLOCATOR),
     'GET /agents/decisions': ok({ day: null, days: [], rows: [], looked_at: 0, tradable: 0, cost_usd: 0 }),
     'GET /backtests/': runList([RUNS.bt_empty, RUNS.bt_running]),
     'GET /backtests/calendar': ok({ days: [], holidays: [] }),

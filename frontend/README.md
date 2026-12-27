@@ -110,6 +110,9 @@ standalone algos.
   quiet for longer than its limit in a session it should record turns amber
   ("Not recording"), and a stopped one shows red in those sessions: a missed
   recording can't be made up later.
+- **Allocator**: how much each algo trades today (times its usual size), what the market's state and its risk each say, and what it would
+  be with both on. Two switches (state on, risk off at first), each algo's smallest and largest size, the size per market state and a
+  ceiling; *Save* sends them all, on a live account after a question.
 - **Agent decisions**: shown once the trading agent has decided something. For the picked day each filing it
   read, the latest first: the decision (passed, opened, closed ...), its forecast, the reason in the model's
   words (click it for all of it and the first look), the order or why it was refused, and what it cost. A

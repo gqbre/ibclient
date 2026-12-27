@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import clsx from 'clsx'
+import { SlidersHorizontal } from 'lucide-react'
+import { useAllocator, useSaveAllocator } from '../lib/hooks'
+import { useToast } from '../lib/toast'
+import { Badge, Button, Card, ConfirmDialog, Empty, Field, Spinner, StaleNote, inputClass } from './ui'
+
+const th = 'px-3 py-2 font-medium whitespace-nowrap'
+const td = 'px-3 py-2 whitespace-nowrap'
+const STATE_TONE = { CALM: 'accent', NORMAL: 'neutral', STRESSED: 'warn', CRISIS: 'loss' }
+const times = (v) => (v == null ? '—' : `${v.toFixed(2)}×`)
+const sizeTone = (v) => (v > 1 ? 'text-gain' : v < 1 ? 'text-warn' : 'text-ink')
+
+function Switch({ label, hint, on, onChange }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-2.5">
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 accent-accent" />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-ink">{label}</span>
+        <span className="block text-[12px] text-ink-3">{hint}</span>
+      </span>
+    </label>
+  )
+}
+
+/** A size, typed as text so that "1." can be on its way to "1.2". */
+function Size({ label, value, onChange, className }) {
+  return (
+    <input
+      type="number"
+      min="0"
+      max="2"
+      step="0.05"
+      required
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={clsx(inputClass, 'h-7 text-right', className)}
+    />
+  )
+}
+
+const draftOf = (s) => ({
+  ...s,
+  ceiling: String(s.ceiling),
+  state_sizes: Object.fromEntries(Object.entries(s.state_sizes).map(([k, v]) => [k, String(v)])),
+  bounds: Object.fromEntries(Object.entries(s.bounds).map(([k, b]) => [k, { least: String(b.least), most: String(b.most) }])),
+})
+const settingsOf = (d) => ({
+  ...d,
+  ceiling: Number(d.ceiling),
+  state_sizes: Object.fromEntries(Object.entries(d.state_sizes).map(([k, v]) => [k, Number(v)])),
+  bounds: Object.fromEntries(Object.entries(d.bounds).map(([k, b]) => [k, { least: Number(b.least), most: Number(b.most) }])),
+})
+
+/**
+ * How much each algo trades today: what its usual size is multiplied by, the parts it comes from (also of a
+ * part that is switched off), and every setting (backend/app/core/allocator.py).
+ */
+export default function AllocatorCard({ live }) {
+  const query = useAllocator()
+  const save = useSaveAllocator()
+  const toast = useToast()
+  const [draft, setDraft] = useState(null) // the settings being edited; null = as saved
+  const [confirm, setConfirm] = useState(false)
+  const data = query.data
+  const form = draft ?? (data && draftOf(data.settings))
+  const edit = (change) => setDraft({ ...form, ...change })
+  const changed = !!draft && JSON.stringify(settingsOf(draft)) !== JSON.stringify(settingsOf(draftOf(data.settings)))
+
+  const send = () =>
+    save.mutate(settingsOf(form), {
+      onSuccess: () => {
+        toast('success', 'Allocator settings saved')
+        setDraft(null)
+      },
+      onError: (e) => toast('error', e.message),
+      onSettled: () => setConfirm(false),
+    })
+
+  return (
+    <Card title="Allocator" icon={SlidersHorizontal} actions={data?.market.state && <Badge tone={STATE_TONE[data.market.state]}>Market {data.market.state.toLowerCase()}</Badge>}>
+      {query.isLoading ? (
+        <Spinner label="Loading allocator" />
+      ) : !data ? (
+        <Empty icon={SlidersHorizontal} title="Allocator unavailable">
+          {query.error.message}
+        </Empty>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (live) setConfirm(true)
+            else send()
+          }}
+        >
+          <StaleNote query={query} what="allocator's sizes" />
+          <div className="grid gap-3 p-3 md:grid-cols-2">
+            <Switch
+              label="Size by the market's state"
+              hint="Rebound algos buy less when the market is calm and more when it is stressed (VIX)."
+              on={form.by_state}
+              onChange={(by_state) => edit({ by_state })}
+            />
+            <Switch
+              label="Size by risk"
+              hint={`Once a month, less for the algos whose results swing most. Needs ${data.risk_days} sessions of an algo's results.`}
+              on={form.by_risk}
+              onChange={(by_risk) => edit({ by_risk })}
+            />
+          </div>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="text-left text-[11px] tracking-wide text-ink-3 uppercase">
+                  <th className={th}>Algo</th>
+                  <th className={clsx(th, 'text-right')}>Size today</th>
+                  <th className={clsx(th, 'text-right')}>By state</th>
+                  <th className={clsx(th, 'text-right')}>By risk</th>
+                  <th className={clsx(th, 'text-right')}>With both on</th>
+                  <th className={clsx(th, 'text-right')}>Smallest</th>
+                  <th className={clsx(th, 'text-right')}>Largest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.algos.map((a) => (
+                  <tr key={a.key} className="border-t border-line">
+                    <td className={clsx(td, 'font-medium text-ink')}>{a.title}</td>
+                    <td className={clsx(td, 'num text-right font-semibold', sizeTone(a.size))}>{times(a.size)}</td>
+                    <td className={clsx(td, 'num text-right text-ink-2')}>{times(a.state_size)}</td>
+                    <td className={clsx(td, 'num text-right text-ink-2')} title={a.risk_ready ? undefined : 'Not used before it has enough sessions'}>
+                      {times(a.risk_size)}
+                      {!a.risk_ready && (
+                        <span className="ml-1.5 text-[11px] text-ink-3">
+                          {a.sessions}/{data.risk_days}
+                        </span>
+                      )}
+                    </td>
+                    <td className={clsx(td, 'num text-right text-ink-2')}>{times(a.with_both)}</td>
+                    {['least', 'most'].map((k) => (
+                      <td key={k} className={clsx(td, 'text-right')}>
+                        <Size
+                          label={`${a.title}: ${k === 'least' ? 'smallest' : 'largest'} size`}
+                          value={form.bounds[a.key][k]}
+                          onChange={(v) => edit({ bounds: { ...form.bounds, [a.key]: { ...form.bounds[a.key], [k]: v } } })}
+                          className="ml-auto max-w-20"
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-wrap items-end gap-3 border-t border-line p-3">
+            {Object.entries(form.state_sizes).map(([state, v]) => (
+              <Field key={state} label={`When ${state.toLowerCase()}`} className="w-28">
+                <Size value={v} onChange={(x) => edit({ state_sizes: { ...form.state_sizes, [state]: x } })} />
+              </Field>
+            ))}
+            <Field label="Never above" className="w-28">
+              <Size value={form.ceiling} onChange={(ceiling) => edit({ ceiling })} />
+            </Field>
+            <div className="ml-auto flex gap-2">
+              <Button disabled={!changed} onClick={() => setDraft(null)}>
+                Undo
+              </Button>
+              <Button type="submit" variant="primary" disabled={!changed} loading={save.isPending}>
+                Save
+              </Button>
+            </div>
+          </div>
+          <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
+            For {data.day}. 1× is an algo's usual size; only purchases are sized, never a sale or a stop. An algo asks at its first purchase of a day,
+            so a change reaches one that has already bought today tomorrow.
+          </p>
+        </form>
+      )}
+      <ConfirmDialog
+        open={confirm}
+        title="Change the sizes on the live account?"
+        confirmLabel="Save"
+        loading={save.isPending}
+        onConfirm={send}
+        onClose={() => setConfirm(false)}
+      >
+        The algos use these sizes for their next purchases with real money.
+      </ConfirmDialog>
+    </Card>
+  )
+}

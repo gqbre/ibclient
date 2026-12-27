@@ -3,8 +3,8 @@ large stocks that move most with it, for one night.
 
 The signal, from the session before: SPY closed in the lowest quarter of its regular-session range
 (LOW_PART) and VIX closed at 20 or more (VIX_MIN). Then, at 10:00, the PLACES stocks of SYMBOLS with the
-highest beta to SPY over 60 sessions are bought, $NOTIONAL each (1.5 times that when
-the market is stressed, utils/market_state.py), and sold from the next session's 9:30.
+highest beta to SPY over 60 sessions are bought, $NOTIONAL each (times the
+allocator's size: 1.5 when the market is stressed), and sold from the next session's 9:30.
 A new signal that day is a new purchase at 10:00.
 
 Why somebody loses this money: funds that must sell push the market into its close and pay for speed, most
@@ -42,8 +42,8 @@ from utils import (
     run_algo,
     session,
 )
+from utils.allocation import Allocation
 from utils.market_hours import sessions_before
-from utils.market_state import SizeByState
 
 ORDER_REF = algo_ref("low_close_rebound")
 SYMBOLS = [
@@ -56,8 +56,6 @@ SYMBOLS = [
 ]
 PLACES = int(os.environ.get("LCR_PLACES", "5"))
 NOTIONAL = float(os.environ.get("LCR_NOTIONAL", "2000"))
-# times NOTIONAL when the market is calm, normal, stressed, in a crisis (utils/market_state.py)
-STATE_SIZES = os.environ.get("LCR_STATE_SIZES", "0.5,1,1.5,1.5")
 
 MARKET = "SPY"  # read only, never traded here
 LOW_PART = 0.25  # of the day's range, from its low
@@ -116,7 +114,7 @@ class LowCloseReboundAlgo:
         self._bars: tuple[date | None, dict[str, dict]] = (None, {})  # today's reads of daily bars
         self._bought: tuple[date | None, set[str]] = (None, set())  # today's purchases, when known
         self._said: tuple[date | None, set[str]] = (None, set())  # to log a reason once a day
-        self.size = SizeByState(self.backend, STATE_SIZES, log)
+        self.size = Allocation(self.backend, "low_close_rebound", log)
         self._running = False
 
     async def close(self) -> None:
@@ -287,7 +285,7 @@ class LowCloseReboundAlgo:
         log(
             f"algo running via {BACKEND_URL} | symbols={','.join(SYMBOLS)} | after a day {MARKET} closed in "
             f"the low {LOW_PART:.0%} of its range with VIX >= {VIX_MIN:g}: the {PLACES} highest betas, "
-            f"${NOTIONAL:.0f} each, {BUY_FROM:%H:%M} to the next open | {self.size}"
+            f"${NOTIONAL:.0f} each, {BUY_FROM:%H:%M} to the next open"
         )
         while self._running:
             try:

@@ -76,6 +76,7 @@ from utils import (
     run_algo,
     session,
 )
+from utils.allocation import Allocation
 from utils.client import ORDER_DONE_STATES
 from utils.day_state import DayState
 
@@ -255,6 +256,7 @@ def gap_and_atr(daily: list[dict], today: str) -> tuple[float, float] | None:
 class GapContinuationAlgo:
     def __init__(self) -> None:
         self.backend = BackendClient(log=log, owner="gap_continuation")
+        self.size = Allocation(self.backend, "gap_continuation", log)  # purchases only
         self.active: dict[str, ActivePosition] = {}
         self.entered_today = False  # the day's one entry pass has run (saved in day_state)
         self.day_state = DayState("gap_continuation")
@@ -408,7 +410,7 @@ class GapContinuationAlgo:
 
         touch = ask if side > 0 else bid
         limit_price = round(touch * (1 + side * QUOTE_BUFFER_PCT), 2)
-        shares = int(NOTIONAL // limit_price)
+        shares = int(NOTIONAL * await self.size.today() // limit_price)
         if shares < 1:
             return False
         stop_price = round(limit_price - side * STOP_ATR_MULT * cand.atr, 2)

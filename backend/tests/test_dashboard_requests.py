@@ -32,6 +32,7 @@ NOT_ON_THE_DASHBOARD = {
 # Routes that only read and that the page doesn't use: who does ("by hand": nothing here calls it but
 # scripts/smoke.py; the MCP server calls the services, not the routes).
 READ_BY_OTHERS = {
+    "GET /allocator/size/{key}": "the algos (utils/allocation.py)",
     "GET /": "by hand: says that the backend runs",
     "GET /account/portfolio": "by hand (the page reads /positions/)",
     "GET /market/contract/{symbol}": "top trade rate, gap continuation, the agent",

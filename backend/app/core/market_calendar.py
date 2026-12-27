@@ -227,6 +227,16 @@ def is_trading_day(d: date) -> bool:
     return d.weekday() < 5 and d not in HOLIDAYS
 
 
+def sessions_before(day: date, count: int) -> list[str]:
+    """The ``count`` trading days before ``day``, oldest first."""
+    out: list[str] = []
+    while len(out) < count:
+        day -= timedelta(days=1)
+        if is_trading_day(day):
+            out.append(day.isoformat())
+    return out[::-1]
+
+
 def rth_close(d: date) -> time:
     """Regular-session close for a trading day (13:00 on early-close days)."""
     return EARLY_CLOSE if d in EARLY_CLOSES else RTH_CLOSE
