@@ -1,0 +1,32 @@
+"""The allocator's shadow record: each day's file keeps, beside the sizes given, what each algo would have
+been given with both parts switched on, without changing what a day's result counts as."""
+
+import json
+
+import pytest
+from test_allocator import ask, market  # noqa: F401  (VIX 14, CALM, before Wednesday 12-23)
+
+from app.services.allocator_service import allocator_service as service
+
+
+def test_switched_off_it_gives_the_usual_size_and_records_what_it_would_give(market):  # noqa: F811
+    assert ask("rsi_pullback") == {"size": 1.0, "why": "the usual size"}
+    assert ask("orb")["size"] == 1.0
+    kept = json.loads((service.folder / "2026-12-23.json").read_text())
+    assert kept["sizes"] == {"rsi_pullback": 1.0, "orb": 1.0}
+    assert kept["would"] == {"rsi_pullback": 0.5, "orb": 1.0}  # CALM: rsi halves, orb ignores it
+
+
+def test_the_shadow_record_doesnt_change_what_a_day_counts_as(market):  # noqa: F811
+    ask("rsi_pullback")
+    assert service._given("2026-12-23") == {"rsi_pullback": 1.0}  # what results are divided by
+
+
+@pytest.mark.parametrize("broken", ["[]", '{"sizes": [], "would": 3}', "{"])
+def test_a_broken_day_file_is_started_again(market, broken):  # noqa: F811
+    service.folder.mkdir(parents=True, exist_ok=True)
+    (service.folder / "2026-12-23.json").write_text(broken)
+    assert service._given("2026-12-23") == {}
+    assert ask("rsi_pullback")["size"] == 1.0
+    kept = json.loads((service.folder / "2026-12-23.json").read_text())
+    assert kept["sizes"] == {"rsi_pullback": 1.0} and kept["would"] == {"rsi_pullback": 0.5}

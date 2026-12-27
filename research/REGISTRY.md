@@ -130,6 +130,9 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R91 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R92 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R93 | 2026-12-25 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R94 | 2026-12-26 | Allocator by the market's state, rebound algos: low-close rebound and RSI pullback buy 0.5 / 1 / 1.5 / 1.5 times their size when calm / normal / stressed / in a crisis (VIX, 3-session VIX / VIX3M before the open) | six-algo replays 2009-09..2026-11, after Tiered costs; vixdata | 2 of the 6 in R94-R95 | yes | MEASURED | met its own pass conditions, no t recorded, so not a PASS here: low-close rebound $18,312 -> $26,470, RSI pullback $12,713 -> $13,803; beats the same states moved to other days 98.6% / 98.8%; each cutoff moved a step kept the gain; two thirds of low-close rebound's gain is the larger size; the days had been read before for other questions (PR 580) | none |
+| R95 | 2026-12-26 | Allocator by the market's state, the same rule for VWAP breakout, ORB, gap continuation and pairs | six-algo replays 2009-09..2026-11, after Tiered costs; vixdata | 4 of the 6 in R94-R95 | yes | FAIL | ORB and pairs no better than chance; VWAP breakout good on 2015-26, not on 2009-14; gap continuation's shorts did worse when stressed; none of them follows the state as shipped (PR 580) | none |
+| R96 | 2026-12-26 | Allocator by risk: each month one over the sd of an algo's last 126 sessions, 0.5 to 1.5 times the mean, mean 1, vs fixed sizes; and more for recent winners | six-algo replays 2010-04..2026-12, after Tiered costs | 2 | yes | MEASURED | by risk $31,960 vs fixed $30,189, mean / sd a year 0.75 vs 0.60, largest drawdown $5,096 vs $6,964, better in both halves, the first only just (0.73 to 0.75); more for recent winners lost ($29,516, 0.56, $8,425); tested on 6 of the trading algos: test with all before switching it on (PR 580) | none |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -154,12 +157,13 @@ keeps its N.
 | 15-year daily (dm_long, adjusted) | 7 | 7 |
 | xasset 15 Y adjusted daily | 20 | 20 |
 | sp500px (point-in-time S&P 500) | 28 | 28 |
-| vixdata | 20 | 20 |
+| vixdata | 26: 20, then the 6 state sizings of R94-R95 read it as their signal | 26 |
 | lc15 (39 large caps) | 10 | 10 |
 | book recordings 11-23..27 and quotes (the H-PASS family) | about 60 (H-PASS 1, H-PASS2 36, H-LEAD 16, exploration 20 overlapping) | 60 |
 | tick recordings from 11-30 | 0 | 0 |
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
+| six-algo replays 2009-26 (the allocator, PR 580) | 8: by state for 6 algos (R94, R95), 2 weightings (R96); the neighbour steps not counted | 8 |
 <!-- variants:end -->
 
 ## Adding an experiment

@@ -86,7 +86,7 @@ CATALOG: list[Dataset] = [
     _rec("stopfills", "each stock stop fill's stop level and quote (app/core/stop_fills.py)"),
     _rec(
         "allocator",
-        "the allocator's settings, every change of them, and the size each algo was given by day",
+        "the allocator's settings, every change of them, and by day the size each algo was given and would have been",
     ),
     _rec("ib_events", "the backend's IB connection changes (app/core/conn_events.py)"),
     _rec("news", "headline archive (IB keeps about 6 months)"),
