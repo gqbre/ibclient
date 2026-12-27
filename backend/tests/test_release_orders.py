@@ -452,3 +452,22 @@ def test_the_card_starts_it_on_paper_with_the_other_algos_stocks_excluded():
     assert (
         entry["run_env"] == {"AGENT_EXCLUDE": PAPER_EXCLUDE} and "up to $1 a day" in entry["costs"]
     )
+
+
+def test_a_stop_that_cant_be_moved_just_now_is_said_once_and_stays(tmp_path, log):
+    algo = module.ReleaseReader(Claude(Journal(tmp_path), client=Api().client), News())
+    holding = Holding("XYZ", 1, 9, 100.0, 94.0, 1, "", "", "e", "", day_range=2.0)
+
+    class Account:
+        async def tighten(self, symbol, level):
+            raise module.Refused("There is no current price for XYZ")
+
+    algo.account = Account()
+
+    async def go():
+        for _ in range(3):
+            await algo.manage(holding, 109.0)
+
+    asyncio.run(go())
+    assert holding.stop == 94.0
+    assert len([x for x in log if "[XYZ] stop not moved: There is no current price" in x]) == 1

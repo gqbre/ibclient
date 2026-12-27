@@ -115,3 +115,19 @@ def test_exits_reduced_by_a_take_profit_are_left_alone(desk):
 
     enter(tws, then, take_profit_price=90.0)
     assert tws.modified == []
+
+
+@pytest.mark.parametrize("group", ["", "TWS-7"])
+def test_a_resized_exit_keeps_the_group_as_tws_named_it(desk, group):
+    """TWS renames a bracket's group; sent back under the old name the stop would leave it."""
+    tws = desk()
+
+    def then(entry, exits):
+        ours = exits[0].order.ocaGroup
+        exits[0].serverOrder = Order(ocaGroup=group)
+        tws.fill(entry, 17, stop_left_at=10)
+        tws.expected = group or ours
+
+    enter(tws, then)
+    (sent,) = tws.modified
+    assert sent.totalQuantity == 17 and sent.ocaGroup == tws.expected

@@ -441,3 +441,12 @@ def test_its_calls_show_on_the_dashboards_card(world, monkeypatch, tmp_path):
     assert (row["said"], row["direction"], row["chance"], row["days"]) == ("called", "up", 0.6, 0)
     assert (shown["looked_at"], shown["tradable"]) == (1, 1) and row["title"] == "XYZ: results"
     json.dumps(shown)
+
+
+def test_a_journal_line_cut_short_by_a_crash_costs_only_itself(tmp_path, caplog):
+    journal = Journal(tmp_path)
+    folder = tmp_path / journal._today()[:10]
+    folder.mkdir(exist_ok=True)
+    (folder / "events.jsonl").write_text('{"n": 1}\n{"n": 2, "te\n{"n": 3}\n')
+    assert [r["n"] for r in journal.last_days("events.jsonl", 1)] == [1, 3]
+    assert "unreadable journal line skipped" in caplog.text

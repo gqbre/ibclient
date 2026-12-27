@@ -1,7 +1,7 @@
 // What the page shows when something is wrong: refused orders, a backend, TWS or feed that is down,
 // delayed quotes, and input the ticket must not send.
 import { expect, test } from '@playwright/test'
-import { AAPL, GME, OFFLINE, card, checkDesk, fail, health, ok, openDesk, quote, toast } from './backend.js'
+import { AAPL, ALLOCATOR, GME, OFFLINE, card, checkDesk, fail, health, ok, openDesk, quote, toast } from './backend.js'
 
 const dialog = (page) => page.getByRole('dialog')
 test.afterEach(checkDesk)
@@ -153,4 +153,37 @@ test('without positions the ticket opens on the first scanned name, and stays th
   b.on('GET /positions/', ok([GME]))
   await expect(card(page, 'Positions')).toContainText('GME', { timeout: 10_000 })
   await expect(button).toContainText('TSLA')
+})
+
+test('allocator settings the backend refuses stay on the page, to be corrected and saved again', async ({ page }) => {
+  const b = await openDesk(page, { 'POST /allocator/settings': fail(422, 'orb: the smallest size is above the largest') })
+  const a = card(page, 'Allocator')
+  const least = a.getByRole('spinbutton', { name: 'Opening Range Breakout: smallest size' })
+  await least.fill('1.9')
+  await a.getByRole('button', { name: 'Save' }).click()
+  await toast(page, 'orb: the smallest size is above the largest')
+  await expect(least).toHaveValue('1.9')
+  await least.fill('')
+  await a.getByRole('button', { name: 'Save' }).click() // an empty box is not a zero
+  expect(b.sent).toHaveLength(1)
+  b.on('POST /allocator/settings', ok(ALLOCATOR))
+  await least.fill('0.6')
+  await a.getByRole('button', { name: 'Save' }).click()
+  await toast(page, 'Allocator settings saved')
+  expect(b.sent).toHaveLength(2)
+})
+
+test('a size an algo was given today is marked, and a live change that is called off sends nothing', async ({ page }) => {
+  const [rsi, orb] = ALLOCATOR.algos
+  const b = await openDesk(page, { 'GET /health': health({ mode: 'live_trading' }), 'GET /allocator/': ok({ ...ALLOCATOR, algos: [{ ...rsi, size: 0.5, given: true }, { ...orb, given: false }] }) })
+  const a = card(page, 'Allocator')
+  await expect(a.getByRole('row', { name: /^RSI/ })).toContainText('0.50×given')
+  await expect(a.getByRole('row', { name: /^Opening Range/ })).not.toContainText('given')
+  await a.getByRole('switch', { name: 'Size by risk' }).check()
+  await a.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog(page)).toContainText("one that hasn't bought today from its next purchase on, one that has from tomorrow on")
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(a.getByRole('switch', { name: 'Size by risk' })).toBeChecked() // the edit isn't lost
+  expect(b.sent).toEqual([])
 })

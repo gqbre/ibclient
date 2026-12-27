@@ -356,3 +356,123 @@ def test_the_exit_line_carries_ibs_realized_pnl(desk, broker, capsys):
     assert "closed" in line and "realized=+12.34" in line
     desk.cycle(EXIT, 16, 3)
     assert "SOLD" not in capsys.readouterr().out  # booked once
+
+
+# ---- when the backend can't answer
+
+
+def test_unreadable_positions_send_nothing(desk, broker):
+    """Unknown is neither flat (it would buy) nor held (it would sell)."""
+    broker.positions_fail = True
+    desk.cycle(ENTRY, 15, 46)
+    assert broker.orders == []
+    broker.positions_fail = False
+    desk.cycle(ENTRY, 15, 47)
+    assert len(desk.mocs("BUY")) == 1
+
+
+def test_an_entry_is_booked_only_once_the_account_can_be_read(desk, broker):
+    """The backend forgot the order (a restart) and its positions fail: asked again, never "not filled"."""
+    desk.cycle(ENTRY, 15, 45)
+    entry = desk.mocs("BUY")[0]
+    desk.auction(entry)
+    broker.orders.remove(entry)
+    broker.positions_fail = True
+    desk.cycle(ENTRY, 17, 0)
+    assert desk.owned == 0 and not desk.algo._state.load(ENTRY)["done"]
+    broker.positions_fail = False
+    desk.cycle(ENTRY, 17, 1)
+    assert desk.owned == entry["quantity"] and desk.algo._state.load(ENTRY)["done"]
+
+
+def test_a_read_that_fails_right_after_the_close_isnt_a_forgotten_entry(desk, broker):
+    desk.cycle(ENTRY, 15, 45)
+    broker.orders.remove(desk.mocs("BUY")[0])
+    desk.cycle(ENTRY, 16, 3)  # inside ENTRY_GIVE_UP
+    assert not desk.algo._state.load(ENTRY)["done"]
+
+
+def test_an_entry_without_an_order_id_is_found_in_the_account(desk, broker, monkeypatch):
+    """The answer was lost: the order may have gone out all the same."""
+
+    async def lost(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(desk.algo.backend, "place_on_close", lost)
+    desk.cycle(ENTRY, 15, 45)
+    assert desk.algo._state.load(ENTRY)["order_id"] is None
+    broker.positions[SYM] = {"symbol": SYM, "position": 157, "avgCost": 57.0}
+    desk.cycle(ENTRY, 15, 46)
+    desk.cycle(ENTRY, 16, 2, 30)
+    assert desk.owned == 157 and broker.orders == []
+
+
+@pytest.mark.parametrize("how", ["unknown", "filled"])
+def test_after_the_auction_nothing_is_sold_beside_an_exit_not_known_gone(desk, broker, how):
+    desk.buy()
+    desk.cycle(EXIT, 15, 45)
+    desk.works(desk.mocs("SELL")[0])
+    _cancel_ends(desk, how)
+    desk.cycle(EXIT, 16, 5)
+    assert desk.sells() == []
+
+
+def test_an_exit_gone_from_the_open_orders_but_not_known_ended_is_waited_for(desk, broker):
+    """Filled a moment ago, the shares still shown: a second sell would open a short."""
+    desk.buy()
+    desk.cycle(EXIT, 15, 45)
+    broker.open_orders = []
+    desk.cycle(EXIT, 15, 47)
+    assert len(desk.mocs("SELL")) == 1 and desk.sells() == []
+
+
+def test_a_limit_exit_waits_for_a_bid_and_is_tried_again_until_it_fills(desk, broker, capsys):
+    desk.buy()
+    desk.restart()
+    after = date(2027, 1, 4)
+    broker.quotes[SYM] = {"bid": None, "ask": None, "last": 57.0, "spread_pct": None}
+    desk.cycle(after, 9, 31)
+    assert desk.sells() == []
+    desk.quote()
+    broker.fill_all = False
+    desk.cycle(after, 9, 32)
+    assert len(desk.sells()) == 1 and desk.owned > 0
+    assert "exit unfilled (past its exit day); retrying next cycle" in capsys.readouterr().out
+    broker.fill_all = True
+    desk.cycle(after, 9, 33)
+    assert len(desk.sells()) == 2 and desk.owned == 0
+
+
+def test_flatten_sells_nothing_while_what_the_entry_bought_is_unknown(
+    desk, broker, no_pause, capsys
+):
+    desk.cycle(ENTRY, 15, 45)
+    entry = desk.mocs("BUY")[0]
+    desk.auction(entry)
+    desk.now = at(ENTRY, 16, 1)
+    desk.algo._state.save = lambda *a, **k: False  # it can't be booked
+    desk.do(desk.algo.flatten_owned)
+    assert desk.sells() == []
+    assert "flatten error: what the entry order bought is unknown" in capsys.readouterr().out
+
+
+def test_a_restart_takes_only_its_own_closing_order_for_its_exit(desk, broker):
+    desk.buy()
+    row = {"orderId": 55, "symbol": SYM, "action": "SELL", "quantity": 5, "secType": "STK"}
+    broker.open_orders = [
+        row | {"orderRef": "manual:dashboard"},
+        row | {"orderRef": "algo:month_end_treasury", "action": "BUY"},
+        row | {"orderRef": "algo:month_end_treasury", "symbol": "IEF"},
+    ]
+    desk.restart()
+    assert desk.algo._exit_moc is None
+
+
+def test_flatten_with_unreadable_positions_doesnt_pass_for_done(desk, broker, no_pause, capsys):
+    """Read as flat, Stop & flatten would say nothing and leave the shares."""
+    desk.buy()
+    broker.positions_fail = True
+    desk.do(desk.algo.flatten_owned)
+    assert (
+        desk.sells() == [] and "flatten error: open orders or positions" in capsys.readouterr().out
+    )

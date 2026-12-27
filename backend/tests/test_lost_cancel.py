@@ -72,3 +72,27 @@ def test_the_rest_of_an_entry_doesnt_work_on(broker, ask):
     broker.fill_qty = 4
     result = asyncio.run(ask(503).fill_limit("AAPL", "BUY", 10, 100.0))
     assert result["filled"] == 4 and broker.cancelled == [broker.orders[0]["orderId"]]
+
+
+def test_a_cancel_ib_never_confirms_counts_the_fills_reported_so_far(broker, ask, monkeypatch):
+    """The remainder of an entry: 4 of 10 filled, more on the way in while it is cancelled."""
+    monkeypatch.setattr(client, "CANCEL_CONFIRM_SECONDS", 0.02)
+    monkeypatch.setattr(client, "CANCEL_POLL_SECONDS", 0.005)
+    c = ask()
+    broker.orders.append(
+        {"orderId": 7, "symbol": "KO", "quantity": 10, "_kind": "limit", "_filled": 4}
+    )
+    broker.cancel_ends[7] = ("PendingCancel", 6)
+    filled, _ = asyncio.run(c._cancel_remainder(7, 4, 60.0))
+    assert filled == 6 and any("order 7: cancel not confirmed" in x for x in ask.lines)
+
+
+@pytest.mark.parametrize("answer", [b"not json", b'{"success": false}'])
+def test_a_close_with_an_answer_nobody_understands_isnt_a_close(broker, answer):
+    """The caller keeps the position and its stop."""
+    c = client.BackendClient(lambda line: None, owner="orb")
+    c.http = httpx.AsyncClient(
+        base_url="http://test",
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, content=answer)),
+    )
+    assert asyncio.run(c.close_symbol("KO", 5)) is False and "KO" not in c.close_order

@@ -1364,3 +1364,46 @@ def test_the_backend_refuses_an_agent_set_up_for_live(real_backend):
     result = run(lambda desk, account: desk.study(NEWS))
     assert result.outcome == "failed" and "outcome is unknown" in result.reason and ib.sent == []
     assert any("403" in line and "paper accounts only" in line for line in logs)
+
+
+def test_a_position_left_without_a_stop_says_so_when_it_cant_be_closed_either(tmp_path):
+    """Halted: no stop is taken and there is no price to sell at. The log names it, the book keeps it, and the
+    next look puts the stop back."""
+
+    async def body(account, broker):
+        failing(account.backend, "place_stop", None, None)
+        failing(account.backend, "quote", QUOTE, None)
+        failing(account.backend, "price", None)
+        with pytest.raises(RuntimeError, match=r"held without a stop: There is no price for XYZ"):
+            await account.tighten("XYZ", 98.0)
+        held = account.book.positions["XYZ"].shares
+        await account.guard()
+        return held, account.book.positions["XYZ"].stop_id
+
+    (held, stop_id), w = holding(tmp_path, body)
+    assert held == 19 and stop_id and [o[2] for o in w.working] == [19]
+
+
+def test_the_guard_does_nothing_while_the_orders_cant_be_read(tmp_path):
+    """An unread list isn't an empty one: a stop placed on that ground would be the second."""
+
+    async def body(account, broker):
+        before = len(broker.orders)
+        failing(account.backend, "open_orders", None)
+        await account.guard()
+        return len(broker.orders) - before
+
+    more, w = holding(tmp_path, body)
+    assert more == 0 and len(w.working) == 1
+
+
+def test_what_is_gone_or_shut_cannot_be_closed(tmp_path):
+    async def body(account, broker):
+        with pytest.raises(Refused, match="There is no position in ABC any more"):
+            await account.close("ABC")
+        await until(FRIDAY.replace(hour=17, minute=0))
+        with pytest.raises(Refused, match="The market is closed"):
+            await account.close("XYZ")
+
+    _, w = holding(tmp_path, body)
+    assert w.positions == {"XYZ": 19} and len(w.working) == 1

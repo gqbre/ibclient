@@ -460,3 +460,27 @@ def test_a_short_taken_over_keeps_its_working_stop(desk):
     asyncio.run(desk.algo._reconcile())
     pos = desk.algo.active[SYM]
     assert (pos.hard_stop_id, pos.stop_price) == (77, 98.2) and not desk.broker.orders
+
+
+def test_a_fill_the_account_doesnt_show_yet_isnt_taken_for_a_stop(desk):
+    """IB's position list can miss a fill for a moment: dropped, the shares would have had no manager."""
+    desk.path = lambda i: 100.0 + i * 0.1
+    pos = desk.at(10, 0, 102.9)
+    shown = desk.broker.positions.pop(SYM)
+    assert desk.at(10, 0, 102.9, second=15) is pos
+    desk.broker.positions[SYM] = shown
+    assert desk.at(10, 1, 103.0) is pos and pos.hard_stop_id not in desk.broker.cancelled
+
+
+def test_a_flatten_that_couldnt_close_restores_only_stops_of_what_it_knows(desk):
+    desk.path = lambda i: 100.0 + i * 0.1
+    pos = desk.at(10, 0, 102.9)
+    pos.hard_stop_id = None
+    got = asyncio.run(desk.algo.restore_stops({SYM: pos.shares, "DIA": 5}))
+    assert got["DIA"] is None and got[SYM].startswith("stop ")
+    stop = desk.broker.orders_of("stop")[-1]
+    assert (stop["symbol"], stop["quantity"], stop["stop_price"]) == (
+        SYM,
+        pos.shares,
+        pos.stop_price,
+    )

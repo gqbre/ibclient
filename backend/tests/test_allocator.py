@@ -473,3 +473,14 @@ def test_risk_is_weighed_among_the_algos_that_follow_it(market):
     service.save(RISK.model_copy(update={"algos": {"gap_continuation": rules.Sizing()}}), "test")
     assert ask("gap_continuation") == {"size": 1.0, "why": "the usual size"}
     assert ask("orb") == {"size": 1.0, "why": "risk: too few sessions"}  # alone: nothing to compare
+
+
+def test_a_day_that_cant_be_saved_still_gives_the_algo_its_size(
+    market, by_state, monkeypatch, caplog
+):
+    def full(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("app.services.allocator_service._write", full)
+    assert ask("rsi_pullback") == {"size": 0.5, "why": "market CALM"}
+    assert "sizes can't be saved" in caplog.text

@@ -332,3 +332,66 @@ def test_the_watch_reads_the_account_and_outlives_a_failed_read(clock, monkeypat
 
     asyncio.run(asyncio.wait_for(go(), 5))
     assert json.loads(day_loss.PATH.read_text())["day"] == "2026-12-28"
+
+
+# ---- the watch
+
+
+def test_the_backend_watches_from_its_start_to_its_stop(monkeypatch):
+    """Without this task there is no limit at all."""
+    import main
+
+    seen = []
+
+    async def nothing(*args):
+        return None
+
+    async def check():
+        seen.append("read")
+
+    monkeypatch.setattr(ib_connection, "start", nothing)
+    monkeypatch.setattr(ib_connection, "disconnect", nothing)
+    monkeypatch.setattr(main.conn_events, "enable", lambda *a: None)
+    monkeypatch.setattr(day_loss_watch, "check", check)
+    monkeypatch.setattr(day_loss_watch, "EVERY_S", 0.01)
+
+    async def run():
+        async with main.lifespan(main.app):
+            await asyncio.sleep(0.05)
+        reads = len(seen)
+        await asyncio.sleep(0.03)
+        assert reads >= 2 and len(seen) == reads  # it ended with the backend
+
+    asyncio.run(run())
+
+
+def test_an_account_that_cant_be_read_doesnt_end_the_watch_and_is_logged_once(monkeypatch, caplog):
+    answers = iter(["down", "down", "fine", "down"])
+    done = []
+
+    async def check():
+        done.append(next(answers, "fine"))
+        if done[-1] == "down":
+            raise RuntimeError("no answer")
+
+    monkeypatch.setattr(day_loss_watch, "check", check)
+    monkeypatch.setattr(day_loss_watch, "EVERY_S", 0)
+
+    async def run():
+        task = asyncio.create_task(day_loss_watch.run())
+        while len(done) < 6:
+            await asyncio.sleep(0)
+        task.cancel()
+
+    asyncio.run(run())
+    assert len([r for r in caplog.records if "can't be read" in r.message]) == 2  # each outage once
+
+
+def test_nothing_is_asked_while_tws_is_away(monkeypatch):
+    monkeypatch.setattr(type(ib_connection), "connected", property(lambda self: False))
+
+    async def never(*args):
+        raise AssertionError("asked")
+
+    monkeypatch.setattr(day_loss_watch.account_service, "get_pnl", never)
+    asyncio.run(day_loss_watch.check())

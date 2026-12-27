@@ -196,8 +196,8 @@ export default function AllocatorCard({ live }) {
           </div>
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
             For {data.day}. 1× is an algo's usual size; only purchases are sized, never a sale or a stop. The smallest and
-            largest sizes and the ceiling keep what a part gives; with both off every algo is at 1×, and the largest size also holds when VIX can't be read. An algo asks at its first purchase of a day, so a
-            change reaches one that has already bought today tomorrow.
+            largest sizes and the ceiling keep what a part gives; with both off every algo is at 1×, and the largest size also holds when VIX can't be read. An algo asks at its first purchase of a day; one that
+            has already bought today gets a change tomorrow.
             {data.last_change && ` Settings last changed ${data.last_change.at.slice(0, 16).replace('T', ' ')} ET by ${data.last_change.by}.`}
           </p>
         </form>
