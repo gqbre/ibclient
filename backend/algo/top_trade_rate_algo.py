@@ -972,7 +972,8 @@ class TopTradeRateAlgo:
         stop_pct = min(max(STOP_VOL_MULT * vol30, MIN_STOP_PCT), MAX_STOP_PCT)
         risk = RISK_PER_TRADE * (1.0 if market_session(now_ny()) == "RTH" else EXT_RISK_FACTOR)
         size = await self.backend.size_today()
-        shares = min(int(risk * size / (price * stop_pct)), int(MAX_NOTIONAL * size // price))
+        most = MAX_NOTIONAL * min(size, 1)  # a cap: a larger size doesn't raise it
+        shares = min(int(risk * size / (price * stop_pct)), int(most // price))
         if shares < MIN_SHARES:
             return None
         trade_risk = shares * price * stop_pct

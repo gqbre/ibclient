@@ -4,9 +4,9 @@ All of it is kept in ``backtest/data/allocator`` (backed up like the recordings)
 
   * ``settings.json``: as last changed on the dashboard; no file = the defaults.
   * ``changes.jsonl``: every change of them, when, by whom and why, with the old and the new values.
-  * ``<day>.json``: the sizes given to the algos: what was decided, and what a day's result must be
-    divided by before the next risk weights are taken from it, else a smaller size would read as a
-    calmer algo.
+  * ``<day>.json``: the sizes given to the algos: what was decided, and what the result of a trade
+    opened that day must be divided by before the next risk weights are taken from it, else a smaller size
+    would read as a calmer algo.
 """
 
 import json
@@ -116,8 +116,9 @@ class AllocatorService:
             return {}
 
     def results(self) -> dict[str, list[float]]:
-        """Each algo's dollars by session, at its usual size, from its first trade to the end of last
-        month: the weights change once a month."""
+        """Each algo's dollars by session, from its first trade to the end of last month (the weights change
+        once a month). A trade counts on the day it closed, at the usual size: divided by the one its algo had
+        on the day it was opened."""
         month = str(self.day().replace(day=1))
         days = [
             d
@@ -126,14 +127,16 @@ class AllocatorService:
         ]
         if self._results and self._results[0] == tuple(days):
             return self._results[1]
-        net = {
-            r["day"]: {a["algo"]: a["net"] for a in r["algos"]}
-            for r in scorecard.calendar(self.executions)
-        }
+        closed = scorecard.closed_trades(self.executions)
+        at = {d: i for i, d in enumerate(days)}
         out: dict[str, list[float]] = {}
         for key in TITLES:
-            rows = [net[d].get(key, 0.0) / (self._given(d).get(key) or 1.0) for d in days]
-            first = next((i for i, d in enumerate(days) if key in net[d]), len(days))
+            rows, first = [0.0] * len(days), len(days)
+            for t in closed.get(key, []):
+                begun, over = (scorecard.ny_day(t[k]) for k in ("entry_time", "exit_time"))
+                if over in at:
+                    rows[at[over]] += t["pnl"] / (self._given(begun).get(key) or 1.0)
+                    first = min(first, at[over])
             out[key] = rows[first:]
         self._results = (tuple(days), out)
         return out

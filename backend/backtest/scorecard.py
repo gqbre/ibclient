@@ -474,6 +474,12 @@ def format_window(days: list[str], rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def closed_trades(folder: str) -> dict[str, list[dict]]:
+    """Every algo's closed trades over all saved days."""
+    days = saved_days(folder, "9999-12-31")
+    return {k: closed for k, (closed, _) in _trades(folder, days[-1])[5].items()} if days else {}
+
+
 def calendar(folder: str) -> list[dict]:
     """Each saved day's closed trades, all algos and per algo (those that closed any, the best first),
     with the day as TWS shows it where that was kept: the same totals as `build`'s for the day."""

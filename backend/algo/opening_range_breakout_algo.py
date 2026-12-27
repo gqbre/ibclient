@@ -311,7 +311,8 @@ class OpeningRangeBreakoutAlgo:
             return
         size = await self.backend.size_today()
         shares = int(RISK_PER_TRADE * size / risk_per_share)
-        shares = min(shares, int(MAX_NOTIONAL * size / limit_price))
+        # a cap: a larger size doesn't raise it
+        shares = min(shares, int(MAX_NOTIONAL * min(size, 1) / limit_price))
         if shares < 1:
             log(
                 f"[{symbol}] skip: risk/share {risk_per_share:.2f} too large for ${RISK_PER_TRADE} risk"

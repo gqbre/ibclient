@@ -17,8 +17,10 @@ from test_soxl_after_fall import algo
 
 from utils import BackendClient
 
+SIZES = [1.0, 0.5]
 
-@pytest.fixture(params=[1.0, 0.5])
+
+@pytest.fixture(params=SIZES)
 def size(request, monkeypatch):
     async def answer(self):
         return request.param
@@ -60,3 +62,11 @@ def test_an_agent(tmp_path, size):
     d.until(FRIDAY.replace(hour=7, minute=5))
     assert d.held == {"XYZ": {1.0: 9, 0.5: 4}[size]}  # $1,000 or $500 at about 110
     assert d.working[0][2] == d.held["XYZ"], "its stop covers what was bought"
+
+
+@pytest.mark.parametrize("size", [1.5], indirect=True)
+def test_a_larger_size_raises_no_cap(tmp_path, size):
+    """The agent may hold $1,000 of a stock, whatever the size."""
+    d = Desk(tmp_path, whole_day(110, 111), says())
+    d.until(FRIDAY.replace(hour=7, minute=5))
+    assert d.held == {"XYZ": 9}
