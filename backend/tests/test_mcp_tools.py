@@ -93,6 +93,14 @@ TOOLS = {
         {"con_id": 7001, "price_mode": "mid", "limit_price": 5.4},
     ),
 }  # fmt: skip
+# The tools that only look. Any other counts as trading until somebody has written it down here.
+READS = {
+    "get_account_profile", "get_pnl", "get_portfolio", "get_positions", "get_quote", "get_stock_price",
+    "get_open_orders", "get_order_status", "get_executions", "get_fundamentals",
+    "list_watchlists", "get_watchlist", "get_top_trade_rate",
+    "list_option_strategies", "analyze_option_regime", "get_option_chain", "get_option_quotes",
+    "preview_option_strategy", "preview_option_order", "get_option_positions",
+}  # fmt: skip
 ELSEWHERE = {"connect", "get_status"}  # below, and tests/test_ownership.py
 
 
@@ -132,22 +140,31 @@ def test_no_tool_is_missing_here():
 
 
 def test_each_tool_says_whether_it_only_reads_or_trades():
-    """Judged by the service method behind it, not by the tool's own name. Claude's apps ask before a tool that
-    trades; one that says nothing may count as harmless."""
+    """Claude's apps ask before a tool that trades; one that says nothing may count as harmless."""
     tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
     says = {
         n: (t.annotations.read_only_hint, t.annotations.destructive_hint) for n, t in tools.items()
     }
-    sends = {
-        n
-        for n, (_, _, method, _) in TOOLS.items()
-        if method.startswith(("place_", "close_", "cancel_"))
-    }
-    assert len(sends) == 13
+    sends = set(TOOLS) - READS
+    assert set(TOOLS) >= READS and len(sends) == 13
     want = {n: (n not in sends, n in sends) for n in TOOLS}
     assert says == want | {"get_status": (True, False), "connect": (False, False)}
     titles = [t.title for t in tools.values()]
     assert all(titles) and len(set(titles)) == len(titles)
+
+
+def test_no_tool_that_only_reads_calls_what_sends_or_cancels():
+    """By the code of the service method behind it, whatever its name."""
+    import ast
+    import inspect
+    import textwrap
+
+    touching = ("order_ib", "placeOrder", "cancelOrder", "reqGlobalCancel", "arrivals.place")
+    for name in READS:
+        _, service, method, _ = TOOLS[name]
+        code = textwrap.dedent(inspect.getsource(getattr(getattr(server, service), method)))
+        calls = {ast.unparse(c.func) for c in ast.walk(ast.parse(code)) if isinstance(c, ast.Call)}
+        assert not [c for c in calls if c.endswith(touching)], name
 
 
 def test_the_page_about_the_server_names_each_tool_and_no_other():

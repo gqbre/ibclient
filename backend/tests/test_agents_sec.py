@@ -149,8 +149,8 @@ M_]C_X</TEXT>
 </DOCUMENT>"""
 
 
-def read(content):
-    page = feed(entry(1, 1, "2026-12-22T17:00:00-05:00", "2.02"))
+def read(content, item="8.01"):
+    page = feed(entry(1, 1, "2026-12-22T17:00:00-05:00", item))
     path = "/Archives/edgar/data/1/000000000126000001/0000000001-26-000001.txt"
     server = Sec(page, files={path: content})
 
@@ -159,6 +159,19 @@ def read(content):
         return await edgar.read(filing)
 
     return server.run(body), server
+
+
+def test_of_results_the_press_release_comes_first():
+    """The numbers and the outlook are there, and the Release Reader takes only so many characters."""
+    event, _ = read(FILING.encode(), "2.02")
+    assert event.text.split("\n") == [
+        "Alpha lifts its outlook & dividend",
+        "Sales $ 2.1 $ 1.8",
+        "Profit 0.3",
+        "",
+        "Item 2.02 Results of Operations",
+        "On December 22, Alpha reported results.",
+    ]
 
 
 def test_a_filing_becomes_its_text_and_press_release():

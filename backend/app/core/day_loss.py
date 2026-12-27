@@ -2,7 +2,8 @@
 
 Past it a live account opens nothing new until the next trading day: market, limit, on-close, bracket,
 quick and option orders pass only as far as they reduce what is held. Closes and stops always pass. A
-paper account is only told (``/health`` ``day_loss``, the dashboard, Discord). Nothing is ever sold by it.
+paper account is only told (``/health`` ``day_loss``, the dashboard, Discord) unless
+``IB_DAY_LOSS_BLOCK_PAPER=1``. Nothing is ever sold by it.
 
 The loss is IB's daily P&L, open positions included. It counts once it has lasted ``HOLD_S``: IB's figure
 is off by hundreds for some seconds after a fill (2026-12-11: -2,017 for a real -827). The day it was
@@ -25,6 +26,8 @@ from app.core.market_calendar import is_trading_day, now_ny
 log = logging.getLogger(__name__)
 
 LIMIT_PCT = float(os.environ.get("IB_DAY_LOSS_PCT", "3"))
+# A paper account opens nothing new either: to try the block before a live account depends on it.
+ON_PAPER = os.environ.get("IB_DAY_LOSS_BLOCK_PAPER", "0") == "1"
 HOLD_S = 60.0
 # IB's daily P&L turns to the next trading day in the evening (2026-12-23: between 19:11 and 20:18).
 NEXT_DAY_AFTER = timedelta(hours=3, minutes=30)  # 20:30
@@ -55,11 +58,16 @@ def hit_today() -> dict | None:
     return hit if hit.get("day") == str(trading_day(now_ny())) else None
 
 
+def _blocks(mode: str | None) -> bool:
+    """An account whose kind isn't known counts as a live one."""
+    return mode != "paper_trading" or ON_PAPER
+
+
 def refuse_new(ib, orders: list[tuple]) -> None:
     """Raise when the limit was passed on a live account and one of ``orders`` (contract, action,
     quantity) would do more than reduce what is held of that contract."""
     hit = hit_today()
-    if hit is None or account_mode(ib.managedAccounts()) == "paper_trading":
+    if hit is None or not _blocks(account_mode(ib.managedAccounts())):
         return
     held: dict[int, float] = {}
     for p in ib.positions():
@@ -136,5 +144,5 @@ def status(mode: str | None) -> dict | None:
         "limit_pct": LIMIT_PCT,
         **(_watch.now or {"daily": None, "limit": None, "currency": None}),
         "hit_at": hit["at"] if hit else None,
-        "blocks": hit is not None and mode != "paper_trading",
+        "blocks": hit is not None and _blocks(mode),
     }
