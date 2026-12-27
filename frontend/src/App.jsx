@@ -12,6 +12,7 @@ import OrdersPanel from './components/OrdersPanel'
 import AgentCard from './components/AgentCard'
 import AlgosPanel from './components/AlgosPanel'
 import BacktestPanel from './components/BacktestPanel'
+import CalendarCard from './components/CalendarCard'
 import ScorecardCard from './components/ScorecardCard'
 import OptionsPanel from './components/OptionsPanel'
 import OrderBookCard from './components/OrderBookCard'
@@ -187,6 +188,7 @@ export default function App() {
       base,
       netLiq,
       netLiqUsd,
+      usdRate,
       pnl: pnlTotals(pnl.data),
       gross,
       leverage: netLiq && gross != null ? gross / netLiq : null,
@@ -280,6 +282,8 @@ export default function App() {
         />
 
         <AgentCard onSelectSymbol={setPicked} />
+
+        <CalendarCard titles={algoTitles} mode={health.data?.mode} accountUsd={stats.netLiqUsd} usdRate={stats.usdRate} />
 
         <ScorecardCard titles={algoTitles} />
 

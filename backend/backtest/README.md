@@ -505,7 +505,8 @@ TWS's is in the account's currency and has every trade and the move of the open
 positions since the last close. The total above it is in USD and has the algos' closed
 trades only. "The rest" is mostly the open positions; a position closed today that was
 opened earlier counts there too, since the closed trades have its whole result and TWS's
-day only today's part. The day's last figures are kept (`executions/account.json`). None
+day only today's part. The day's last figures are kept (`executions/account.json`), with what the account was worth
+(`value_usd`: the dashboard calendar's percentages on a live account). None
 are taken once its last session has ended, when IB's turn to the next trading day's, nor
 within a minute of a fill, when they are off by hundreds for some seconds. Fills that came
 later are in the total above and not in TWS's figure: the line then says how many.

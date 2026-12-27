@@ -36,7 +36,7 @@ Every response is `{"success": true, "data": ...}`; errors are `{"success": fals
 | GET  | `/positions/hedge/{symbol}?quantity=` | Protective stop (2 x ATR) and a VOO / QQQM market hedge sized by beta, with commissions |
 | GET  | `/watchlist/scan/{scan_code}`, `/watchlist/scan-codes` | Any of IB's stock scanners (`HIGH_OPEN_GAP`, `HOT_BY_VOLUME`, ...) with filters; the list of codes |
 | POST | `/watchlist/reload` | Reload the watchlists from `config.json` |
-| GET  | `/backtests/`, `/backtests/{run_id}`, `/backtests/bars/{symbol}`, `/backtests/scorecard` | Backtest runs and their results, the bars behind a trade, the paper scorecard |
+| GET  | `/backtests/`, `/backtests/{run_id}`, `/backtests/bars/{symbol}`, `/backtests/scorecard`, `/backtests/calendar` | Backtest runs and their results, the bars behind a trade, the paper scorecard, each saved day's net result |
 | POST | `/backtests/run`, `/backtests/{run_id}/stop` | Launch / stop a backtest or sweep (detached process) |
 | DELETE | `/backtests/{run_id}` | Delete a run's folder |
 

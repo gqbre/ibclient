@@ -1,7 +1,7 @@
 // A read that fails must never look like an empty answer: "no positions" says the account is flat, and
 // "no stop" invites a second one.
 import { expect, test } from '@playwright/test'
-import { AAPL, ALGOS, GME, RUNS, card, checkDesk, fail, ok, openDesk, runList } from './backend.js'
+import { AAPL, ALGOS, GME, RUNS, card, checkDesk, fail, health, ok, openDesk, runList } from './backend.js'
 
 test.afterEach(checkDesk)
 const DOWN = fail(503, 'IB is not answering')
@@ -206,4 +206,65 @@ test('a trade of a backtest on the bars around it', async ({ page }) => {
   const b = await openDesk(page, { 'GET /backtests/': runList([RUNS.bt_trade]), 'GET /backtests/bt_trade': ok(RUNS.bt_trade), 'GET /backtests/bars/AAPL': ok({ symbol: 'AAPL', bars }) })
   await expect(card(page, 'Backtests').getByRole('img', { name: 'AAPL price around the long trade: entry 200.00, exit 201.00' })).toBeVisible()
   expect(b.reads).toContain('/backtests/bars/AAPL?start=2026-12-01T14:30:00.000Z&end=2026-12-01T16:00:00.000Z') // half an hour either side
+})
+
+test('the performance calendar: a month of days, its totals, a day opened, the month before', async ({ page }) => {
+  const day = (d, net, over = {}) => ({ day: d, net, trades: net ? 2 : 0, fees: net ? 4 : 0, algos: net ? [{ algo: 'top_trade_rate', trades: 2, net, fees: 4 }] : [], account: null, incomplete: false, ...over })
+  const account = { at: '2026-12-22T17:07:00-05:00', later: 0, base: 'USD', daily: -9, daily_usd: -9, closed_usd: -8, rest_usd: -1, value_usd: 9991 }
+  const days = [day('2026-11-30', 5, { incomplete: true }), day('2026-12-06', 1.25), day('2026-12-21', 40.5), day('2026-12-22', -100.75, { account }), day('2026-12-23', 0)]
+  await openDesk(page, { 'GET /health': health({ mode: 'live_trading' }), 'GET /backtests/calendar': ok({ days, holidays: ['2026-11-26', '2026-12-25'] }) })
+  const calendar = card(page, 'Performance calendar')
+  await expect(calendar).toContainText('December 2026')
+  await expect(calendar).toContainText('Month−$59.00Days up / down2 / 1Best day+$40.50 (Dec 21)Worst day−$100.75 (Dec 22)Trades6')
+  await expect(calendar).toContainText('SunMonTueWedThuFriWeek') // a Sunday traded, no Saturday did
+  await expect(calendar.getByText('Closed', { exact: true })).toHaveCount(1)
+  await expect(calendar.getByText('−$60', { exact: true })).toBeVisible() // the week, rounded; the day below it too
+  await expect(calendar.getByRole('button', { name: /^December 22/ })).toContainText('−$101')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(calendar.getByRole('button', { name: /^December 22/ })).toHaveText(/−101/, { useInnerText: true }) // no dollar sign on a phone
+  const next = await calendar.getByRole('button', { name: 'Next month' }).boundingBox()
+  expect(next.x + next.width).toBeLessThan(390) // the header fits
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await calendar.getByRole('button', { name: 'December 22: −$100.75, 2 trades' }).click()
+  await expect(calendar).toContainText('Tuesday, December 22')
+  await expect(calendar.getByRole('listitem')).toHaveText('Top Trade Rate2 trades −$100.75')
+  await expect(calendar).toContainText('TWS showed −$9.00 for the day at 17:07')
+  await calendar.getByRole('tab', { name: '%' }).click() // of what the account was worth before: saved on the 22nd, worked back before it
+  await expect(calendar).toContainText('Best day+0.41% (Dec 21)Worst day−1.01% (Dec 22)')
+  await expect(calendar).toContainText('Month−0.59%')
+  await expect(calendar.getByRole('listitem')).toHaveText('Top Trade Rate2 trades −1.01%')
+  await expect(calendar.getByText('−0.60%', { exact: true })).toBeVisible() // the week
+  await calendar.getByRole('tab', { name: '$' }).click()
+  await calendar.getByRole('button', { name: /^December 23/ }).click()
+  await expect(calendar).toContainText('No trade was closed on this day.')
+  await expect(calendar.getByRole('button', { name: 'Next month' })).toBeDisabled()
+  await calendar.getByRole('button', { name: 'Previous month' }).click()
+  await expect(calendar).toContainText('November 2026')
+  await expect(calendar).toContainText('MonTueWedThuFriWeek')
+  await expect(calendar).not.toContainText('Sun')
+  await expect(calendar.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+  await calendar.getByRole('button', { name: /^November 30/ }).click()
+  await expect(calendar).toContainText('its later fills are missing')
+})
+
+test('live percentages without a saved account value: from what it is worth now, a dash when that is unknown', async ({ page }) => {
+  const day = (d, net) => ({ day: d, net, trades: 1, fees: 1, algos: [], account: null, incomplete: false })
+  const b = await openDesk(page, { 'GET /health': health({ mode: 'live_trading' }), 'GET /account/profile': DOWN, 'GET /backtests/calendar': ok({ days: [day('2026-12-21', -1000), day('2026-12-22', 1000)], holidays: [] }) })
+  const calendar = card(page, 'Performance calendar')
+  await calendar.getByRole('tab', { name: '%' }).click()
+  await expect(calendar.getByRole('button', { name: 'December 21: —, 1 trade' })).toBeVisible()
+  b.on('GET /account/profile', ok([{ tag: 'NetLiquidation', value: 100000, currency: 'USD', account: 'DU0' }]))
+  await expect(calendar.getByRole('button', { name: 'December 21: −1.00%, 1 trade' })).toBeVisible({ timeout: 20_000 }) // of 100,000
+  await expect(calendar.getByRole('button', { name: 'December 22: +1.01%, 1 trade' })).toBeVisible() // of 99,000
+})
+
+test("a paper account's percentages are of 250,000 in its own currency, whatever it is worth", async ({ page }) => {
+  const day = (d) => ({ day: d, net: -1000, trades: 1, fees: 1, algos: [], account: { at: `${d}T17:07:00-05:00`, later: 0, base: 'CAD', daily: -1250, daily_usd: -1000, closed_usd: -1000, rest_usd: 0, value_usd: 5000 }, incomplete: false })
+  const profile = [{ tag: 'NetLiquidation', value: 9000, currency: 'CAD', account: 'DU0' }, { tag: 'ExchangeRate', value: 1.25, currency: 'USD', account: 'DU0' }]
+  await openDesk(page, { 'GET /account/profile': ok(profile), 'GET /backtests/calendar': ok({ days: [day('2026-12-21'), day('2026-12-22')], holidays: [] }) })
+  const calendar = card(page, 'Performance calendar')
+  await calendar.getByRole('tab', { name: '%' }).click()
+  for (const d of [21, 22]) await expect(calendar.getByRole('button', { name: `December ${d}: −0.50%, 1 trade` })).toBeVisible() // 1,000 of 200,000 USD
+  await expect(calendar).toContainText('Month−1.00%')
+  await expect(calendar).toContainText("Percent of 250,000 in the paper account's currency")
 })

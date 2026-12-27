@@ -33,6 +33,13 @@ async def paper_scorecard(day: date | None = None):
     return ok(await asyncio.to_thread(backtest_service.scorecard, str(day) if day else None))
 
 
+@router.get("/calendar")
+async def performance_calendar():
+    """Each saved day's net result of the algos' closed paper trades, per algo too, and the
+    holidays between: the same figures as ``/scorecard``'s. Read only; no IB request."""
+    return ok(await asyncio.to_thread(backtest_service.calendar))
+
+
 class BacktestRequest(BaseModel):
     algo: str
     kind: Literal["run", "sweep"] = "run"
