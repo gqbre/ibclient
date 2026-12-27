@@ -334,7 +334,8 @@ def test_every_night_sold_at_the_open_and_bought_again_at_ten(tmp_path_factory):
         a, b = ny(t["entry_time"]), ny(t["exit_time"])
         assert days.index(str(b.date())) == days.index(str(a.date())) + 1
         assert time(10, 0) <= a.time() < time(10, 1) and time(9, 30) <= b.time() < time(9, 31)
-        assert t["ref"] == "algo:low_close_rebound" and t["shares"] * t["entry_price"] <= 2010
+        assert t["ref"] == "algo:low_close_rebound"
+        assert 2010 < t["shares"] * t["entry_price"] <= 3015  # VIX 25: 1.5 times $2,000
 
 
 @pytest.mark.parametrize("seed", [3, 7])
@@ -345,7 +346,7 @@ def test_failing_requests_and_restarts_never_buy_twice_or_forget_a_sale(tmp_path
     for day in days:
         assert len({s for d, s in bought if d == day}) <= 2, "more places than allowed"
     for t in r["trades"] + r["open"]:
-        assert t["side"] == "long" and t["shares"] * t["entry_price"] <= 2010
+        assert t["side"] == "long" and t["shares"] * t["entry_price"] <= 3015
     for t in r["trades"]:
         assert days.index(str(ny(t["exit_time"]).date())) == days.index(str(ny(t["entry_time"]).date())) + 1  # fmt: skip
     assert {str(ny(t["entry_time"]).date()) for t in r["open"]} <= {days[-1]}

@@ -1176,6 +1176,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   every stock's bars must have been read until 10:05, then 80%. No state file (the day's fills say what was bought today), no
   stop by design. Evidence: its 61-stock form passed on unseen 2022-26 (+$10.30 a day on $20,000, t 2.0, 5 of 5 years); this form
   +$6.07 on $10,000, about what QQQ at the same beta made, $4.26 of it on days the SOXL algo bought too (46 of 134).
+  Both rebound algos (`utils/market_state.py`: `read_state` = the market's, `SizeByState` = one algo's sizes): purchases x 0.5 / 1 / 1.5 / 1.5 (`LCR_STATE_SIZES`, `RSI_STATE_SIZES`) when the market is CALM / NORMAL /
+  STRESSED / CRISIS by the closes before today (VIX, 3-session mean of VIX / VIX3M); no VIX = the usual size; no state file.
+  Tested 2009-26 on seen days: more a dollar bought for both; the same for vwap, orb, gap and pairs failed.
 - `month_end_treasury_algo.py` — month-end Treasury drift (Hartley & Schwarz 2019): `METR_NOTIONAL`
   ($9,000) of `METR_SYMBOL` (VGIT; IEF is dual momentum's) bought in the closing auction of T-3
   (`METR_HOLD_DAYS`; T = the month's last trading day) and sold in the closing auction of T, MOC orders at

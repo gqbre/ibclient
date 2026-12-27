@@ -567,7 +567,7 @@ reports it), which `scripts/pnl_check.py` sums against the paper scorecard.
 ### `low_close_rebound_algo.py` — the night after a bad close (holds overnight)
 
 After a session in which SPY closed in the lowest quarter of its range and VIX closed at 20 or more, it buys the 5 of 25
-large stocks (`LCR_SYMBOLS`) with the highest 60-session beta at 10:00, $2,000 each, and sells them from the next
+large stocks (`LCR_SYMBOLS`) with the highest 60-session beta at 10:00, $2,000 each ($3,000 in a stressed market, below), and sells them from the next
 session's 9:30. Signals on days running sell first and buy again at 10:00. About 27 such days a year, in clusters;
 the longest quiet spell of 2022-26 was 195 sessions, so silence isn't a fault.
 
@@ -598,6 +598,28 @@ No stop by design: a 3% stop halved the gain, and a night's gap goes through any
 from daily bars, so a restart decides the same. Until 10:05 every stock's bars must have been read (the next best
 isn't the best), then 80% of them; a wide book (over 0.3%) waits until 10:30; without yesterday's SPY or VIX bar
 nothing is bought.
+
+**Size by the market's state** (since 2026-12-26, `utils/market_state.py`; `rsi_pullback` too). From closes before
+the day: V = VIX, R = the mean of VIX / VIX3M over three sessions. CRISIS: V ≥ 35, or V ≥ 25 with R ≥ 1. STRESSED: V ≥ 25
+or R ≥ 1. CALM: V < 15 with R < 0.90. Purchases are `LCR_STATE_SIZES` (`RSI_STATE_SIZES`) = 0.5, 1, 1.5, 1.5 times the usual size when calm /
+normal / stressed / in a crisis; sales never depend on it, and without a VIX close the size is the usual one. The idea is
+Nagel's (RFS 2012): buying what others must sell pays more when the market is nervous.
+
+| 2009-09..2026-11, after costs (Tiered) | Low-close rebound | RSI pullback |
+|---|---|---|
+| Usual size | $18,312 | $12,713 |
+| By the state | $26,470 | $13,803 |
+| Average size | 1.27 | 0.86 |
+| A $1,000 bought earned | $4.49 → $5.09 | $2.01 → $2.54 |
+| Beats the states moved to other days | 98.6% | 98.8% |
+| Worst entry day | −$753 → −$1,128 | −$2,761, the same |
+
+Two thirds of low-close rebound's gain is simply the larger size ($5,434 of $8,158 with the states moved to other
+days); its worst stretch grows too, $2,111 → $3,157, and up to $15,000 is in use instead of $10,000. RSI pullback earns more with less
+money. The days had all been read before, though never split by state, and it was the only one of six versions that held up
+(for the trend algos and pairs no size by state did), so expect less than this. The file has two parts, the market's
+state (no algo in it) and `SizeByState` (one algo's sizes): another algo joins with two lines, once it has a test of its own. The cutoffs weren't fitted;
+moving each of them by a step kept the gain.
 
 ### `month_end_treasury_algo.py` — month-end Treasury drift (3 days a month)
 
@@ -632,6 +654,7 @@ the last close) is under `RSI_ENTRY` (10) is bought for `RSI_NOTIONAL`
 the price is back above its 5-day average, or after `RSI_MAX_HOLD_DAYS` (10)
 sessions. Sales go first; then the ETF with the lowest RSI is bought first,
 until `RSI_MAX_POSITIONS` (10) are held: on a weak day nearly all signal at once.
+The size follows the market's state (half when calm, 1.5 times when stressed): see `low_close_rebound_algo.py`.
 On paper it watches 34 ETFs since 2026-12-25 (six before). **No stop by design** (entries are already down-moves); holds
 overnight, typically 2–4 sessions. Restart adopts its own positions (ledger),
 with the holding period restarted.
@@ -957,6 +980,7 @@ If you start/stop them manually:
 | `LCR_SYMBOLS`         | 25 large stocks             | low-close rebound |
 | `LCR_PLACES`          | `5` (stocks bought after a signal) | low-close rebound |
 | `LCR_NOTIONAL`        | `2000` ($ per stock)        | low-close rebound |
+| `LCR_STATE_SIZES`, `RSI_STATE_SIZES` | `0.5,1,1.5,1.5` (times the usual purchase when calm / normal / stressed / crisis; `1,1,1,1` = off) | low-close rebound, RSI pullback |
 | `PAIR_SYMBOLS`        | `XLK:QQQ,EWA:EWC`           | pairs         |
 | `PAIR_NOTIONAL`       | `1000` (per leg)            | pairs         |
 | `OFI_SYMBOLS`         | `SPY`                       | order flow    |

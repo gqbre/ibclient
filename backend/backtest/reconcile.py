@@ -497,9 +497,10 @@ EXPECTATIONS = {
     ),
     # Re-set 2026-12-25 for 34 ETFs with at most 10 held (six before): the rule on adjusted daily closes
     # 2020-01..2026-11 at Fixed: 1,330 trades (0.77 a day), mean $3.62, sd $43, one in 200 lost over $205.
+    # Its size by the market's state, 2026-12-26, before its first trade: mean $4.55, sd $44, one in 200 over $191.
     "rsi_pullback": Expectation(
-        3.6,
-        43.0,
+        4.6,
+        44.0,
         (0, 3),
         300.0,
         40,
@@ -508,12 +509,13 @@ EXPECTATIONS = {
         run_env="bab59fb4",
     ),
     # Set 2026-12-26, before its first trade: its rule on the 25 stocks' 30-minute bars 2022-01..2026-11 at
-    # Fixed: 670 trades on 134 days (0.54 a day, five at once), mean $9.8, sd $69, worst -$252.
+    # Fixed: 670 trades on 134 days (0.54 a day, five at once), mean $9.8, sd $69, worst -$252; with its size by
+    # the market's state mean $14.5, sd $91, worst -$377.
     "low_close_rebound": Expectation(
-        9.8,
-        69.0,
+        14.5,
+        91.0,
         (0, 5),
-        300.0,
+        450.0,
         40,
         source="25 stocks, 30-minute bars 2022-26",
         since="2026-12-28",
