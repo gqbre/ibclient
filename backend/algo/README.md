@@ -780,7 +780,7 @@ backtester (Tiered fees, SOXX, $5,000):
 | 2023-07..2024-11 | 113 | +$3.49 | +$1.11 | -$0.61 a day |
 | 2024-12..2026-12 | 158 | +$6.87 | +$2.13 | -$0.78 a day |
 
-Weak evidence: the rule was the best of about 1,150 looked at on 2019-01..2023-06, neither stretch is significant, 2026 lost (-$278),
+Weak evidence: the rule was the best of 1,152 looked at on 2019-01..2023-06, neither stretch is significant, 2026 lost (-$278),
 and the team's own final test failed in one of five conditions (its second half was below zero).
 
 **`OFI_RULE=book`, the old rule: Level 2 microstructure scalper.**
