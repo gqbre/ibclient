@@ -114,6 +114,20 @@ def test_risk_weights_look_at_the_last_sessions_and_need_all_of_them():
             0.25,
         ),  # above every bound
         ("orb", rules.Settings(ceiling=0.25), "CRISIS", {"orb": 1.2}, 1.0),  # off is off
+        (
+            "rsi_pullback",
+            rules.Settings(by_state=True, ceiling=0.6),
+            None,
+            {},
+            0.6,
+        ),  # no VIX: the cap holds
+        (
+            "orb",
+            rules.Settings(by_state=True, algos={"orb": {"least": 0, "most": 0}}),
+            "CALM",
+            {},
+            0.0,
+        ),
         ("orb", rules.Settings(algos={"orb": {"least": 1.2, "most": 1.5}}), "CRISIS", {}, 1.0),
         (
             "orb",
@@ -201,12 +215,26 @@ def test_an_algo_gets_its_size_and_why_and_it_is_recorded(market, by_state):
     assert api_request("GET", "/allocator/size/book_recorder").status_code == 404
 
 
-def test_what_cant_be_read_is_the_usual_size_and_read_again_for_the_next_algo(market, by_state):
-    market.bars["VIX"] = None
-    assert ask("rsi_pullback") == {"size": 1.0, "why": "market state unknown"}
-    market.bars["VIX"] = 14.0
-    assert ask("rsi_pullback")["size"] == 1.0  # its size for the day
-    assert ask("low_close_rebound")["size"] == 0.5
+@pytest.mark.parametrize("gone", ["VIX", "VIX3M"])
+def test_a_size_given_without_all_figures_is_worked_out_anew_when_asked_again(
+    market, by_state, gone
+):
+    """The algo itself asks once a day; this is a restart of it."""
+    figure, market.bars[gone] = market.bars[gone], None
+    first = ask("rsi_pullback")
+    assert first["size"] == 1.0 and first["why"].startswith("market")
+    market.bars[gone] = figure
+    assert ask("rsi_pullback") == {"size": 0.5, "why": "market CALM"}
+    assert ask("rsi_pullback")["why"] == "as given earlier today"
+
+
+def test_the_card_shows_the_size_an_algo_was_given_not_the_one_it_would_get(market, by_state):
+    assert rows_by_key()["rsi_pullback"]["given"] is False
+    ask("rsi_pullback")
+    service.save(OFF, "test")
+    rows = rows_by_key()
+    assert (rows["rsi_pullback"]["size"], rows["rsi_pullback"]["given"]) == (0.5, True)
+    assert (rows["low_close_rebound"]["size"], rows["low_close_rebound"]["given"]) == (1.0, False)
 
 
 def test_a_day_keeps_its_first_size_when_the_algo_restarts_and_the_settings_change(

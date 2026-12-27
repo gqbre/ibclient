@@ -48,6 +48,11 @@ SOURCES = {EVENT: "SEC 8-K", FOREIGN: "SEC 6-K", STAKE: "SEC Schedule 13D"}
 
 ITEM = re.compile(r"Item (\d\.\d\d)")
 RESULTS = "2.02"
+RESULTS_ALONE = {
+    RESULTS,
+    "7.01",
+    "9.01",
+}  # with a presentation for investors, and the list of exhibits
 # 8-K items that can move a stock for days. Left out: votes, bylaws, new debt, share sales, exhibits alone.
 ITEMS = {
     "1.01": "a material agreement",
@@ -119,8 +124,9 @@ class Edgar:
 
     async def read(self, filing: Filing) -> Event:
         raw = _decoded(await self._get(filing.path))
-        # Results: the numbers are in the press release, and a reader takes only so many characters.
-        first = RESULTS in filing.items
+        # Results and nothing else: the numbers are in the press release, and a reader takes only so many
+        # characters. With other news beside them (a chief leaves) that comes first: only the filing tells it.
+        first = RESULTS in filing.items and set(filing.items) <= RESULTS_ALONE
         text = _stake(raw) if filing.form == STAKE else _texts(raw, filing.form, first)
         return replace(filing.event, text=text)
 

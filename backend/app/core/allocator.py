@@ -149,13 +149,15 @@ def risk_weights(results: Mapping[str, list[float]], need: int = RISK_DAYS) -> d
 
 
 def size(key: str, settings: Settings, state: str | None, weights: Mapping[str, float]) -> float:
-    """What ``key`` multiplies its usual size by. 1 while no part sizes it: switched off, not followed, or
-    not known (no VIX, too few sessions). The bounds and the ceiling keep what a part gives, nothing else."""
+    """What ``key`` multiplies its usual size by. 1 with both parts off. With one on, but not followed or not
+    known (no VIX, too few sessions), at most 1 and never more than the owner allows."""
     own, parts = settings.of(key), []
     if settings.by_state and own.by_state and state:
         parts.append(settings.state_sizes[state])
     if settings.by_risk and own.by_risk and key in weights:
         parts.append(weights[key])
-    if not parts:
+    if not (settings.by_state or settings.by_risk):
         return 1.0
+    if not parts:
+        return min(1.0, settings.ceiling, own.most)
     return round(min(settings.ceiling, own.most, max(own.least, prod(parts))), 2)

@@ -23,7 +23,7 @@ def test_the_shadow_record_doesnt_change_what_a_day_counts_as(market):  # noqa: 
     assert service._given("2026-12-23") == {"rsi_pullback": 1.0}  # what results are divided by
 
 
-@pytest.mark.parametrize("broken", ["[]", '{"sizes": [], "would": 3}', "{"])
+@pytest.mark.parametrize("broken", ["[]", '{"sizes": [], "would": 3, "unsure": 5}', "{"])
 def test_a_broken_day_file_is_started_again(market, broken):  # noqa: F811
     service.folder.mkdir(parents=True, exist_ok=True)
     (service.folder / "2026-12-23.json").write_text(broken)
