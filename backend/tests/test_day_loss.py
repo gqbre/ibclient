@@ -150,6 +150,13 @@ def test_a_file_that_cant_be_written_or_read_still_counts(clock, monkeypatch, tm
     assert day_loss.hit_today()
 
 
+def test_the_default_is_three_percent():
+    import os
+
+    if "IB_DAY_LOSS_PCT" not in os.environ:
+        assert day_loss.LIMIT_PCT == 3.0
+
+
 def test_off(clock, monkeypatch):
     lose(clock)
     monkeypatch.setattr(day_loss, "LIMIT_PCT", 0.0)

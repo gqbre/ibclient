@@ -1,4 +1,4 @@
-"""The most the whole account may lose in a day: 1% of its value (``IB_DAY_LOSS_PCT``, 0 = off).
+"""The most the whole account may lose in a day: 3% of its value (``IB_DAY_LOSS_PCT``, 0 = off).
 
 Past it a live account opens nothing new until the next trading day: market, limit, on-close, bracket,
 quick and option orders pass only as far as they reduce what is held. Closes and stops always pass. A
@@ -24,7 +24,7 @@ from app.core.market_calendar import is_trading_day, now_ny
 
 log = logging.getLogger(__name__)
 
-LIMIT_PCT = float(os.environ.get("IB_DAY_LOSS_PCT", "1"))
+LIMIT_PCT = float(os.environ.get("IB_DAY_LOSS_PCT", "3"))
 HOLD_S = 60.0
 # IB's daily P&L turns to the next trading day in the evening (2026-12-23: between 19:11 and 20:18).
 NEXT_DAY_AFTER = timedelta(hours=3, minutes=30)  # 20:30

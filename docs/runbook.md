@@ -43,7 +43,7 @@ What to look for:
 
 ## The account's day loss limit
 
-Past 1% of its value lost in a day (`IB_DAY_LOSS_PCT` in `.env`; open positions count) a live account opens nothing new until
+Past 3% of its value lost in a day (`IB_DAY_LOSS_PCT` in `.env`; open positions count) a live account opens nothing new until
 the next trading day, whoever asks: algos, dashboard, Claude. Closes and stops work, nothing is sold for you, and entry orders
 already working stay (cancel them with *Cancel all orders*, which also cancels stops). On paper it is a banner and a
 Discord alert. `curl -s localhost:8000/health | jq .day_loss` shows the limit, the day so far and `hit_at`. An order that must go
