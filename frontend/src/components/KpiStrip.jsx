@@ -16,7 +16,7 @@ function Kpi({ label, value, sub, valueClass, subClass, title }) {
  * Account health at a glance. `stats` comes from App so every panel derives
  * from the same snapshot.
  */
-export default function KpiStrip({ stats }) {
+export default function KpiStrip({ stats, dayLoss }) {
   const { base, netLiq, netLiqUsd, pnl, gross, leverage, openRisk, unprotected, noStop, buyingPower, cushion, commissions, fills, positions } = stats
   // Account-level values are in the account's base currency; position-derived
   // ones (risk to stops, fees) are USD.
@@ -31,7 +31,13 @@ export default function KpiStrip({ stats }) {
         sub={`${base} · ${positions ?? '—'} position${positions === 1 ? '' : 's'}`}
         title={netLiqUsd && base !== 'USD' ? `≈ ${money(netLiqUsd)} USD` : undefined}
       />
-      <Kpi label="Day P&L" value={acct(pnl.daily, { sign: true })} valueClass={tone(pnl.daily)} sub={of(pnl.daily)} />
+      <Kpi
+        label="Day P&L"
+        value={acct(pnl.daily, { sign: true })}
+        valueClass={tone(pnl.daily)}
+        sub={of(pnl.daily)}
+        title={dayLoss?.limit ? `Day loss limit ${money(-dayLoss.limit, { currency: dayLoss.currency })} (${dayLoss.limit_pct}% of the account)` : undefined}
+      />
       <Kpi label="Unrealized" value={acct(pnl.unrealized, { sign: true })} valueClass={tone(pnl.unrealized)} sub="open positions" />
       <Kpi
         label="Realized today"

@@ -353,6 +353,12 @@ contents (PR #88 wiped the backtest data this way).
 - Order tags: a middleware puts the request's `X-Order-Ref` header in a
   context variable and the services stamp it on every order they place (MCP
   tools set `manual:mcp`). Open orders and executions return `orderRef`
+- Day loss limit of the whole account (`app/core/day_loss.py`, `IB_DAY_LOSS_PCT`, 3% of what the day began with, 0 = off): IB's daily P&L,
+  open positions included, read every 10 s by the backend (`services/day_loss_watch`), past the limit for 60 s (IB's figure dips
+  at fills). Then on a live account `day_loss.refuse_new` answers 403 to market, limit, on-close, bracket, quick and option orders that
+  do more than reduce what is held, until the next trading day (from 20:30, when IB's figure has turned); closes, stops and
+  trails never ask it. Paper: a warning only (`/health` `day_loss`, banner, Discord). Kept in `logs/day_loss.json`, which the MCP servers
+  read too. A new function that sends an order must call it or be listed in `tests/test_day_loss.py`
 - Agents are paper only: an algo whose trades a language model decides has a key starting `agent_`, and
   `order_ib()`, which every new order passes, answers its orders with a 403 unless every account TWS is
   logged in to is a paper one (`order_tags.paper_only`); Start refuses it the same way. No setting lifts it:
