@@ -15,6 +15,7 @@ exit or stop depends on it. Pure: ``services/allocator_service`` reads the data 
 """
 
 from collections.abc import Mapping
+from math import prod
 from statistics import pstdev
 
 from pydantic import BaseModel, Field, model_validator
@@ -148,10 +149,13 @@ def risk_weights(results: Mapping[str, list[float]], need: int = RISK_DAYS) -> d
 
 
 def size(key: str, settings: Settings, state: str | None, weights: Mapping[str, float]) -> float:
-    """What ``key`` multiplies its usual size by. What isn't known, or is switched off, counts as 1."""
-    own, out = settings.of(key), 1.0
+    """What ``key`` multiplies its usual size by. 1 while no part sizes it: switched off, not followed, or
+    not known (no VIX, too few sessions). The bounds and the ceiling keep what a part gives, nothing else."""
+    own, parts = settings.of(key), []
     if settings.by_state and own.by_state and state:
-        out *= settings.state_sizes[state]
-    if settings.by_risk and own.by_risk:
-        out *= weights.get(key, 1.0)
-    return round(min(settings.ceiling, own.most, max(own.least, out)), 2)
+        parts.append(settings.state_sizes[state])
+    if settings.by_risk and own.by_risk and key in weights:
+        parts.append(weights[key])
+    if not parts:
+        return 1.0
+    return round(min(settings.ceiling, own.most, max(own.least, prod(parts))), 2)
