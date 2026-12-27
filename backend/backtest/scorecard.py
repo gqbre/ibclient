@@ -199,7 +199,8 @@ def account_today(
     end = last_session_end(str(now.date()))
     if end is None or now >= end or any(now - _when(f["time"]) < SETTLE for f in fills):
         return None
-    currencies = {r["currency"] for r in summary if r["tag"] == "NetLiquidation"}
+    worth = [r for r in summary if r["tag"] == "NetLiquidation"]
+    currencies = {r["currency"] for r in worth}
     if not pnl or len(currencies) != 1 or any(r["dailyPnL"] is None for r in pnl):
         return None
     base = currencies.pop()
@@ -215,6 +216,7 @@ def account_today(
         "daily_usd": round(daily / rate, 2),
         "closed_usd": round(closed / rate, 2),
         "rest_usd": round((daily - closed) / rate, 2),
+        "value_usd": round(sum(r["value"] for r in worth) / rate, 2),  # the calendar's percentages
     }
 
 
@@ -470,6 +472,35 @@ def format_window(days: list[str], rows: list[dict]) -> str:
             f"  NOTE    saved before the after-hours close (later fills lost): {', '.join(gaps)}"
         )
     return "\n".join(lines)
+
+
+def calendar(folder: str) -> list[dict]:
+    """Each saved day's closed trades, all algos and per algo (those that closed any, the best first),
+    with the day as TWS shows it where that was kept: the same totals as `build`'s for the day."""
+    days = saved_days(folder, "9999-12-31")
+    if not days:
+        return []
+    _, _, _, gaps, _, trades = _trades(folder, days[-1])
+    by_day: dict[str, list[dict]] = {d: [] for d in days}
+    for algo, (closed, _) in trades.items():
+        for d in days:
+            if t := [x for x in closed if ny_day(x["exit_time"]) == d]:
+                net, fees = sum(x["pnl"] for x in t), sum(x["fees"] for x in t)
+                by_day[d].append(
+                    {"algo": algo, "trades": len(t), "net": round(net, 2), "fees": round(fees, 2)}
+                )
+    return [
+        {
+            "day": d,
+            "trades": sum(r["trades"] for r in rows),
+            "net": round(sum(r["net"] for r in rows), 2),
+            "fees": round(sum(r["fees"] for r in rows), 2),
+            "algos": sorted(rows, key=lambda r: r["net"], reverse=True),
+            "account": load_account(folder, d),
+            "incomplete": d in gaps,  # saved before its after-hours close: later fills are lost
+        }
+        for d, rows in by_day.items()
+    ]
 
 
 def build(folder: str, day: str, live: list[dict] | None = None) -> list[dict]:

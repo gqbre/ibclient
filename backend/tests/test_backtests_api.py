@@ -230,6 +230,48 @@ def test_scorecard_reads_the_saved_fills_only(service):
     assert missing.status_code == 404 and "2026-11-23, 2026-11-24" in missing.json()["detail"]
 
 
+def test_calendar_has_the_scorecards_total_for_every_saved_day(service, monkeypatch):
+    """GET /backtests/calendar: a trade counts on the day it closed, a saved day without one is 0."""
+    from backtest import scorecard
+
+    from app.services import backtest_service as module
+
+    monkeypatch.setattr(module, "now_ny", lambda: datetime(2026, 12, 26, 12, 0))
+    empty = api_request("GET", "/backtests/calendar").json()["data"]
+    assert empty == {"days": [], "holidays": []}
+    folder = service.data_dir + "/executions"
+    scorecard.save(folder, [
+        _fill(1, "orb", "AAA", "BOT", 10, 100.0, "2026-11-23T15:00:00+00:00"),
+        _fill(2, "orb", "AAA", "SLD", 10, 101.0, "2026-11-24T16:00:00+00:00"),
+        _fill(3, "orb", "BBB", "BOT", 5, 50.0, "2026-11-24T15:00:00+00:00"),
+        _fill(4, "orb", "BBB", "SLD", 5, 49.0, "2026-11-24T15:30:00+00:00"),
+        _fill(5, "gap_continuation", "CCC", "BOT", 3, 20.0, "2026-11-24T15:00:00+00:00"),
+        _fill(6, "gap_continuation", "CCC", "SLD", 3, 30.0, "2026-11-24T16:00:00+00:00"),
+    ])  # fmt: skip
+    tws = {"base": "CAD", "daily": -14.0, "daily_usd": -10.0, "closed_usd": -7.0, "rest_usd": -3.0}
+    scorecard.save_account(folder, tws, datetime(2026, 11, 24, 16, 37, tzinfo=scorecard.NY))
+    data = api_request("GET", "/backtests/calendar").json()["data"]
+    assert data["holidays"] == ["2026-11-26", "2026-12-25"]
+    first, second = data["days"]
+    assert (first["day"], first["trades"], first["net"], first["algos"]) == ("2026-11-23", 0, 0, [])
+    assert first["account"] is None and second["account"]["daily"] == -14.0
+    assert (second["trades"], second["net"], second["fees"]) == (3, 29.0, 6.0)
+    assert [(r["algo"], r["trades"], r["net"]) for r in second["algos"]] == [
+        ("gap_continuation", 1, 28.0),
+        ("orb", 2, 1.0),
+    ]
+    for d in data["days"]:
+        rows = api_request("GET", f"/backtests/scorecard?day={d['day']}").json()["data"]["rows"]
+        assert d["net"] == round(sum(r["net"] for r in rows), 2)
+        assert d["incomplete"] is False
+    early = {"2026-11-23": "2026-11-23T16:30:00-05:00", "2026-11-24": "2026-11-24T20:30:00-05:00"}
+    scorecard._write(
+        folder, scorecard.SAVED, early
+    )  # the 23rd saved before its evening session ended
+    days = api_request("GET", "/backtests/calendar").json()["data"]["days"]
+    assert [d["incomplete"] for d in days] == [True, False]
+
+
 def test_research_folders_in_results_are_not_runs(service):
     """11-27: after_close, ttr_r456 ... showed as 34 'failed' runs."""
     import os

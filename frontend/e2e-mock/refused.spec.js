@@ -113,6 +113,7 @@ const READS = {
   'GET /backtests/': ['Backtests', 'Backtests unavailable'],
   'GET /backtests/bt_empty': ['Backtests', 'Backtest unavailable'],
   'GET /backtests/bars/AAPL': ['Backtests', 'No bars for AAPL'],
+  'GET /backtests/calendar': ['Performance calendar', 'Calendar unavailable'],
   'GET /backtests/scorecard': ['Paper scorecard', 'Scorecard unavailable'],
 }
 const DASH = ['GET /health', 'GET /account/profile', 'GET /account/pnl', 'GET /market/quote/AAPL'] // no room for the reason there

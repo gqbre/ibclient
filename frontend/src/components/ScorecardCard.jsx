@@ -55,7 +55,7 @@ function Checks({ checks }) {
 
 /** TWS shows another figure for the day: in the account's currency, with every trade and the open
  * positions' move. This says how the two fit together (backtest/scorecard.account_today). */
-function TwsFigure({ account: a }) {
+export function TwsFigure({ account: a }) {
   const usd = (v) => money(v, { sign: true })
   return (
     <p className="border-t border-line px-3 py-2 text-[13px] text-ink-2">

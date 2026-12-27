@@ -302,6 +302,7 @@ class Smoke:
         c("GET", "/agents/decisions", nonempty=False)
         bt = c("GET", "/backtests/")
         c("GET", "/backtests/scorecard")
+        c("GET", "/backtests/calendar", nonempty=False)
         runs = ((bt or {}).get("data") or {}).get("runs") or []
         if runs:
             c("GET", f"/backtests/{runs[0]['id']}")

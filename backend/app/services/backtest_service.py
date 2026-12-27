@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 from collections import deque
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from backtest import BACKEND_DIR, DATA_DIR, RESULTS_DIR, columnar
 from backtest import scorecard as paper_scorecard
@@ -29,7 +29,7 @@ from backtest.reconcile import EXPECTATIONS
 from backtest.runner import ALGOS, MULTI_DAY
 
 from app.core.errors import BadRequestError, NotFoundError
-from app.core.market_calendar import NY
+from app.core.market_calendar import NY, is_trading_day, now_ny
 from app.services.algo_service import _pid_alive
 
 START_CHECK_SECONDS = 2.5  # a bad argument / missing data ends the process this fast
@@ -146,6 +146,21 @@ class BacktestService:
             "rows": rows,
             "account": paper_scorecard.load_account(folder, day),  # the day as TWS shows it
         }
+
+    def calendar(self) -> dict:
+        """Every saved day's net result for the dashboard's calendar, and the weekdays without a
+        session (holidays) from the first saved day's month to the end of this one."""
+        days = paper_scorecard.calendar(os.path.join(self.data_dir, "executions"))
+        if not days:
+            return {"days": [], "holidays": []}
+        d = date.fromisoformat(days[0]["day"]).replace(day=1)
+        end = (now_ny().date().replace(day=1) + timedelta(days=32)).replace(day=1)
+        holidays = []
+        while d < end:
+            if d.weekday() < 5 and not is_trading_day(d):
+                holidays.append(str(d))
+            d += timedelta(days=1)
+        return {"days": days, "holidays": holidays}
 
     # --- result folders ---
 
