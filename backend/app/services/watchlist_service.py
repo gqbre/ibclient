@@ -7,7 +7,7 @@ from ib_async import ScannerSubscription, TagValue
 
 from app.core.config import load_config
 from app.core.errors import BadRequestError, MarketDataError, UpstreamTimeoutError
-from app.core.ib_connection import ib_connection, ib_request
+from app.core.ib_connection import ib_connection, ib_request, is_scanner_cancel
 
 # IB's US stock scanner locations (STK.US = every US venue incl. OTC/pink;
 # MAJOR = NYSE/Nasdaq/Arca/...; MINOR = OTC).
@@ -15,6 +15,7 @@ LOCATIONS = ("STK.US", "STK.US.MAJOR", "STK.US.MINOR")
 _SCAN_CODE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,63}$")
 _FILTER_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9]{1,63}$")
 _FILTER_VALUE = re.compile(r"^[A-Za-z0-9_.,:+-]{1,64}$")
+NOT_REFUSALS = (165, 492)  # nothing matched; results of exchanges without a subscription left out
 SCAN_CODES_TTL = 24 * 3600  # IB's scanner catalogue changes rarely; it is a 2 MB XML
 
 
@@ -65,6 +66,14 @@ class WatchlistService:
                 scanCode=scan_code,
                 numberOfRows=limit,
             )
+            refused: dict[int, str] = {}
+
+            def on_error(req_id, code, text, *_):
+                if code in NOT_REFUSALS or 2100 <= code < 2200 or is_scanner_cancel(code, text):
+                    return
+                refused.setdefault(req_id, f"{code}: {text}")
+
+            ib.errorEvent += on_error
             try:
                 scan_data = await ib_request(
                     ib.reqScannerDataAsync(sub, [], tags), f"{scan_code} scanner"
@@ -73,6 +82,11 @@ class WatchlistService:
                 raise
             except Exception as e:
                 raise MarketDataError(f"Scanner request failed: {e}") from e
+            finally:
+                ib.errorEvent -= on_error
+            # ib_async ends a refused scan with an empty list, as one that found nothing.
+            if why := refused.get(getattr(scan_data, "reqId", None)):
+                raise MarketDataError(f"IB refused the {scan_code} scan ({why})")
             return list(dict.fromkeys(row.contractDetails.contract.symbol for row in scan_data))
 
     async def get_most_active(self, limit: int = 20, location: str = "STK.US.MAJOR") -> list:

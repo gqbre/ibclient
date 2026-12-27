@@ -688,6 +688,24 @@ def cmd_fundamentals(args) -> None:
         sys.exit(f"company figures: {type(e).__name__}: {e}; the table is as it was")
 
 
+def cmd_short_interest(args) -> None:
+    from . import short_interest
+
+    try:
+        short_interest.update()
+    except (ValueError, short_interest.httpx.HTTPError) as e:
+        sys.exit(f"short interest: {type(e).__name__}: {e}; the counts before it are saved")
+
+
+def cmd_earnings(args) -> None:
+    from . import earnings
+
+    try:
+        earnings.record(args.backend)
+    except (earnings.Unanswered, earnings.httpx.HTTPError) as e:
+        sys.exit(f"earnings calendar: {type(e).__name__}: {e}; nothing saved")
+
+
 def cmd_memory(args) -> None:
     from pathlib import Path
 
@@ -1136,6 +1154,13 @@ def main() -> None:
     p = sub.add_parser("fundamentals", help="company figures from the SEC (once a day is enough)")
     p.add_argument("--force", action="store_true", help="build even if the SEC's file is unchanged")
     p.set_defaults(func=cmd_fundamentals)
+
+    p = sub.add_parser("short-interest", help="shares sold short, twice a month (FINRA)")
+    p.set_defaults(func=cmd_short_interest)
+
+    p = sub.add_parser("earnings", help="who reports when, from IB's scanner (saves today's view)")
+    p.add_argument("--backend", default="http://localhost:8000")
+    p.set_defaults(func=cmd_earnings)
 
     p = sub.add_parser("memory", help="what held the machine's memory (Memory Recorder)")
     p.add_argument("days", nargs="*", help="YYYY-MM-DD ... (default: the latest recorded day)")

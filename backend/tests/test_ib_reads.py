@@ -6,6 +6,7 @@ import asyncio
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace as NS
 
+import ib_async
 import pytest
 from ib_async import Option, Stock
 
@@ -394,6 +395,7 @@ def test_company_facts_are_asked_once(ib, market):
 
 
 def test_a_scan_that_fails_says_so_and_a_slow_one_stays_a_timeout(ib):
+    ib.errorEvent = ib_async.IB().errorEvent
     ib.answers["reqScannerDataAsync"] = RuntimeError("scanner is down")
     with pytest.raises(MarketDataError, match="Scanner request failed: scanner is down"):
         asyncio.run(watchlist_service.get_most_active(5))

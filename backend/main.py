@@ -16,6 +16,7 @@ from app.api import (
     algos,
     allocator,
     backtests,
+    company_events,
     fundamentals,
     health,
     market,
@@ -172,6 +173,7 @@ app.include_router(watchlist.router)
 app.include_router(market.router)
 app.include_router(news.router)
 app.include_router(fundamentals.router)
+app.include_router(company_events.router)
 app.include_router(algos.router)
 app.include_router(allocator.router)
 app.include_router(agents.router)

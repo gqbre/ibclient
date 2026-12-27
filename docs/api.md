@@ -14,6 +14,9 @@ Every response is `{"success": true, "data": ...}`; errors are `{"success": fals
 | GET  | `/market/flow/{symbol}` | Buy- vs sell-initiated volume (Lee-Ready) |
 | GET  | `/market/rvol/{symbol}` | Time-of-day relative volume |
 | GET  | `/fundamentals/{symbol}?as_of=&quarters=` | What the company had reported to the SEC before a day (default today): latest quarter, year ago, four quarters, balance sheet, growth |
+| GET  | `/short-interest/{symbol}?as_of=&periods=` | Shares sold short at FINRA's last counts (twice a month), days to cover, change |
+| GET  | `/earnings/{symbol}?as_of=` | When the company is expected to report next, and in which part of the day |
+| GET  | `/earnings/?days=7` | Who is expected to report in the next days |
 | GET  | `/fundamentals/` | How fresh the table of company figures is, and how many companies it holds |
 | GET  | `/market/ssr/{symbol}` | SEC Rule 201 short sale restriction state (today, or the next trading day) |
 | GET  | `/market/contract/{symbol}` | Stock type, industry, listing |

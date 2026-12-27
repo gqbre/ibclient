@@ -7,7 +7,7 @@ responses have the backend's shapes. News headlines come from the archive
 (``backtest/news.py``: ``fetch --news``), each one ``sim.news_delay`` after its
 stamp. SSR state (``/market/ssr``) is ``execq.SsrBook`` on the simulation's bars at sim time: the
 previous sessions and today's completed minutes; only ``restricted`` (and ``day``) carry values. Company
-figures (``/fundamentals/{symbol}``) are those filed before the simulated day. Not
+figures, short interest and earnings dates are those known before the simulated day. Not
 simulated: article bodies, options, order flow and RVOL (404).
 """
 
@@ -30,7 +30,9 @@ from app.models.order_models import (
     StopOrderRequest,
     TrailingStopOrderRequest,
 )
+from app.services.earnings_service import earnings_service
 from app.services.fundamentals_service import fundamentals_service
+from app.services.short_interest_service import short_interest_service
 
 from .broker import Order, SimBroker
 from .news import SimNews
@@ -194,7 +196,11 @@ class SimBackend:
             if head == "allocator" and tail[:1] == ["size"] and len(tail) == 2:
                 return self._size(tail[1], now)
             if head == "fundamentals" and len(tail) == 1:
-                return self._fundamentals(tail[0], params, now)
+                return self._company(fundamentals_service.get, tail[0], params, now, "quarters")
+            if head == "short-interest" and len(tail) == 1:
+                return self._company(short_interest_service.get, tail[0], params, now, "periods")
+            if head == "earnings" and len(tail) == 1:
+                return self._company(earnings_service.next, tail[0], params, now)
             if head == "news" and tail[:1] == ["headlines"] and len(tail) == 2:
                 return self.news.headlines(
                     tail[1],
@@ -274,12 +280,12 @@ class SimBackend:
             )
         raise ApiError(404, f"/market/{what} is not simulated")
 
-    def _fundamentals(self, symbol: str, params: dict, now: float) -> dict:
-        """What was filed before the simulated day, whatever ``as_of`` asks: never a later one."""
+    def _company(self, ask, symbol: str, params: dict, now: float, count: str = "") -> dict:
+        """What was known before the simulated day, whatever ``as_of`` asks: never a later one."""
         day = datetime.fromtimestamp(now, NY).date().isoformat()
-        as_of = min(params.get("as_of") or day, day)
+        more = {count: int(params[count])} if count in params else {}
         try:
-            return fundamentals_service.get(symbol.upper(), as_of, int(params.get("quarters", 4)))
+            return ask(symbol.upper(), min(params.get("as_of") or day, day), **more)
         except AppError as e:
             raise ApiError(e.status_code, str(e)) from None
 

@@ -2,6 +2,10 @@
 
 from types import SimpleNamespace
 
+import pytest
+from ib_async import IB
+from ib_async.objects import ScanDataList
+
 from app.core import ib_connection as ibc
 from app.services import watchlist_service as ws
 from tests.conftest import api_request
@@ -21,11 +25,17 @@ def _row(symbol):
 
 class FakeIB:
     def __init__(self):
-        self.calls, self.param_calls = [], 0
+        self.calls, self.param_calls, self.says = [], 0, []
+        self.errorEvent = IB().errorEvent
 
     async def reqScannerDataAsync(self, sub, options, filters):
         self.calls.append((sub, {t.tag: t.value for t in filters}))
-        return [_row("DELL"), _row("SNDK"), _row("DELL")]
+        for error in self.says:  # as ib_async: the error is an event, the answer an empty list
+            self.errorEvent.emit(*error, None)
+        rows = [] if self.says else [_row("DELL"), _row("SNDK"), _row("DELL")]
+        answer = ScanDataList(rows)
+        answer.reqId = 7
+        return answer
 
     async def reqScannerParametersAsync(self):
         self.param_calls += 1
@@ -69,6 +79,37 @@ def test_scan_rejects_bad_input_before_asking_ib(monkeypatch):
         assert api_request("GET", url).status_code == 400, url
     assert api_request("GET", "/watchlist/scan/HIGH_OPEN_GAP?limit=51").status_code == 422
     assert ib.calls == []
+
+
+NOT_ALLOWED = "Historical Market Data Service error message:Scan HIGH_OPEN_GAP is not allowed"
+
+
+def test_a_scan_ib_refuses_is_an_error_not_an_empty_answer(monkeypatch):
+    """12-27: IB allowed the earnings scan at 23:54 and no longer at 00:55; the route said "none"."""
+    ib = _fake(monkeypatch)
+    ib.says = [(7, 162, NOT_ALLOWED), (7, 365, "No scanner subscription found for ticker id:7")]
+    r = api_request("GET", "/watchlist/scan/HIGH_OPEN_GAP")
+    assert r.status_code == 503 and "is not allowed" in r.json()["detail"]
+    ib.says = []
+    assert api_request("GET", "/watchlist/scan/HIGH_OPEN_GAP").json()["data"]["symbols"]
+    assert len(ib.errorEvent) == 0  # nobody left listening
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        (7, 165, "Historical Market Data Service query message:no items retrieved"),
+        (7, 492, "Additional market data subscription is needed to show all scanner results"),
+        (7, 2104, "Market data farm connection is OK"),
+        (7, 162, "Historical Market Data Service error message:API scanner subscription cancelled: 7"),
+        (8, 162, "Historical Market Data Service error message:HMDS query returned no data"),
+    ],
+)  # fmt: skip
+def test_a_scan_that_found_nothing_stays_an_empty_answer(monkeypatch, said):
+    ib = _fake(monkeypatch)
+    ib.says = [said]
+    r = api_request("GET", "/watchlist/scan/HIGH_OPEN_GAP")
+    assert r.status_code == 200 and r.json()["data"]["symbols"] == []
 
 
 def test_scan_codes_lists_stock_scans_and_is_cached(monkeypatch):

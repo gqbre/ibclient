@@ -312,12 +312,18 @@ def test_the_simulator_never_shows_a_later_report(folder, monkeypatch):
 
     monkeypatch.setattr(service_module.fundamentals_service, "folder", str(folder))
     sim = SimBackend.__new__(SimBackend)
-    now = datetime(2026, 8, 5, 15, 0, tzinfo=NY).timestamp()  # the day the last report is filed
-    assert sim._fundamentals("aapl", {}, now)["quarter_end"] == "2026-03-31"
-    assert sim._fundamentals("AAPL", {"as_of": "2026-12-01"}, now)["as_of"] == "2026-08-05"
-    assert sim._fundamentals("AAPL", {"as_of": "2025-09-01"}, now)["quarter_end"] == "2025-06-30"
+
+    def ask(symbol, **params):
+        now = datetime(2026, 8, 5, 15, 0, tzinfo=NY).timestamp()  # the day the last report is filed
+        return sim._company(
+            service_module.fundamentals_service.get, symbol, params, now, "quarters"
+        )
+
+    assert ask("aapl")["quarter_end"] == "2026-03-31"
+    assert ask("AAPL", as_of="2026-12-01")["as_of"] == "2026-08-05"
+    assert ask("AAPL", as_of="2025-09-01", quarters="1")["quarter_end"] == "2025-06-30"
     with pytest.raises(ApiError) as e:
-        sim._fundamentals("SPY", {}, now)
+        ask("SPY")
     assert e.value.status == 404
 
 

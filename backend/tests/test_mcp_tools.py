@@ -28,6 +28,8 @@ TOOLS = {
         {"symbol": "aapl", "as_of": "2026-06-30", "quarters": 99}, "fundamentals_service", "get",
         {"symbol": "AAPL", "as_of": "2026-06-30", "quarters": 40},
     ),
+    "get_short_interest": ({"symbol": "aapl", "periods": 99}, "short_interest_service", "get", {"symbol": "AAPL", "periods": 48}),
+    "get_earnings": ({"symbol": "aapl"}, "earnings_service", "next", {"symbol": "AAPL"}),
     "place_market_order": (
         {"symbol": "aapl", "action": "buy", "quantity": 3}, "order_service", "place_market_order",
         {"symbol": "AAPL", "action": "BUY", "quantity": 3},
@@ -96,7 +98,7 @@ TOOLS = {
 # The tools that only look. Any other counts as trading until somebody has written it down here.
 READS = {
     "get_account_profile", "get_pnl", "get_portfolio", "get_positions", "get_quote", "get_stock_price",
-    "get_open_orders", "get_order_status", "get_executions", "get_fundamentals",
+    "get_open_orders", "get_order_status", "get_executions", "get_fundamentals", "get_short_interest", "get_earnings",
     "list_watchlists", "get_watchlist", "get_top_trade_rate",
     "list_option_strategies", "analyze_option_regime", "get_option_chain", "get_option_quotes",
     "preview_option_strategy", "preview_option_order", "get_option_positions",
