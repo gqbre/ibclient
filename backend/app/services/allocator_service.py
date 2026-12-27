@@ -6,8 +6,8 @@ All of it is kept in ``backtest/data/allocator`` (backed up like the recordings)
   * ``changes.jsonl``: every change of them, when, by whom and why, with the old and the new values.
   * ``<day>.json``: the sizes given to the algos: what was decided, and what the result of a trade
     opened that day must be divided by before the next risk weights are taken from it, else a smaller size
-    would read as a calmer algo. Beside them (``would``) what each algo would have been given with both
-    parts switched on: the allocator's paper record while its switches are off. Only ``sizes`` is
+    would read as a calmer algo. Beside them (``would``) what each algo would have been given with
+    both parts switched on: the allocator's paper record while its switches are off. Only ``sizes`` is
     divided by.
 """
 
@@ -123,6 +123,15 @@ class AllocatorService:
         sizes = self._kept(day).get("sizes")
         return sizes if isinstance(sizes, dict) else {}
 
+    def _shadow(self, day: str) -> dict:
+        would = self._kept(day).get("would")
+        return would if isinstance(would, dict) else {}
+
+    def _unsure(self, day: str) -> list:
+        """The algos whose size was given without all of the market's figures."""
+        unsure = self._kept(day).get("unsure")
+        return unsure if isinstance(unsure, list) else []
+
     def results(self) -> dict[str, list[float]]:
         """Each algo's dollars by session, from its first trade to the end of last month (the weights change
         once a month). A trade counts on the day it closed, at the usual size: divided by the one its algo had
@@ -157,9 +166,15 @@ class AllocatorService:
         return rules.risk_weights(results, need)
 
     async def size(self, key: str) -> dict:
-        """For an algo about to buy; recorded the first time it asks on a day."""
+        """For an algo about to buy: one size a day, recorded the first time it asks."""
         if key not in TITLES:
             raise NotFoundError(f"The allocator knows no trading algo {key}")
+        # Also after a restart of the algo, or a change of the settings meanwhile.
+        if (before := self._decided(key)) is not None:
+            if key not in self._shadow(str(self.day())):
+                market = await self.market()
+                self._record(key, before, self._would(key, self.settings(), market), market, True)
+            return {"size": before, "why": "as given earlier today"}
         settings, market = self.settings(), await self.market()
         own, why = settings.of(key), []
         weights = self._weights(settings) if settings.by_risk and own.by_risk else {}
@@ -168,24 +183,43 @@ class AllocatorService:
         if settings.by_risk and own.by_risk:
             why.append(f"risk x {weights[key]:.2f}" if key in weights else "risk: too few sessions")
         size = rules.size(key, settings, market["state"], weights)
-        both = settings.model_copy(update={"by_state": True, "by_risk": True})
-        would = rules.size(key, both, market["state"], self._weights(both))
-        self._record(key, size, would, market)
+        sure = not (settings.by_state and own.by_state) or bool(market["state"] and market["vix3m"])
+        self._record(key, size, self._would(key, settings, market), market, sure)
         return {"size": size, "why": ", ".join(why) or "the usual size"}
 
-    def _record(self, key: str, size: float, would: float, market: dict) -> None:
-        """``size`` as given; ``would``: with both parts switched on (the shadow record)."""
+    def _decided(self, key: str) -> float | None:
+        """The size given today. None before the first, or when that one was given without all of the
+        market's figures: then the next question is answered anew."""
+        day = str(self.day())
+        return None if key in self._unsure(day) else self._given(day).get(key)
+
+    def _would(self, key: str, settings: rules.Settings, market: dict) -> float | None:
+        """The size with both parts on, for the record only: whatever goes wrong here (it reads every saved
+        fill, which the answer doesn't need while risk is off), the algo still gets its answer."""
+        both = settings.model_copy(update={"by_state": True, "by_risk": True})
+        if settings.of(key).by_state and not (market["state"] and market["vix3m"]):
+            return None  # not a guess: worked out when it is asked again
+        try:
+            return rules.size(key, both, market["state"], self._weights(both))
+        except Exception as e:
+            log.warning("allocator: what %s would have been given isn't recorded (%s)", key, e)
+            return None
+
+    def _record(self, key: str, size: float, would: float | None, market: dict, sure: bool) -> None:
+        """``size`` as given; ``would``: with both parts switched on (the shadow record), None = unknown;
+        ``sure``: the market's figures it needed were all there."""
         day = str(self.day())
         kept = self._kept(day)
-        given, shadow = self._given(day), kept.get("would")
-        shadow = shadow if isinstance(shadow, dict) else {}
-        if given.get(key) == size and shadow.get(key) == would:
+        given, shadow = self._given(day), self._shadow(day)
+        shadow = shadow if would is None else shadow | {key: would}
+        unsure = [k for k in self._unsure(day) if k != key] + ([] if sure else [key])
+        new = {"market": market, "sizes": given | {key: size}, "would": shadow, "unsure": unsure}
+        if {k: v for k, v in new.items() if k != "market"} == {
+            k: v for k, v in kept.items() if k != "market"
+        }:
             return
         try:
-            _write(
-                self.folder / f"{day}.json",
-                {"market": market, "sizes": given | {key: size}, "would": shadow | {key: would}},
-            )
+            _write(self.folder / f"{day}.json", new)
         except OSError as e:
             log.error("allocator: the day's sizes can't be saved (%s)", e)
 
@@ -197,7 +231,7 @@ class AllocatorService:
         longest = max((len(v) for k, v in results.items() if settings.of(k).by_risk), default=0)
         soon = ready or (self._weights(settings, longest) if longest >= rules.PREVIEW_DAYS else {})
         both = settings.model_copy(update={"by_state": True, "by_risk": True})
-        state = market["state"]
+        state, given = market["state"], self._given(str(self.day()))
         return {
             "day": str(self.day()),
             "settings": settings.model_dump()
@@ -216,7 +250,8 @@ class AllocatorService:
                     "risk_size": round(soon[k], 2) if k in soon else None,
                     "sessions": len(results[k]),
                     "risk_ready": k in ready,
-                    "size": rules.size(k, settings, state, ready),
+                    "size": rules.size(k, settings, state, ready) if k not in given else given[k],
+                    "given": k in given,  # today already: it stays until tomorrow or a restart
                     "with_both": rules.size(k, both, state, soon),
                 }
                 for k, title in TITLES.items()

@@ -46,7 +46,9 @@ What to look for:
 Past 3% of its value lost in a day (`IB_DAY_LOSS_PCT` in `.env`; open positions count) a live account opens nothing new until
 the next trading day, whoever asks: algos, dashboard, Claude. Closes and stops work, nothing is sold for you, and entry orders
 already working stay (cancel them with *Cancel all orders*, which also cancels stops). On paper it is a banner and a
-Discord alert. `curl -s localhost:8000/health | jq .day_loss` shows the limit, the day so far and `hit_at`. An order that must go
+Discord alert; `IB_DAY_LOSS_BLOCK_PAPER=1` lets it block there too. **Before the first live use**, try it on paper: that setting and a tiny
+`IB_DAY_LOSS_PCT` (0.01), restart, wait until `hit_at` is set, then a small buy must be refused (403) and a close must go out; take both
+settings out and delete `logs/day_loss.json` afterwards. `curl -s localhost:8000/health | jq .day_loss` shows the limit, the day so far and `hit_at`. An order that must go
 out anyway goes through TWS itself.
 
 ## Start / stop algos (paper only)

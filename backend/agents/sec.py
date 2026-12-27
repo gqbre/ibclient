@@ -48,6 +48,11 @@ SOURCES = {EVENT: "SEC 8-K", FOREIGN: "SEC 6-K", STAKE: "SEC Schedule 13D"}
 
 ITEM = re.compile(r"Item (\d\.\d\d)")
 RESULTS = "2.02"
+RESULTS_ALONE = {
+    RESULTS,
+    "7.01",
+    "9.01",
+}  # with a presentation for investors, and the list of exhibits
 # 8-K items that can move a stock for days. Left out: votes, bylaws, new debt, share sales, exhibits alone.
 ITEMS = {
     "1.01": "a material agreement",
@@ -119,7 +124,10 @@ class Edgar:
 
     async def read(self, filing: Filing) -> Event:
         raw = _decoded(await self._get(filing.path))
-        text = _stake(raw) if filing.form == STAKE else _texts(raw, filing.form)
+        # Results and nothing else: the numbers are in the press release, and a reader takes only so many
+        # characters. With other news beside them (a chief leaves) that comes first: only the filing tells it.
+        first = RESULTS in filing.items and set(filing.items) <= RESULTS_ALONE
+        text = _stake(raw) if filing.form == STAKE else _texts(raw, filing.form, first)
         return replace(filing.event, text=text)
 
     async def past_results(self, symbol: str) -> list[datetime]:
@@ -212,14 +220,15 @@ def _is_release(kind: str) -> bool:
     return bool(re.fullmatch(r"EX-99(\.\w+)?", kind))
 
 
-def _texts(filing: str, form: str) -> str:
-    """The filing without its cover page and signatures, then its press releases."""
+def _texts(filing: str, form: str, releases_first: bool = False) -> str:
+    """The filing without its cover page and signatures, then its press releases (or those first)."""
     documents = _documents(filing)
     body = next((_inside(_plain(text), form) for kind, text in documents if kind == form), "")
     releases = [_plain(text) for kind, text in documents if _is_release(kind)]
     if releases and len(body) > BODY:
         body = body[:BODY] + "\n[...]"
-    return "\n\n".join(part for part in (body, *releases) if part)
+    parts = (*releases, body) if releases_first else (body, *releases)
+    return "\n\n".join(part for part in parts if part)
 
 
 def _stake(filing: str) -> str:

@@ -141,7 +141,10 @@ export default function AllocatorCard({ live }) {
                 {data.algos.map((a) => (
                   <tr key={a.key} className="border-t border-line">
                     <td className={clsx(td, 'font-medium text-ink')}>{a.title}</td>
-                    <td className={clsx(td, 'num text-right font-semibold', sizeTone(a.size))}>{times(a.size)}</td>
+                    <td className={clsx(td, 'num text-right font-semibold', sizeTone(a.size))} title={a.given ? 'Given to the algo already today: it stays until tomorrow' : undefined}>
+                      {times(a.size)}
+                      {a.given && <span className="ml-1.5 text-[11px] font-normal text-ink-3">given</span>}
+                    </td>
                     <Part
                       label={`${a.title}: by the market's state`}
                       on={form.algos[a.key].by_state}
@@ -192,8 +195,9 @@ export default function AllocatorCard({ live }) {
             </div>
           </div>
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
-            For {data.day}. 1× is an algo's usual size; only purchases are sized, never a sale or a stop. An algo asks at its first purchase of a day,
-            so a change reaches one that has already bought today tomorrow.
+            For {data.day}. 1× is an algo's usual size; only purchases are sized, never a sale or a stop. The smallest and
+            largest sizes and the ceiling keep what a part gives; with both off every algo is at 1×, and the largest size also holds when VIX can't be read. An algo asks at its first purchase of a day, so a
+            change reaches one that has already bought today tomorrow.
             {data.last_change && ` Settings last changed ${data.last_change.at.slice(0, 16).replace('T', ' ')} ET by ${data.last_change.by}.`}
           </p>
         </form>
@@ -206,7 +210,7 @@ export default function AllocatorCard({ live }) {
         onConfirm={send}
         onClose={() => setConfirm(false)}
       >
-        The algos use these sizes for their next purchases with real money.
+        The algos use these sizes for real money: one that hasn't bought today from its next purchase on, one that has from tomorrow on.
       </ConfirmDialog>
     </Card>
   )
