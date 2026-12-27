@@ -97,10 +97,10 @@ export const optionHoldings = (positions = []) =>
     .filter((p) => p.position && p.secType === 'OPT')
     .sort((a, b) => a.symbol.localeCompare(b.symbol) || (a.expiry ?? '').localeCompare(b.expiry ?? '') || a.strike - b.strike)
 
-// Index ETFs the Protect card hedges with. Not SPY / QQQ: the algos trade
+// Index ETFs the Protect card hedges with. Not SPY / QQQ / QQQM: the algos trade
 // those, and IB nets an account's shares, so a manual SPY short would offset
 // an algo's fills. Any manual position in these counts as a hedge leg first.
-export const HEDGE_ETFS = ['VOO', 'QQQM']
+export const HEDGE_ETFS = ['VOO', 'IYW']
 const BETA_COVERED = 0.8 // a hedge leg at least this share of the suggested size counts
 
 /** Shares of a stock position that long options on it insure: long puts
@@ -113,7 +113,7 @@ export function optionCover(position, optionRows = []) {
 }
 
 /**
- * Which positions a manual VOO / QQQM position market-hedges. Each held
+ * Which positions a manual VOO / IYW position market-hedges. Each held
  * hedge-ETF position is handed out to the positions whose suggested hedge
  * (`hedges[symbol]`, from /positions/hedge) has the same sign, best
  * correlation first; a position counts as hedged when it gets at least 80%

@@ -417,7 +417,7 @@ EXPECTATIONS = {
     # run_env 2026-12-22: VGIT, month_end_treasury's, joined the excluded symbols. The band still holds:
     # a Treasury ETF was in 7 rows of 19 days of recorded scans. 2026-12-25: rsi_pullback's 28 new ETFs
     # joined them: 4 of its 811 journaled trades were in one of these. 2026-12-26: 14 stocks of
-    # low_close_rebound joined: 14 of the 811.
+    # low_close_rebound joined: 14 of the 811. 2026-12-27: QQQM, vwap's, joined: in none of them.
     # Re-set 2026-12-25, buys only (TTR_SHORTS off): its own 387 long trades of 11-24..12-24, as billed
     # (Fixed): -$1.86 each, sd $9.3, worst -$25, 6-29 a day (mean 17.6).
     "top_trade_rate": Expectation(
@@ -428,26 +428,26 @@ EXPECTATIONS = {
         40,
         source="its own long trades, 2026-11-24..12-24",
         since="2026-12-28",
-        run_env="93cce6b3",
+        run_env="ccb093aa",
     ),
-    # Re-set 2026-12-25 with the breakout rule at $5,000 a trade: the algo itself in the backtester on
-    # IVV / DIA, 506 days 2024-12-18..2026-12-24, at Fixed: 874 trades (1.73 a day), -$1.58 each, sd $19.3,
-    # worst -$46. The symbols are the same, so the run_env is too.
+    # Re-set 2026-12-27 with QQQM added, before its first day: the algo itself in the backtester at $5,000 a trade,
+    # 506 days 2024-12-18..2026-12-24, at Fixed: IVV / DIA 874 trades, -$1.58 each, worst -$46; QQQM 407, -$1.21
+    # (-$0.04 at Tiered), worst -$114. Together 1,281 (2.53 a day), -$1.46 each, sd $26.1.
     "vwap_reversion": Expectation(
-        -1.6,
-        19.3,
-        (0.5, 4),
-        80.0,
+        -1.5,
+        26.1,
+        (0.8, 6),
+        150.0,
         80,
-        source="breakout rule on IVV / DIA 2024-12..2026-12",
+        source="breakout rule on IVV / DIA / QQQM 2024-12..2026-12",
         since="2026-12-28",
-        run_env="a367f337",
+        run_env="e75eea45",
     ),
     # Re-set 2026-12-25 for shorts only with a 3-ATR stop, before its first day: 6,065 trades of the 5 largest
     # gap-downs on 1,218 days 2022-02..2026-12 (1-minute bars, 0.2% of costs a round trip, $1,500 each): mean
     # $0.01, sd $85, one in 500 lost over $450. Judged from its first possible day on.
     # run_env: rsi_pullback's new ETFs joined the excluded symbols; only USO was ever on a recorded gap-down list.
-    # 2026-12-26: 14 stocks of low_close_rebound joined: 6 rows of the 22 recorded lists.
+    # 2026-12-26: 14 stocks of low_close_rebound joined: 6 rows of the 22 recorded lists. 2026-12-27: QQQM: on no gap-down list.
     "gap_continuation": Expectation(
         0.0,
         85.0,
@@ -456,7 +456,7 @@ EXPECTATIONS = {
         40,
         source="gap-downs short, 3-ATR stop, 2022-26",
         since="2026-12-28",
-        run_env="67fc2150",
+        run_env="73ee513b",
     ),
     # Re-set 2026-12-04 for SOXX (#140 moved it off XLF 11-26 without a new expectation, so the
     # check pooled both symbols against XLF's one-day sd: -2.57 over 186 trades, OUTSIDE -2.49..-1.91;

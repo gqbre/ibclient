@@ -6,6 +6,7 @@ import importlib
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -57,6 +58,16 @@ def test_a_dashboard_start_trades_exactly_its_own_symbols(key):
 def test_the_scanner_algos_exclude_every_other_algos_symbols():
     assert _env("top_trade_rate")["TTR_EXCLUDE"] == PAPER_EXCLUDE
     assert _env("gap_continuation")["GAP_EXCLUDE"] == PAPER_EXCLUDE
+
+
+def test_no_algo_trades_what_the_dashboard_hedges_with():
+    """IB nets an account's shares: a manual hedge would offset an algo's own."""
+    from app.services.hedge_service import HEDGE_ETFS
+
+    page = (Path(__file__).parents[2] / "frontend/src/lib/insights.js").read_text()
+    assert f"HEDGE_ETFS = {list(HEDGE_ETFS)}" in page, "the page and the backend differ"
+    traded = {s for symbols in PAPER_SYMBOLS.values() for s in symbols.split(",")}
+    assert traded.isdisjoint(HEDGE_ETFS) and "QQQM" in traded
 
 
 def test_the_three_depth_lines_are_shared():

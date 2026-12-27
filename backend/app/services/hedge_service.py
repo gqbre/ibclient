@@ -9,10 +9,11 @@ Three ways to protect a bare position, each with its numbers worked out:
   not capped;
 - options (protective put / collar) are priced by the options previews.
 
-The hedge ETFs are VOO (S&P 500) and QQQM (Nasdaq-100), not SPY / QQQ: the
-algos trade SPY and QQQ (ORB by default), and IB nets one account's shares,
-so a manual SPY short would offset an algo's SPY fills and shrink its
-ownership ledger. No algo trades VOO or QQQM.
+The hedge ETFs are VOO (S&P 500) and IYW (US technology, 0.98 correlated with
+QQQ over 2026), not SPY / QQQ: the algos trade SPY, QQQ and QQQM, and IB nets
+one account's shares, so a manual SPY short would offset an algo's SPY fills
+and shrink its ownership ledger. No algo trades VOO or IYW
+(tests/test_paper_symbols.py).
 """
 
 import asyncio
@@ -25,7 +26,7 @@ from app.core.errors import BadRequestError
 from app.core.ticks import round_to_tick
 from app.services.market_service import market_service
 
-HEDGE_ETFS = ("VOO", "QQQM")
+HEDGE_ETFS = ("VOO", "IYW")
 STOP_ATR_MULT = 2.0
 ATR_DAYS = 14
 HISTORY = "1 Y"

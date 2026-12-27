@@ -92,7 +92,7 @@ def test_suggest_prices_a_stop_and_a_market_hedge(monkeypatch):
     series = {
         "AAA": _bars(_walk(stock, 50.0), spread=0.5),
         "VOO": _bars(_walk(market, 600.0)),
-        "QQQM": _bars(_walk([rng.gauss(0, 0.01) for _ in range(260)], 250.0)),
+        "IYW": _bars(_walk([rng.gauss(0, 0.01) for _ in range(260)], 250.0)),
     }
     service, calls = _service(monkeypatch, series)
     out = asyncio.run(service.suggest("AAA", 100, price=50.0))
@@ -117,7 +117,7 @@ def test_a_short_gets_a_buy_stop_above_and_a_long_hedge(monkeypatch):
     series = {
         "AAA": _bars(_walk([1.2 * m for m in market]), spread=1.0),
         "VOO": _bars(_walk(market, 600.0)),
-        "QQQM": _bars(_walk(market, 250.0)),
+        "IYW": _bars(_walk(market, 250.0)),
     }
     service, _ = _service(monkeypatch, series)
     out = asyncio.run(service.suggest("AAA", -30))
@@ -126,10 +126,10 @@ def test_a_short_gets_a_buy_stop_above_and_a_long_hedge(monkeypatch):
 
 
 def test_a_hedge_etf_is_not_hedged_with_itself_and_errors_are_reported(monkeypatch):
-    series = {"VOO": _bars(_walk([0.001] * 30, 600.0)), "QQQM": _bars(_walk([0.001] * 30, 250.0))}
+    series = {"VOO": _bars(_walk([0.001] * 30, 600.0)), "IYW": _bars(_walk([0.001] * 30, 250.0))}
     service, _ = _service(monkeypatch, series)
     out = asyncio.run(service.suggest("VOO", 5))
-    assert [h["etf"] for h in out["hedges"]] == ["QQQM"]
+    assert [h["etf"] for h in out["hedges"]] == ["IYW"]
     assert "too little" in out["hedges"][0]["error"] and out["best_hedge"] is None
     with pytest.raises(BadRequestError):
         asyncio.run(service.suggest("VOO", 0))

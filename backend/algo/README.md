@@ -461,7 +461,7 @@ recorded days.
 
 The name is history: until 2026-12-25 it bought dips below VWAP, which earned
 nothing before costs. Now it goes **with** the move. Every 30 minutes from
-10:00, for each of `VWAP_SYMBOLS` (default SPY/QQQ; IVV/DIA on paper):
+10:00, for each of `VWAP_SYMBOLS` (default SPY/QQQ; IVV/DIA/QQQM on paper):
 
 - **Usual range**: the mean move from the open at this time of day over the
   last 14 sessions, added above the higher and below the lower of today's open

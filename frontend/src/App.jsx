@@ -133,7 +133,7 @@ export default function App() {
   const ordersKnown = !!openOrders.data && !openOrders.isError
   const stopsKnown = ordersKnown && !!algos.data && !algos.isError
   // Manual positions that neither stops nor options fully cover: priced for
-  // the Protect card (and checked for a market hedge in VOO / QQQM).
+  // the Protect card (and checked for a market hedge in VOO / IYW).
   const exposed = useMemo(
     () =>
       stockRows.filter(
@@ -165,7 +165,7 @@ export default function App() {
       return { ...r, protection: byDesign ? { ...p, status: 'design' } : unknown ? { ...p, status: 'unknown' } : p }
     })
   }, [stockRows, exposed, optionRows, attribution, hedgeKey, stopsKnown, ordersKnown])
-  // Manual VOO / QQQM shares held: a new hedge must not go the other way (IB nets).
+  // Manual VOO / IYW shares held: a new hedge must not go the other way (IB nets).
   const hedgeHoldings = Object.fromEntries(
     rows.filter((r) => HEDGE_ETFS.includes(r.symbol) && !attribution[r.symbol]).map((r) => [r.symbol, r.position]),
   )

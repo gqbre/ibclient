@@ -73,7 +73,7 @@ PAIR_RESIDUAL_UNIVERSE = (
 )
 PAPER_SYMBOLS = {
     "orb": ORB_FORWARD_TEST_SYMBOLS,
-    "vwap_reversion": "IVV,DIA",
+    "vwap_reversion": "IVV,DIA,QQQM",  # QQQM since 2026-12-27; QQQ is ORB's
     # SOXX, not XLF: ofi holds ~1 min, and on XLF the median 1-min mid move (2.7 bp) is below one
     # round trip's cost (1.8 bp spread + ~4 bp fees at $5k), so even a perfect call loses; SOXX moves
     # 9.6 bp a minute for 5.5 bp of cost (5 RTH days of BID_ASK bars, 2026-11-26). SPY / QQQ / IWM are ORB's.
@@ -147,7 +147,7 @@ ALGOS: list[dict] = [
         "key": "vwap_reversion",
         "stage": "paper",
         "verdict": "Beat the dip-buying rule it replaced on unseen days (2022-24), but only about "
-        "breaks even after costs on the ETFs it trades.",
+        "breaks even after costs on the ETFs it trades; QQQM on trial.",
         "title": "VWAP Breakout",
         "script": "vwap_reversion_algo.py",
         "style": "Breakout",
