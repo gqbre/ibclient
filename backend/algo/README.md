@@ -176,8 +176,20 @@ logged every scan (`rank: ...`), and every ranked name's
 parts, score and mid go to `logs/top_trade_rate_rank.csv` so the ranking can
 be checked against what the stocks did next.
 
-Trend is unsigned on purpose: the algo trades both sides, and nothing tested
-predicts the *direction* of the next 30-60 s. On 20 days of 1-minute bars,
+**Shadow ranking** (`TTR_SHADOW_RANK=1` by default; never in backtests): a second score for the same
+names, logged beside the live one in `logs/top_trade_rate_shadow.csv` (its place and score, the live ones,
+its inputs; `time` is the rank file's). **It decides nothing**: the depth lines go to the live ranking's best.
+It is made for an algo that only buys: cost 0.35, move 0.15, uptrend 0.20, surge 0.10, activity 0.08,
+scanner 0.12, and 0.10 off when the last quarter's sales were lower than a year before. *Uptrend* is the
+return of the last 20 sessions in units of the stock's mean daily range x √20 (0.5 = flat or unknown), less up to 0.5
+for a run-up since today's open (all of it from one daily range on). Its daily bars and SEC figures are read by a
+task of its own, one name a second; a name with something missing is asked for again after 5 minutes. Until they are there, and for funds or
+companies without figures, they count as unknown. It comes from a look at 393 of the algo's own buys
+(2026-11-24..12-24: about 20 comparisons on the trades it was made from, most inside luck), so only later days can say
+whether it is better.
+
+The live trend part is unsigned: it dates from when the algo traded both sides (it only buys since
+2026-12-28), and nothing tested predicts the *direction* of the next 30-60 s. On 20 days of 1-minute bars,
 every apparent "next minute" signal from trade prices (the last bar's return,
 where it closed in its range, recent gains) vanished once a one-bar gap
 removed the bid/ask bounce; recorded mid momentum gave +0.02 to +0.05 with
@@ -1046,6 +1058,7 @@ If you start/stop them manually:
 | `TTR_MIN_PRICE`       | `2`                         | top trade rate|
 | `TTR_RANK`            | `1` (`0`: plain rotation)   | top trade rate|
 | `TTR_RANK_TOP`        | `6` (names that get depth)  | top trade rate|
+| `TTR_SHADOW_RANK`     | `1` (`0`: no shadow ranking in `logs/top_trade_rate_shadow.csv`; it decides nothing) | top trade rate|
 | `TTR_FRESH_LEAN_BELOW`| `0.25` (`0`: off)           | top trade rate|
 | `OPT_SYMBOLS`         | `SPY,QQQ,IWM,GLD,TLT`       | option regime |
 | `OPT_RISK_PER_TRADE`  | `300` (max loss per trade)  | option regime |

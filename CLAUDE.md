@@ -85,7 +85,7 @@ backend/
   │   ├── logs/           # (git-ignored) <key>_<ts>.log, <key>.pid, <key>.owned.json,
   │   │                   #   orb.day.json / gap_continuation.day.json (the day's one-shots),
   │   │                   #   <key>.console.log, top_trade_rate_journal.csv,
-  │   │                   #   top_trade_rate_rank.csv (each scan's ranking),
+  │   │                   #   top_trade_rate_rank.csv (each scan's ranking), top_trade_rate_shadow.csv (the shadow ranking beside it),
   │   │                   #   top_trade_rate.open.json (open trades, for the journal),
   │   │                   #   option_regime.trades.json (the options algo's trade book)
   │   └── README.md       # Algo runbook: strategies, risk rules, on/off operations
@@ -1012,7 +1012,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   end, with the reason, and each entry signal go to `logs/top_trade_rate_turns.csv`; the top 6 (`TTR_RANK_TOP`)
   are logged per scan;
   scores go to `logs/top_trade_rate_rank.csv` (`time` UTC, `ny` New York like the turns file and journal;
-  `watched` = among the logged top, `depth` = given one of the algo's depth lines that scan). `TTR_RANK=0` is the old
+  `watched` = among the logged top, `depth` = given one of the algo's depth lines that scan). A second score for the same names (`shadow_rank`: spread first, a
+  20-day rise less today's run-up, shrinking sales cost points) is only logged, `logs/top_trade_rate_shadow.csv`, to compare both on later
+  days (`TTR_SHADOW_RANK=0` = off). `TTR_RANK=0` is the old
   rotation. Each is read every second for its depth-weighted imbalance
   (`utils.indicators.book_imbalance`: (B−A)/(B+A) with level i weighted 0.6^i, same
   price merged across exchanges). A 5-read mean ≥ 0.6 with the latest ≥ 0.45

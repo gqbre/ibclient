@@ -81,8 +81,8 @@ import json
 import math
 import os
 from collections import deque
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from utils import (
@@ -676,6 +676,95 @@ def rank_score(candidates: list[RankCandidate], weights: dict | None = None) -> 
     return sorted(candidates, key=lambda c: (-c.score, c.scan_rank))
 
 
+# --- The shadow ranking (SHADOW_RANK): scored and logged, it decides nothing ---
+#
+# A second opinion on the same candidates, made for an algo that only buys: tight spreads count
+# more, a rise over weeks counts instead of the last minutes' move either way, less so the
+# further the stock already ran up today, and a company whose sales shrink loses points. From a look
+# at 393 real buys (2026-11-24..12-24), the same trades it was made on, so it proves nothing: the log
+# is for comparing both rankings on later days. Its daily bars and company figures are read by a task
+# of their own (_shadow_loop): the scan never waits for them, and until they are there they count as unknown.
+SHADOW_RANK = os.environ.get("TTR_SHADOW_RANK", "1") != "0"  # never in the backtester (runner)
+SHADOW_WEIGHTS = {
+    "cost": 0.35,
+    "move": 0.15,
+    "uptrend": 0.20,
+    "surge": 0.10,
+    "activity": 0.08,
+    "scanner": 0.12,
+}
+SHADOW_SALES_PENALTY = 0.10  # off the score when sales are lower than a year ago
+SHADOW_TREND_DAYS = 20
+SHADOW_RANGE_DAYS = 14
+SHADOW_RETRY_SECONDS = (
+    300  # before a name is asked for again (IB refuses the same request within 15 s)
+)
+
+
+@dataclass
+class ShadowFacts:
+    """What the shadow ranking knows of a stock today; None = unknown."""
+
+    trend: float | None = None  # return over SHADOW_TREND_DAYS sessions up to yesterday's close
+    day_range: float | None = None  # mean daily high-low over the close
+    open: float | None = None  # today's first price
+    sales_growth: float | None = None  # last quarter's sales against the same quarter a year ago
+    days_read: bool = False  # answered, whatever is in it: a new listing has no 20-day trend
+    figures_read: bool = False
+    asked_at: float | None = None  # clock.monotonic() of the last read
+
+
+def shadow_facts(
+    days: list[dict], figures: dict | None, today: str, known: ShadowFacts | None = None
+) -> ShadowFacts:
+    """From daily bars (oldest first, today's last while the market is open) and the company's figures
+    ({} = it has none). What wasn't answered ([] / None) stays as it was ``known``."""
+    facts = replace(known) if known else ShadowFacts()
+    if figures is not None:
+        facts.figures_read = True
+        facts.sales_growth = (figures.get("growth") or {}).get("revenue")
+    if not days:
+        return facts
+    facts.days_read = True
+    before = [b for b in days if b["date"][:10] < today and b.get("close")]
+    if len(before) > SHADOW_TREND_DAYS:
+        facts.trend = before[-1]["close"] / before[-1 - SHADOW_TREND_DAYS]["close"] - 1
+        ranges = [(b["high"] - b["low"]) / b["close"] for b in before[-SHADOW_RANGE_DAYS:]]
+        facts.day_range = sum(ranges) / len(ranges) or None
+    facts.open = next((b["open"] for b in days if b["date"][:10] == today and b.get("open")), None)
+    return facts
+
+
+def shadow_uptrend(facts: ShadowFacts, price: float | None) -> tuple[float, float | None]:
+    """The part in [0, 1], and today's run since the open in daily ranges. 0.5 = no trend or unknown;
+    a rise over the weeks (in units of what the stock's daily range makes likely) lifts it, a run-up
+    of a whole daily range since today's open takes 0.5 off."""
+    part, run = 0.5, None
+    if facts.trend is not None and facts.day_range:
+        part += 0.5 * math.tanh(facts.trend / (facts.day_range * math.sqrt(SHADOW_TREND_DAYS)))
+    if price and facts.open and facts.day_range:
+        run = (price / facts.open - 1) / facts.day_range
+        part -= 0.5 * _unit(run)
+    return _unit(part), run
+
+
+def shadow_rank(
+    ranked: list[RankCandidate], facts: dict[str, ShadowFacts], prices: dict[str, float]
+) -> list[tuple[RankCandidate, float, float, float | None]]:
+    """(candidate, shadow score, uptrend part, run since the open), best first. The other parts are
+    the live ranking's own, so call it after rank_score; it changes nothing on the candidates."""
+    out = []
+    for c in ranked:
+        f = facts.get(c.symbol) or ShadowFacts()
+        uptrend, run = shadow_uptrend(f, prices.get(c.symbol))
+        parts = c.parts | {"uptrend": uptrend}
+        score = sum(w * parts.get(k, 0.5) for k, w in SHADOW_WEIGHTS.items())
+        if f.sales_growth is not None and f.sales_growth < 0:
+            score -= SHADOW_SALES_PENALTY
+        out.append((c, score, uptrend, run))
+    return sorted(out, key=lambda x: (-x[1], x[0].scan_rank))
+
+
 def describe_rank(c: RankCandidate) -> str:
     """One candidate for the log: score, spread, range/spread, trend, surge."""
     bits = [f"{c.symbol} {c.score:.2f}"]
@@ -743,6 +832,8 @@ class TopTradeRateAlgo:
         self._open_turns: set[str] = set()  # turns logged as started, not yet as ended
         self.ranked: list[RankCandidate] = []
         self._rank_time: float | None = None  # this scan's ranking, logged after the depth lines
+        self._shadow_day = ""
+        self._shadow: dict[str, ShadowFacts] = {}  # today's names, for the shadow ranking
 
     async def close(self) -> None:
         if self._book_writer:
@@ -1061,6 +1152,7 @@ class TopTradeRateAlgo:
         self.watching = watching
         if self._rank_time is not None:
             self._log_rank(self._rank_time)
+            self._log_shadow(self._rank_time)
             self._rank_time = None
         self._bars.clear()  # only this scan's bars may stand in for a fresh read
         log(
@@ -1203,6 +1295,81 @@ class TopTradeRateAlgo:
                     "depth": int(c.symbol in self.watching),
                 },
             )
+
+    def _log_shadow(self, now: float) -> None:
+        """One row per ranked name and scan (logs/top_trade_rate_shadow.csv): the shadow ranking's place
+        and score beside the live ones; ``time`` is the rank file's. Trading never depends on it."""
+        if not SHADOW_RANK or not self.ranked:
+            return
+        try:
+            mids = {s: (bid + ask) / 2 for s, (bid, ask) in self._quotes.items()}
+            stamp = datetime.fromtimestamp(now, UTC)
+            live = {c.symbol: i for i, c in enumerate(self.ranked)}
+            facts = self._shadow_today()
+            for position, (c, score, uptrend, run) in enumerate(
+                shadow_rank(self.ranked, facts, mids)
+            ):
+                f = facts.setdefault(c.symbol, ShadowFacts())  # new names: _shadow_loop reads them
+                run_logger.append_csv(
+                    "top_trade_rate_shadow",
+                    {
+                        "time": stamp.isoformat(),
+                        "ny": stamp.astimezone(NY).isoformat(timespec="seconds"),
+                        "symbol": c.symbol,
+                        "position": position,
+                        "score": round(score, 4),
+                        "live_position": live[c.symbol],
+                        "live_score": round(c.score, 4),
+                        "p_uptrend": round(uptrend, 4),
+                        "trend": _round(f.trend, 4),
+                        "day_range": _round(f.day_range, 4),
+                        "run_today": _round(run, 3),
+                        "sales_growth": _round(f.sales_growth, 4),
+                        "spread_bps": _round(c.spread_bps, 2),
+                        "mid": _round(mids.get(c.symbol), 4),
+                        "depth": int(c.symbol in self.watching),
+                    },
+                )
+        except Exception as e:
+            log(f"shadow ranking not logged: {type(e).__name__}: {e}")
+
+    def _shadow_today(self) -> dict[str, ShadowFacts]:
+        """Today's facts; a new day starts empty."""
+        today = now_ny().date().isoformat()
+        if today != self._shadow_day:
+            self._shadow_day, self._shadow = today, {}
+        return self._shadow
+
+    async def _shadow_read(self) -> bool:
+        """Read one ranked name that still lacks something; False when there is none to ask for now.
+        Today's open can't be there before 9:30: a name read earlier is read again after it."""
+        facts, now = self._shadow_today(), clock.monotonic()
+        opened = now_ny().time() >= time(9, 30)  # still true after the close
+        for symbol in [c.symbol for c in self.ranked]:
+            f = facts.get(symbol)
+            if f is None or (f.days_read and f.figures_read and (f.open or not opened)):
+                continue
+            if f.asked_at is None or now - f.asked_at >= SHADOW_RETRY_SECONDS:
+                break
+        else:
+            return False
+        f.asked_at = now
+        day = self._shadow_day
+        days = await self.backend.history(symbol, "1 day", "2 M", use_rth=True)
+        answer = await self.backend.get(f"/fundamentals/{symbol}", unknown={})
+        figures = answer and answer.get("data")  # {}: no figures; None: not answered
+        facts[symbol] = shadow_facts(days, figures, day, f)
+        return True
+
+    async def _shadow_loop(self) -> None:
+        """The shadow ranking's daily bars and company figures, one name at a time."""
+        while self._running and SHADOW_RANK:
+            try:
+                again = await self._shadow_read()
+            except Exception as e:
+                log(f"shadow ranking: read failed: {type(e).__name__}: {e}")
+                again = False
+            await asyncio.sleep(1 if again else 15)  # one name a second
 
     async def _sample_quotes(self, symbols: list[str]) -> None:
         """One quote per symbol: the ranking's spread and mid history."""
@@ -2666,7 +2833,11 @@ class TopTradeRateAlgo:
         # monitoring.
         try:
             await asyncio.gather(
-                self._scan_loop(), self._depth_loop(), self._monitor_loop(), self._quote_loop()
+                self._scan_loop(),
+                self._depth_loop(),
+                self._monitor_loop(),
+                self._quote_loop(),
+                self._shadow_loop(),
             )
         finally:
             self._save_open_trades()

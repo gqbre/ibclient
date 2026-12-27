@@ -102,6 +102,11 @@ CATALOG: list[Dataset] = [
         sensitive=True,
     ),
     _rec("top_trade_rate_rank.csv*", "each top_trade_rate scan's ranking", folder="algo/logs"),
+    _rec(
+        "top_trade_rate_shadow.csv*",
+        "the shadow ranking beside each scan's live one (decides nothing)",
+        folder="algo/logs",
+    ),
     _rec("top_trade_rate_turns.csv", "warm-up A/B turns and signals", folder="algo/logs"),
     _rec(
         "option_regime.trades.json",
