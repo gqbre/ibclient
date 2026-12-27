@@ -449,3 +449,17 @@ def test_shares_filled_while_the_remainder_is_cancelled_count(broker, monkeypatc
     result = asyncio.run(c.fill_limit("AAPL", "BUY", 10, 100.0))
     assert result["filled"] == 7 == broker.positions["AAPL"]["position"]
     assert c.ledger.shares("AAPL") == 7
+
+
+def test_gap_after_hours_close_the_backend_forgot_is_sent_for_what_is_held(
+    broker, make, monkeypatch
+):
+    """The backend restarted since and doesn't know the order: what is still held is closed."""
+    monkeypatch.setattr(gap, "session", lambda now: "EXT")
+    algo = make(gap, "GapContinuationAlgo")
+    hold(broker, algo, mine=10, account=10)
+    book, _ = gap_close(algo)
+    monkeypatch.setattr(algo, "_seconds_after_close", lambda: 600)
+    book[SYM].stop_id, book[SYM].close_id = None, 900
+    asyncio.run(algo._after_close())
+    assert broker.closes == [(SYM, 10)] and SYM not in broker.positions

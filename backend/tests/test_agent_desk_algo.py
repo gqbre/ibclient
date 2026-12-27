@@ -906,3 +906,23 @@ def test_the_morning_check_does_not_expect_an_idea_to_run():
     assert preflight.check_algos(rows)[0][0] == preflight.OK
     rows[0]["running"] = False
     assert "not running: orb" in preflight.check_algos(rows)[0][1]
+
+
+def test_a_flatten_that_couldnt_close_puts_its_stops_back(tmp_path, log):
+    """What ``flatten_until_flat`` asks for when it gives up; a stock that isn't the agent's gets none."""
+    r, got = Run(tmp_path, [day(100)], opens()), []
+
+    async def restore(algo):
+        holding = algo.account.book.positions["XYZ"]
+        await algo.backend.cancel(holding.stop_id)
+        got.append(await algo.restore_stops({"XYZ": holding.shares, "ABC": 5}))
+        got.append(holding.stop)
+
+    r.until(FRIDAY + timedelta(hours=1), ending=restore)
+    restored, level = got
+    assert restored == {"XYZ": f"stop at {level:.2f}", "ABC": None}
+    assert r.stops == [(r.held["XYZ"], level)]
+
+
+def test_a_flatten_before_there_is_an_account_does_nothing():
+    asyncio.run(module.AgentDeskAlgo.flatten_owned(object.__new__(module.AgentDeskAlgo)))

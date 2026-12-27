@@ -266,3 +266,25 @@ def test_rth_algos_flatten_before_an_early_close(monkeypatch, module, cls):
     ]:
         monkeypatch.setattr(mod, "now_ny", lambda now=now: now)
         assert algo._time_to_flatten() is expected, (module, now)
+
+
+def test_a_refused_close_at_the_end_of_the_session_is_sent_again(broker, monkeypatch):
+    """15:55: the position stays the algo's until its close went out."""
+    tt, algo, _ = _ttr(broker, monkeypatch, ny(11, 2, 15, 57), {"RTH"})
+
+    async def run():
+        algo.active_positions["ABC"] = tt.ActivePosition(
+            "ABC", 10, 50.0, ny(11, 2, 15), stop_pct=0.02
+        )
+        broker.positions["ABC"] = {"symbol": "ABC", "position": 10, "marketPrice": 50.1}
+        algo.backend.ledger.add("ABC", 10)
+        _quote(broker, "ABC", 50.1)
+        broker.close_status["ABC"] = 503
+        await algo.monitor_positions()
+        assert "ABC" in algo.active_positions and broker.closes == []
+        broker.close_status.clear()
+        await algo.monitor_positions()
+        assert "ABC" not in algo.active_positions and len(broker.closes) == 1
+        await algo.backend.aclose()
+
+    asyncio.run(run())

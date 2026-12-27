@@ -231,3 +231,55 @@ def test_it_refuses_a_stock_somebody_uses(monkeypatch, held, orders, why):
         setattr(client, name, answer)
     monkeypatch.setattr(paper_checks, "check_health", lambda health: [])
     assert asyncio.run(paper_checks.refusal(client, "XYZ")) == [f"XYZ {why}"]
+
+
+FINE = {"mode": "paper_trading", "accounts": ["DU1"], "ib_connected": True, "session": "RTH", "market_data": {"live": True}}  # fmt: skip
+
+
+def test_no_test_order_in_an_algos_stock_or_without_a_live_price():
+    class Desk:
+        owned, bid, live = {}, 30.0, True
+
+        async def get(self, path):
+            return FINE if path == "/health" else {"data": [{"key": "orb", "owned": self.owned}]}
+
+        async def positions_or_none(self):
+            return {}
+
+        async def open_orders_answered(self):
+            return []
+
+        async def quote(self, symbol):
+            return {"live": self.live, "bid": self.bid}
+
+    desk = Desk()
+    refused = lambda: asyncio.run(paper_checks.refusal(desk, "KO"))  # noqa: E731
+    assert refused() == []
+    desk.owned = {"KO": 5}
+    assert refused() == ["KO is an algo's"]
+    desk.owned = {}
+    for desk.bid, desk.live in ((30.0, False), (4.0, True), (101.0, True), (None, True)):
+        assert refused() == ["KO has no live price between $5 and $100"]
+
+
+@pytest.mark.parametrize("goes", [True, False])
+def test_the_end_of_a_test_cancels_what_is_left_and_says_if_it_stays(monkeypatch, capsys, goes):
+    class Desk:
+        orders, cancelled = [{"orderId": 9, "symbol": "KO"}, {"orderId": 8, "symbol": "PEP"}], []
+
+        async def positions_or_none(self):
+            return {}
+
+        async def open_orders_answered(self):
+            return self.orders
+
+        async def cancel(self, order_id):
+            self.cancelled.append(order_id)
+            if goes:
+                self.orders = [o for o in self.orders if o["orderId"] != order_id]
+
+    monkeypatch.setattr(paper_checks.asyncio, "sleep", nothing)
+    report, desk = paper_checks.Report(), Desk()
+    asyncio.run(paper_checks.flat(report, desk, "KO"))
+    assert desk.cancelled == [9] and report.failed == (0 if goes else 1)
+    assert ("PASS" if goes else "FAIL") in capsys.readouterr().out

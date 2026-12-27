@@ -364,3 +364,25 @@ def test_it_buys_more_in_a_stressed_market_once_that_is_switched_on(
     for t in r["trades"]:  # to the last whole share
         spent = t["shares"] * t["entry_price"]
         assert dollars - 1.01 * t["entry_price"] < spent <= 1.005 * dollars, t
+
+
+def test_a_share_dearer_than_a_place_is_passed_over(broker, algo, monkeypatch):
+    monkeypatch.setattr(lcr, "NOTIONAL", 99.0)
+    said = []
+    monkeypatch.setattr(lcr, "log", said.append)
+    cycles(algo, 2)
+    assert sent(broker) == []
+    short = [x for x in said if "buys < 1 share" in x]
+    assert short == [f"[{s}] $99 buys < 1 share @ 100.05" for s in ("BBB", "DDD")]
+
+
+def test_flatten_never_sells_what_it_doesnt_hold(broker, algo, monkeypatch):
+    """A row of 0 or fewer shares (sold short by somebody else) is nobody's purchase."""
+    hold(broker, algo, "BBB")
+
+    async def owned():
+        return {"AAA": {"position": 0}, "CCC": {"position": -5}, "BBB": {"position": 20}}
+
+    monkeypatch.setattr(algo.backend, "owned_positions", owned)
+    asyncio.run(algo.flatten_owned())
+    assert sent(broker) == [("SELL", "BBB", 20)]

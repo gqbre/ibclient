@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 
 import anthropic
 import httpx2
@@ -575,3 +576,19 @@ def test_the_backend_runs_without_the_agents_package():
         [sys.executable, "-c", code], cwd=BACKEND_DIR, env=env, capture_output=True, text=True
     )
     assert out.stdout.strip() == "[]", out.stderr[-500:]
+
+
+def test_a_model_that_cant_be_used_is_named_before_anything_starts(tmp_path):
+    asked = []
+
+    class Models:
+        async def retrieve(self, model):
+            asked.append(model)
+            if model == "retired":
+                raise anthropic.APIConnectionError(request=httpx2.Request("GET", "http://test"))
+
+    claude = Claude(Journal(tmp_path), client=SimpleNamespace(models=Models()))
+    assert asyncio.run(claude.problem(("fine", "also-fine"))) is None
+    said = asyncio.run(claude.problem(("fine", "retired", "never asked")))
+    assert said.startswith("retired can't be used: APIConnectionError")
+    assert asked == ["fine", "also-fine", "fine", "retired"]
