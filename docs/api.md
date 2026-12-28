@@ -31,8 +31,8 @@ Every response is `{"success": true, "data": ...}`; errors are `{"success": fals
 | POST | `/options/order/preview`, `/options/order` | Price / place explicit legs, incl. closes and rolls (signed limit: + debit, - credit) |
 | GET  | `/options/positions` | Option positions with strike, right, expiry, DTE |
 | GET  | `/futures/markets` | The futures markets the platform knows (`app/core/futures.py`): IB symbol and trading class, sector, delivery, months held, roll rule, full-size proxy |
-| GET  | `/futures/chain/{root}`, `/futures/active/{root}` | A market's live contracts from IB (each held month with its roll day) / the contract to hold today, its roll day and the next one |
-| GET  | `/futures/history/{con_id}` (`?bar_size=1 day&duration=1 Y&use_rth=false`), `/futures/quote/{con_id}` | One contract's bars / its quote (not live without the account's CME real-time data, IB error 354) |
+| GET  | `/futures/chain/{root}` (`?expired=true`), `/futures/active/{root}` | A market's live contracts from IB (each held month with its roll day; `expired`: also those IB still lists after expiry, ~2 years) / the contract to hold today, its roll day and the next one |
+| GET  | `/futures/history/{con_id}` (`?bar_size=1 day&duration=1 Y&use_rth=false&end=`, `end` = ISO date / datetime, New York time), `/futures/quote/{con_id}` | One contract's bars / its quote (not live without the account's CME real-time data, IB error 354) |
 | GET  | `/futures/positions` | Futures positions (read only: no futures orders yet) |
 | POST | `/options/positions/close/{conId}` | Close one option position with a limit order (400 while a working combo order includes the leg) |
 | GET  | `/news/providers`, `/news/headlines/{symbol}`, `/news/article/{provider}/{id}` | News |

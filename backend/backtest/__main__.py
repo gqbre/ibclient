@@ -36,6 +36,7 @@ from . import (
     exits,
     factors,
     fetch,
+    futures_data,
     news,
     quotes,
     reconcile,
@@ -263,14 +264,23 @@ def cmd_fetch(args) -> None:
     indexes = [s for s in (args.index or "").split(",") if s.strip()]
     headlines = [s for s in (args.news or "").split(",") if s.strip()]
     scan_days = [s.strip() for s in (args.scans or "").split(",") if s.strip()]
-    if not symbols and not args.scanner and not indexes and not headlines and not scan_days:
-        raise SystemExit("fetch needs --symbols, --scanner, --index, --news and/or --scans")
+    roots = [s.strip() for s in (args.futures or "").split(",") if s.strip()]
+    if not (symbols or args.scanner or indexes or headlines or scan_days or roots):
+        raise SystemExit(
+            "fetch needs --symbols, --scanner, --index, --news, --scans and/or --futures"
+        )
     if indexes and not args.daily:
         raise SystemExit('--index fetches daily bars only: add --daily, e.g. --daily "20 Y"')
     if headlines:
         news.fetch_news(args.backend, args.news_dir, headlines, args.news_providers)
     if scan_days:
         fetch_scans(args, scan_days)
+    if roots:
+        missed = futures_data.fetch(args.backend, roots, args.futures_dir)
+        if missed:
+            print("INCOMPLETE:\n  " + "\n  ".join(missed))
+            if not (symbols or args.scanner or indexes):
+                sys.exit(1)
     if not symbols and not args.scanner and not indexes:
         return
     end = None
@@ -910,6 +920,16 @@ def main() -> None:
     )
     p.add_argument(
         "--news-providers", default="", help="'+'-joined provider codes (default: all subscribed)"
+    )
+    p.add_argument(
+        "--futures",
+        metavar="ROOTS",
+        help="comma-separated futures markets (e.g. MES,MGC,10Y; /futures/markets lists them): "
+        "every contract's daily bars IB still has, expired ones included, and each market's "
+        "stitched back-adjusted series",
+    )
+    p.add_argument(
+        "--futures-dir", default=futures_data.FUTURES_DIR, help="(default backtest/data/futures)"
     )
     p.add_argument("--backend", default=os.environ.get("BACKEND_URL", "http://localhost:8000"))
     p.set_defaults(func=cmd_fetch)

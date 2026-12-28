@@ -18,9 +18,10 @@ async def get_positions():
 
 
 @router.get("/chain/{root}")
-async def get_chain(root: str):
-    """A market's live contracts from IB, with the roll day of each one it would hold."""
-    return ok(await futures_service.chain(root))
+async def get_chain(root: str, expired: bool = False):
+    """A market's live contracts from IB, with the roll day of each one it would hold;
+    ``expired``: also those IB still lists after their expiry (for building history)."""
+    return ok(await futures_service.chain(root, expired))
 
 
 @router.get("/active/{root}")
@@ -35,8 +36,9 @@ async def get_history(
     bar_size: str = "1 day",
     duration: str = Query("1 Y", pattern=r"^\d+ [SDWMY]$"),
     use_rth: bool = False,
+    end: str | None = None,
 ):
-    return ok(await futures_service.history(con_id, bar_size, duration, use_rth))
+    return ok(await futures_service.history(con_id, bar_size, duration, use_rth, end))
 
 
 @router.get("/quote/{con_id}")

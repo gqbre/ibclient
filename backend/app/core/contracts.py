@@ -25,8 +25,8 @@ class ContractCache:
         self._options: dict[tuple, tuple[Option, int | None]] = {}
         # (symbol, expiry, tradingClass) -> the strikes IB lists for that expiration
         self._expiry_strikes: dict[tuple, list[float]] = {}
-        # futures root -> (day asked, its chain); conId -> the qualified IB contract
-        self._future_chains: dict[str, tuple[date, list[FutureContract]]] = {}
+        # (futures root, expired too) -> (day asked, its chain); conId -> the qualified IB contract
+        self._future_chains: dict[tuple[str, bool], tuple[date, list[FutureContract]]] = {}
         self._futures: dict[int, Contract] = {}
 
     async def stock(self, symbol: str, exchange: str = "SMART") -> Stock:
@@ -151,17 +151,22 @@ class ContractCache:
             self._expiry_strikes[key] = sorted(strikes)
         return sorted(strikes)
 
-    async def future_chain(self, m: Market) -> list[FutureContract]:
+    async def future_chain(self, m: Market, expired: bool = False) -> list[FutureContract]:
         """Every live contract of a futures market, by expiry, from IB's contract details: asked
         once a day (a new contract is listed as one expires), an empty answer not cached. Also
-        fills the conId cache that ``future`` reads."""
+        fills the conId cache that ``future`` reads. ``expired``: the ones IB still lists after
+        their expiry too (about two years back, probed 12-27), for building history."""
         today = market_calendar.now_ny().date()
-        cached = self._future_chains.get(m.root)
+        cached = self._future_chains.get((m.root, expired))
         if cached is not None and cached[0] == today:
             return cached[1]
         ib = ib_connection.server_ib("contract lookups are unavailable")
         request = Future(
-            m.symbol, exchange=m.exchange, currency="USD", tradingClass=m.trading_class
+            m.symbol,
+            exchange=m.exchange,
+            currency="USD",
+            tradingClass=m.trading_class,
+            includeExpired=expired,
         )
         details = await ib_request(ib.reqContractDetailsAsync(request), f"futures of {m.root}")
         chain = []
@@ -187,7 +192,7 @@ class ContractCache:
             )
         chain.sort(key=lambda c: c.expiry)
         if chain:
-            self._future_chains[m.root] = (today, chain)
+            self._future_chains[(m.root, expired)] = (today, chain)
         return chain
 
     async def future(self, con_id: int) -> Contract:
@@ -197,7 +202,8 @@ class ContractCache:
             return cached
         ib = ib_connection.server_ib("contract lookups are unavailable")
         details = await ib_request(
-            ib.reqContractDetailsAsync(Contract(conId=con_id)), f"contract {con_id}"
+            ib.reqContractDetailsAsync(Contract(conId=con_id, includeExpired=True)),
+            f"contract {con_id}",
         )
         matches = [d.contract for d in details or [] if d.contract and d.contract.secType == "FUT"]
         if len(matches) != 1:

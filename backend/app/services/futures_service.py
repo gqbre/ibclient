@@ -13,7 +13,7 @@ from app.core.contracts import contracts
 from app.core.errors import BadRequestError, NotFoundError
 from app.core.ib_connection import ib_connection
 from app.core.ib_numbers import num
-from app.services.market_service import market_service
+from app.services.market_service import _ib_end, market_service
 
 BAR_SIZES = ("1 day", "1 hour", "30 mins", "5 mins", "1 min")
 
@@ -45,9 +45,9 @@ class FuturesService:
     def markets(self) -> list[dict]:
         return [_market_row(m) for m in fut.MARKETS.values()]
 
-    async def chain(self, root: str) -> dict:
+    async def chain(self, root: str, expired: bool = False) -> dict:
         m = _market(root)
-        chain = await contracts.future_chain(m)
+        chain = await contracts.future_chain(m, expired)
         held = {c.con_id for c in fut.holdable(m, chain)}
         rows = []
         for c in chain:
@@ -73,14 +73,23 @@ class FuturesService:
         }
 
     async def history(
-        self, con_id: int, bar_size: str = "1 day", duration: str = "1 Y", use_rth: bool = False
+        self,
+        con_id: int,
+        bar_size: str = "1 day",
+        duration: str = "1 Y",
+        use_rth: bool = False,
+        end: str | None = None,
     ) -> dict:
-        """One contract's bars. Before a contract traded IB pads its daily bars with flat,
-        zero-volume ones: they are kept (``volume`` 0) and the data builder drops them."""
+        """One contract's bars, ending at ``end`` (ISO date or datetime, New York time; default
+        now: an expired contract's bars end at its expiry, so ask up to it). Before a contract
+        traded IB pads its daily bars with flat, zero-volume ones: they are kept (``volume`` 0)
+        and the data builder drops them."""
         if bar_size not in BAR_SIZES:
             raise BadRequestError(f"bar_size must be one of {', '.join(BAR_SIZES)}")
         contract = await contracts.future(con_id)
-        bars = await market_service.get_contract_history(contract, bar_size, duration, use_rth)
+        bars = await market_service.get_contract_history(
+            contract, bar_size, duration, use_rth, end=_ib_end(end)
+        )
         return {"conId": con_id, "localSymbol": contract.localSymbol, "bars": bars}
 
     async def quote(self, con_id: int) -> dict:
