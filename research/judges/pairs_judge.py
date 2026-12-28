@@ -225,9 +225,13 @@ def run_pair(px, vix, spec, days, plan, cost_x, slow=False, stressed=False, allo
                     out = (z is not None and (abs(z) <= 0.5 or abs(z) >= 3.5)) or age >= 15 or unreal <= -60.0
                 if out:
                     act = "close"
-            elif z is not None and 2.0 <= abs(z) < 3.5 and (not stressed or vix[i - 1] >= 20):
-                if allowed is None or allowed(spec, i):
-                    act, side = "open", -1 if z > 0 else 1
+            elif (
+                z is not None
+                and 2.0 <= abs(z) < 3.5
+                and (not stressed or vix[i - 1] >= 20)
+                and (allowed is None or allowed(spec, i))
+            ):
+                act, side = "open", -1 if z > 0 else 1
             if act and delay:
                 todo = (i + 1, act, side)
                 continue
