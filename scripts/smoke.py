@@ -278,6 +278,14 @@ class Smoke:
             {"symbol": "SPY", "strategy": "iron_condor", "quantity": 1},
         )
         c("POST", "/options/strategy/preview", {"symbol": "QQQ", "strategy": "auto", "quantity": 1})
+        c("GET", "/futures/markets")
+        c("GET", "/futures/positions", nonempty=False)
+        c("GET", "/futures/chain/MES")
+        act = c("GET", "/futures/active/MES")
+        con_id = (((act or {}).get("data") or {}).get("hold") or {}).get("conId")
+        if con_id:
+            c("GET", f"/futures/history/{con_id}?duration=1%20M")
+            c("GET", f"/futures/quote/{con_id}", note="(not live without CME real-time data)")
         c("GET", "/news/providers")
         h = c("GET", "/news/headlines/AAPL?total_results=5")
         if h and h["data"]:

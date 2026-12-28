@@ -115,6 +115,7 @@ def everything(method, path):
         "/positions/": [{"symbol": "SCHX", "position": 5}],
         "/algos/": [{"key": "orb", "owned": {}, "run_env": {}}],
         "/market/quote/KO": {"bid": 40.0, "ask": 40.02, "live": True},
+        "/futures/active/MES": {"hold": {"conId": 2, "localSymbol": "MESH7"}},
     }
     if path in ("/orders/999999999", "/market/quote/NOTASYMBOLX", "/algos/nope/log"):
         return 404, {"success": False, "detail": "not found"}
