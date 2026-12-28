@@ -358,14 +358,14 @@ ALGOS: list[dict] = [
     {
         "key": "option_regime",
         "stage": "paper",
-        "verdict": "Untested: the backtester has no option history.",
+        "verdict": "Loses after costs on modelled option prices, 2009-26: about $6 a trade as set "
+        "now, $18 with every structure on. No edge found.",
         "title": "Option Regime",
         "script": "option_regime_algo.py",
         "style": "Options",
-        "summary": "Reads each ETF's trend and option-premium regime and opens the "
-        "defined-risk structure it calls for (credit or debit spreads, iron condors), "
-        "sized by max loss; exits at 50% of max profit, a 50% stop, before expiry week "
-        "or on a regime flip.",
+        "summary": "Buys a call spread on an ETF in an uptrend, sized by max loss; exits at 50% of "
+        "max profit, a 50% stop, before expiry week or on a regime flip. Its other option "
+        "structures are off.",
         "sessions": ["RTH"],
         "horizon": "Multi-week",
     },

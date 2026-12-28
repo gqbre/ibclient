@@ -1281,14 +1281,15 @@ stop is live the instant the entry fills; the stop is priced off the limit
 - `option_regime_algo.py` — regime-driven defined-risk options on liquid ETFs
   (`OPT_SYMBOLS`, default SPY/QQQ/IWM/GLD/TLT), RTH, held for weeks. Per
   symbol it takes the first strategy of the regime's recommendation +
-  alternatives that is in `OPT_STRATEGIES` (verticals, iron condor, long
-  options; no calendars, stock-backed strategies or cash-secured puts),
+  alternatives that is in `OPT_STRATEGIES` (default `bull_call_spread` alone, so it trades uptrends
+  only: it lost least on modelled prices, R117-R118, and nothing had an edge; also the other verticals, iron condor,
+  long options; no calendars, stock-backed strategies or cash-secured puts),
   previews one unit, and if its max loss exceeds `OPT_RISK_PER_TRADE` ($300)
   narrows the spread (`_narrow`: the further-OTM leg of each vertical pair
   moves toward the other along that expiration's own strikes, to the widest common width
-  that fits) before
+  that fits, found by halving) before
   sizing by max loss. Gates: live data and live option quotes, no preview
-  warnings, crossing cost ≤ 15% of premium, reward:risk ≥ 0.20 credit / 0.65
+  warnings, crossing cost ≤ 15% of premium, reward:risk ≥ 0.20 credit / 0.50
   debit, fees ≤ 15% of target; caps: one trade per underlying, 4 open,
   $1,200 summed max loss, 2 new a day, daily loss limit, no same-day
   re-entry, and no entry where foreign option positions exist. All legs go

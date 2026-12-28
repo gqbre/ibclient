@@ -33,6 +33,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-COST | the cost frontier: round-trip cost by order size | R20 |
 | H-PASS, H-PASS2 | passive entry (rest at our own side of the touch), then its tuned re-run | R21, R22 |
 | H-LEAD | lead-lag: does one name's move lead another's | R23 |
+| H-OPTREG2 | option_regime again after R13: its picks, premium gate and exits | R117, R118 |
 
 <!-- registry:start -->
 | ID | Date | Question | Data | Variants | Pre-reg | Verdict | Evidence | Script |
@@ -153,6 +154,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R116 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R117 | 2026-12-28 | H-OPTREG2: a better option_regime (7 candidates: narrowing, exits, credit only, bull puts with and without a premium gate, bull calls), net above zero and above shipped? | option prices modelled from the volatility indexes; SPY, QQQ, GLD, TLT daily, tune 2009-07..2016, judge 2017..2026-12-24 | 7 | yes | FAIL | tune: every candidate loses after costs (shipped -$4,847 on 314 trades, best -$1,311 on 259), so no pick and the judge years unread by this rule | judges/option_regime_judge.py |
+| R118 | 2026-12-28 | H-OPTREG2 by the relative rule (added after R117's tune, before the judge years were read): bull call spreads in uptrends only, against shipped | as R117 | 13: R117's 7, 6 neighbours | yes | PASS | better than current: $+13.21 a trade (-$6.77 on 355 trades vs -$19.98 on 415; net -$2,402 vs -$8,292); 6 of 6 neighbours, without its best year and under every stress; no edge: t -0.95 vs bar 2.71, and nothing left after a delta hedge even at mid prices without fees | judges/option_regime_judge.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -184,6 +187,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
+| option prices modelled from the volatility indexes 2008-26 | 13 (R117, R118), and R13's, not recorded | 14 |
 <!-- variants:end -->
 
 ## Adding an experiment

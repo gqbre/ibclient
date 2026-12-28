@@ -1,11 +1,14 @@
 """Regime-driven defined-risk options algo.
 
 Trades one option structure per underlying, chosen from that underlying's
-trend and volatility regime by the backend's playbook (``/options/regime``):
-cheap premium is bought, rich premium sold, and the trend picks the side —
-bull put / bear call credit spreads and iron condors when premium is rich,
-debit verticals and long options when it is cheap. Every position has a
-known maximum loss before it is opened and is sized from it.
+trend and volatility regime by the backend's playbook (``/options/regime``).
+Since REGISTRY R118 only one of the playbook's structures is on: a bull call
+debit spread in an uptrend, nothing in a range or a downtrend. That lost
+about a third as much per trade as the whole playbook on modelled option
+prices, 2017-2026, but it still lost: no version tested has an edge, and
+the same exposure in shares did better. ``OPT_STRATEGIES`` turns the other
+structures back on. Every position has a known maximum loss before it is
+opened and is sized from it.
 
 Universe: liquid index / macro ETFs (``OPT_SYMBOLS``, default SPY, QQQ, IWM,
 GLD, TLT) — penny-wide option markets, and no single-stock earnings gaps,
@@ -20,7 +23,7 @@ Entry (RTH, 10:00 until 30 min before the close, one new trade per cycle):
     delta-picked structure risks more than the budget (on a $600 ETF the
     0.30 / 0.15-delta strikes are $15 apart), the spread is narrowed — the
     further out-of-the-money leg moves toward the other — to the widest
-    version that fits; a single long option that doesn't fit gives way to
+    version that fits (found by halving); a single long option that doesn't fit gives way to
     the playbook's next strategy
   * gates: live market data and live option quotes, no preview warnings
     (wide markets, estimated greeks, near expiry), a defined max loss,
@@ -105,25 +108,22 @@ MAX_NEW_PER_DAY = int(os.environ.get("OPT_MAX_NEW_PER_DAY", "2"))
 MAX_CONTRACTS = int(os.environ.get("OPT_MAX_CONTRACTS", "5"))  # units per trade
 DAILY_LOSS_LIMIT = float(os.environ.get("OPT_DAILY_LOSS_LIMIT", "300"))
 
-# Strategy selection. Calendars need two expiries managed, the stock-backed
+# Strategy selection: bull call spreads alone lost least (research/judges/option_regime_judge.py).
+# It can also trade bull_put_spread, bear_call_spread, bear_put_spread, iron_condor, long_call, long_put,
+# long_straddle and long_strangle. Not the others: calendars need two expiries managed, the stock-backed
 # strategies need shares, and a cash-secured put's loss is the whole strike.
 ALLOWED = {
-    s.strip()
-    for s in os.environ.get(
-        "OPT_STRATEGIES",
-        "bull_put_spread,bear_call_spread,bull_call_spread,bear_put_spread,iron_condor,"
-        "long_call,long_put,long_straddle,long_strangle",
-    ).split(",")
-    if s.strip()
+    s.strip() for s in os.environ.get("OPT_STRATEGIES", "bull_call_spread").split(",") if s.strip()
 }
 # Max profit / max loss floor. A credit spread paying under a fifth of its
-# risk needs a very high hit rate; a debit vertical should at least pay
-# two-thirds of what it costs.
-MIN_REWARD_RISK = {"credit": 0.20, "debit": 0.65}
+# risk needs a very high hit rate; a debit vertical should at least pay half
+# of what it costs. (0.65 refused every spread narrowed next to a 0.60-delta
+# call: it wins about 6 times in 10, so it pays about 0.6.)
+MIN_REWARD_RISK = {"credit": 0.20, "debit": 0.50}
 MAX_CROSSING_COST = 0.15  # (natural - mid) / |mid|: what crossing the spread costs
 FEE_PER_CONTRACT = 0.65  # per contract per side
 MAX_FEE_SHARE = 0.15  # round-trip fees / profit target
-NARROW_TRIES = 6  # narrower versions priced when one unit is over budget
+NARROW_TRIES = 6  # narrower versions priced when one unit is over budget (halving: 63 widths)
 
 # Exits
 PROFIT_TARGET = 0.5  # of max profit
@@ -713,14 +713,18 @@ class OptionRegimeAlgo:
             listed = grids[legs[moving]["expiry"]]
             widths.append({abs(k - at): k for k in [*listed, now] if lo <= k <= hi and k != at})
         current = max(abs(legs[m]["strike"] - legs[a]["strike"]) for a, m in pairs)
-        # Common target widths, widest first: every pair takes its widest
-        # strike within the target, so a condor's wings shrink together.
-        targets = sorted({w for by in widths for w in by if w < current}, reverse=True)
-        if len(targets) > NARROW_TRIES:
-            last = len(targets) - 1
-            targets = [targets[round(i * last / (NARROW_TRIES - 1))] for i in range(NARROW_TRIES)]
+        # Common target widths: every pair takes its widest strike within the target, so a
+        # condor's wings shrink together. A narrower spread risks less, so halving finds the
+        # widest that fits in a few prices. (Evenly spaced tries stepped over it: with SPY's
+        # strikes 22 apart they were 22, 18, 14, 9, 5 and 1 wide, never the 3 that fit $300.)
+        targets = sorted({w for by in widths for w in by if w < current})
+        best: dict | None = None
         tried: list[str] = []  # what each narrower version cost, for the skip line
-        for target in targets:
+        for _ in range(NARROW_TRIES):
+            if not targets:
+                break
+            half = len(targets) // 2
+            target = targets[half]
             narrower = order_legs(legs)
             for (_, moving), by in zip(pairs, widths, strict=True):
                 fits = [w for w in by if w <= target]
@@ -728,14 +732,20 @@ class OptionRegimeAlgo:
             fitted, err = await self.backend.option_price_legs(symbol, narrower, 1)
             max_loss = ((fitted or {}).get("risk") or {}).get("max_loss")
             if max_loss is not None and max_loss <= budget:
-                return fitted | {"strategy": priced["strategy"], "bias": priced.get("bias")}
+                best = fitted | {"strategy": priced["strategy"], "bias": priced.get("bias")}
+                targets = targets[half + 1 :]
+                continue
+            # No price says nothing about the other widths: only this one is out
+            targets = (
+                targets[:half] if max_loss is not None else targets[:half] + targets[half + 1 :]
+            )
             tried.append(
                 f"{target:g} wide ${max_loss:,.0f}"
                 if max_loss is not None
                 else f"{target:g} wide unpriced ({err or 'no max loss'})"
             )
         self._narrow_note = "tried " + "; ".join(tried) if tried else "no narrower width listed"
-        return None
+        return best
 
     async def _build(self, symbol: str, strategy: str, budget: float) -> tuple[dict | None, str]:
         """One unit of ``strategy`` whose max loss fits ``budget``, priced."""

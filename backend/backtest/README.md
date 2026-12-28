@@ -214,7 +214,8 @@ new listing) with no bars at all. `fetch --daily` then asks again over 6 M, 3 M,
 1 M and 2 W (the spans shorter than the one asked) and says so; a backend error
 is not retried that way.
 
-`option_regime` (no historical option chains) is not supported.
+`option_regime` (no historical option chains) is not supported; `research/judges/option_regime_judge.py` judges it on
+modelled option prices.
 `news_sentiment` runs on the headline archive (see News headlines below). `--hours` sets the simulated clock per day (default
 `09:25-16:05`); `--continuous` forces a single run across days. A continuous
 run (also every multi-day algo) uses `--hours` only for the first day's start
