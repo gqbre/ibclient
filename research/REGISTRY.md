@@ -34,6 +34,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-PASS, H-PASS2 | passive entry (rest at our own side of the touch), then its tuned re-run | R21, R22 |
 | H-LEAD | lead-lag: does one name's move lead another's | R23 |
 | H-OPTREG2 | option_regime again after R13: its picks, premium gate and exits | R117, R118 |
+| H-PAIRS2 | pairs trading, second look: ten other rules for its two books | R119 |
+| H-PAIRS3 | its VIX rule on the index as it was, without the 61 stocks it was found on | R120 |
 
 <!-- registry:start -->
 | ID | Date | Question | Data | Variants | Pre-reg | Verdict | Evidence | Script |
@@ -156,6 +158,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R116 | 2026-12-27 | H-FTREND: does long/short daily trend on eight futures markets (whole micro contracts, $170k) earn after fees, slippage and rolls? | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | 3 (main + 2 told, not deciding) | yes | FAIL | 2011-05..2026-12: +$12,011 (+0.44%/yr) t 0.60, needed 2.13; halves +11,580 / +430; at 2x costs +7,958. Told: crossovers t 1.11, sign only t 1.26. Whole contracts too big for $170k in several markets (silver held 152 of 4,055 days) | judges/futures_trend.py |
 | R117 | 2026-12-28 | H-OPTREG2: a better option_regime (7 candidates: narrowing, exits, credit only, bull puts with and without a premium gate, bull calls), net above zero and above shipped? | option prices modelled from the volatility indexes; SPY, QQQ, GLD, TLT daily, tune 2009-07..2016, judge 2017..2026-12-24 | 7 | yes | FAIL | tune: every candidate loses after costs (shipped -$4,847 on 314 trades, best -$1,311 on 259), so no pick and the judge years unread by this rule | judges/option_regime_judge.py |
 | R118 | 2026-12-28 | H-OPTREG2 by the relative rule (added after R117's tune, before the judge years were read): bull call spreads in uptrends only, against shipped | as R117 | 13: R117's 7, 6 neighbours | yes | PASS | better than current: $+13.21 a trade (-$6.77 on 355 trades vs -$19.98 on 415; net -$2,402 vs -$8,292); 6 of 6 neighbours, without its best year and under every stress; no edge: t -0.95 vs bar 2.71, and nothing left after a delta hedge even at mid prices without fees | judges/option_regime_judge.py |
+| R119 | 2026-12-28 | H-PAIRS2: a better rule for pairs_stat_arb? Ten candidates, four for its ETF pairs, six for its residual book, against the shipped rules | Yahoo daily bars, adjusted, 100 symbols; tune 2007-16, judge 2017-26 | 10 | yes | PASS | residual book, new sides only after a VIX close >= 20: net +$4,027 vs -$5,454 on 2017-26 (Tiered, $2,000 a stock), better than current: $+9481; no edge shown (t 0.68, the bar for 15 variants is 2.71; +$508 at Fixed; stocks picked in 2026). ETF pairs FAIL: the pick made +$63 vs +$24, under 0 at costs x 1.5. The judge ran twice: the first run printed nan for the shipped book (0 / 0 in a borrow line) | judges/pairs_judge.py |
+| R120 | 2026-12-28 | H-PAIRS3: does R119's VIX rule hold on the S&P 500 as it was, without R119's 61 stocks? | sp500px, sector_adj, vix; the 100 most traded members each quarter, 2008 to the last bar | 1 | yes | FAIL | with the rule net > 0 (Tiered, also at costs x 1.5 and without its best year), more than without it, and more gross per $ traded; FAIL = retire the book | judges/pairs_pit_judge.py |
 | R121 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R122 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
@@ -184,7 +188,7 @@ keeps its N.
 | Y0 (2024-11..2025-11) | about 10 | 10 |
 | 15-year daily (dm_long, adjusted) | 7 | 7 |
 | xasset 15 Y adjusted daily | 20 | 20 |
-| sp500px (point-in-time S&P 500) | 28 | 28 |
+| sp500px (point-in-time S&P 500) | 29: 28, then R120 | 29 |
 | vixdata | 26: 20, then the 6 sizings by the market's state (R106-R108) read it as their signal | 26 |
 | lc15 (39 large caps) | 10 | 10 |
 | book recordings 11-23..27 and quotes (the H-PASS family) | about 60 (H-PASS 1, H-PASS2 36, H-LEAD 16, exploration 20 overlapping) | 60 |
@@ -192,6 +196,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
+| pairs daily (16 ETF pairs, 61 large stocks and their sector ETFs, 2007-26) | 15: at least 5 before (3 entry levels in al1, R09, the allocator's by-state test), then the 10 of R119 | 15 |
 | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | H-FTREND 3 (R116) | 3 |
 | option prices modelled from the volatility indexes 2008-26 | 13 (R117, R118), and R13's, not recorded | 14 |
 <!-- variants:end -->
