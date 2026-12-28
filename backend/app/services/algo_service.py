@@ -343,6 +343,19 @@ ALGOS: list[dict] = [
         "run_env": {"AGENT_EXCLUDE": PAPER_EXCLUDE},
     },
     {
+        "key": "futures_trend",
+        "stage": "backtest",
+        "verdict": "Failed its test (2011-26: +0.4% a year, t 0.6, needed 2.1). Shadow only: places no orders.",
+        "title": "Futures Trend (shadow)",
+        "script": "futures_trend_algo.py",
+        "style": "Trend",
+        "summary": "After CME's close, works out what daily long/short trend on eight micro futures would "
+        "hold and logs it with its P&L since 2026-12-28. No orders.",
+        "costs": "nothing: no orders",
+        "sessions": ["RTH"],
+        "horizon": "Weeks",
+    },
+    {
         "key": "option_regime",
         "stage": "paper",
         "verdict": "Untested: the backtester has no option history.",
@@ -512,6 +525,7 @@ _BY_KEY = {a["key"]: a for a in ALGOS}
 # Algos that hold positions without a resting broker stop, by design (daily
 # rebalancers, the hedged pairs book, a software-stop news trader, options).
 NO_BROKER_STOPS = {
+    "futures_trend",
     "low_close_rebound",
     "etf_dual_momentum",
     "rsi_pullback",

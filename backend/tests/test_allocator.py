@@ -435,7 +435,10 @@ def test_every_trading_algo_asks_for_its_size():
     scripts = {a["key"]: folder / a["script"] for a in ALGOS if a["key"] in module.TITLES}
     agents = {k for k in scripts if k.startswith("agent_")}
     assert asks in (folder.parent / "agents" / "account.py").read_text() and len(agents) == 2
-    public = {k: f for k, f in scripts.items() if "private" not in f.parts and k not in agents}
+    shadows = {"futures_trend"}  # places no orders, so it has no size to ask for
+    public = {
+        k: f for k, f in scripts.items() if "private" not in f.parts and k not in agents | shadows
+    }
     assert [k for k, f in public.items() if asks not in f.read_text()] == [] and len(public) == 13
 
 

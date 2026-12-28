@@ -385,6 +385,27 @@ by ratio: within each contract held, IB's price / ours was constant to 2.2e-4, s
 contracts on the same days. IB's history is too short for a judge (MES from 2025-03); a vendor's
 files would be imported beside it.
 
+### Longer history from a vendor (`futures_vendor.py`, `futures_sim.py`)
+
+IB keeps about two years of expired contracts. Databento's CME feed (`GLBX.MDP3`) starts 2010-06 and
+is bought per download (`DATABENTO_API_KEY` in `.env`):
+
+```bash
+python -m backtest.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A   # about USD 22 for all of it, 4 GB
+```
+
+Each file's price is asked first and nothing over `--max-usd` (25) is fetched; a file already there is
+kept. Daily bars (UTC days), the exchange's statistics (only settlements are read, into
+`settle.parquet`) and each symbol's last trade date, sampled monthly: the full definition history
+costs as much as everything else. `futures_vendor.series(markets)` gives `futures_data.stitch`'s
+series with a day's close = the settlement, and `futures_sim.simulate` runs a forecast over several
+markets in whole contracts, volatility-sized, with per-contract costs and rolls. The files are
+licensed to their buyer: they stay in the git-ignored data folder.
+
+`futures_trend.py` is the trend rule on eight micro markets, and `algo/futures_trend_algo.py` its
+shadow: it works out the book each evening and places no orders. Its one test (2011-2026, USD 170k)
+failed: +0.44% a year after costs, t 0.60 against 2.13.
+
 ## Simulated vs real fills
 
 **Fees in the checks.** Every real trade carries `pnl` / `fees` as IB charged them and
