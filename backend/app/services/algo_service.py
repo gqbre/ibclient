@@ -354,6 +354,7 @@ ALGOS: list[dict] = [
         "costs": "nothing: no orders",
         "sessions": ["RTH"],
         "horizon": "Weeks",
+        "orders": False,  # sends none: never "idle" for having no fills, and Start says so
     },
     {
         "key": "option_regime",

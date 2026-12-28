@@ -154,3 +154,12 @@ def test_the_long_spy_qqq_minute_history_is_backed_up_as_market_data():
     entry = classify("backtest/data/spyqqq1m")
     assert entry is not None and entry.tier == "market" and not entry.sensitive
     assert "--symbols SPY,QQQ" in entry.regen
+
+
+def test_the_bought_futures_history_is_its_own_backup_set():
+    """Inside futures/ it was packed and uploaded again each time the shadow fetched a day's bars."""
+    from backtest import futures_data, futures_vendor
+
+    assert not futures_vendor.VENDOR_DIR.startswith(futures_data.FUTURES_DIR + "/")
+    entry = datasets.classify(futures_vendor.VENDOR_DIR)
+    assert entry.tier == "market" and "never publish" in entry.what

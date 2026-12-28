@@ -77,3 +77,8 @@ def test_idle_follows_the_horizon_but_the_days_skips_always_show(tmp_path):
         and aa.IDLE_DAYS["Overnight"] == 45
         and aa.IDLE_DAYS["Intraday"] == 3
     )
+
+
+def test_an_algo_that_sends_no_orders_is_never_called_idle(tmp_path):
+    """The futures shadow has no fills by design: it read IDLE from its fourth day on."""
+    assert "futures_trend" not in aa.report("2026-12-31", str(tmp_path))
