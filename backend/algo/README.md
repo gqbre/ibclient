@@ -773,7 +773,9 @@ REGISTRY R119), then judged on 2017-2026 against the book without it, 61 stocks 
 
 Better than before, not a proven edge: t 0.68 where 2.7 would be needed after 15 tries, on stocks picked in
 2026. `research/judges/pairs_pit_judge.py` (R120) asks the same on the index as it was. The ETF pairs
-made $24 in those ten years (Tiered; -$312 at Fixed), and none of four other rules for them held up.
+made $24 in those ten years (Tiered; -$312 at Fixed), and none of four other rules for them held up, so
+the dashboard starts the algo with `PAIR_ETF=0`: no new ETF pair opens, and one still held is managed
+to its own exit, also after a restart.
 
 ### `order_flow_imbalance_algo.py` — with a day that turns against yesterday (RTH)
 
@@ -1085,6 +1087,7 @@ If you start/stop them manually:
 | `LCR_NOTIONAL`        | `2000` ($ per stock)        | low-close rebound |
 | `PAIR_SYMBOLS`        | `XLK:QQQ,EWA:EWC`           | pairs         |
 | `PAIR_NOTIONAL`       | `1000` (per leg)            | pairs         |
+| `PAIR_ETF`            | `1` (`0`: no new ETF pair; the dashboard's Start sets it) | pairs |
 | `PAIR_RESIDUAL_MIN_VIX` | `20` (VIX's last close to open a stock side; `0` = any) | pairs |
 | `OFI_RULE`            | `turn` (`book`: the old Level 2 scalper) | order flow    |
 | `OFI_SYMBOLS`         | `SOXX` (`SPY` with `OFI_RULE=book`) | order flow    |

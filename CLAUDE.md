@@ -1244,6 +1244,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   `realized=` = IB's realized P&L of that order's fills after both commissions (`fills.read_order_realized`),
   which `scripts/pnl_check.py` reads; an `est.` against IB's average cost until IB reports it, or when the
   order also opened shares.
+  Off on paper since R119 (`PAIR_ETF=0` in `run_env`): no new ETF pair, a held one keeps its exits.
   Market-neutral, holds multi-day, needs a margin account that can short the
   ETFs.
   Residual book (on by default, `PAIR_RESIDUAL=0` off): Avellaneda & Lee's

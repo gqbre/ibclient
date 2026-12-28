@@ -492,8 +492,9 @@ EXPECTATIONS = {
     # trades most days: its 20-year backtest (al1) made 562 round trips a year on 90 names, ~1.5 a day
     # scaled to 61; paper 1.6 a day over 18 days to 12-17. 0-4 still flags a runaway. Since R119 its stocks open only after
     # a VIX close of 20 or more: 0.63 a day over 2017-26, none for months when the market is calm.
+    # run_env 2026-12-28: PAIR_ETF=0, no new ETF pair. They were about 14 of its ~390 trades a year, so the band still holds.
     "pairs_stat_arb": Expectation(
-        -1.5, 30.0, (0, 4), 75.0, 10, source=ALL_PAPER, run_env="651663f7"
+        -1.5, 30.0, (0, 4), 75.0, 10, source=ALL_PAPER, run_env="1aee3cde"
     ),
     # Re-set 2026-12-25 for 34 ETFs with at most 10 held (six before): the rule on adjusted daily closes
     # 2020-01..2026-11 at Fixed: 1,330 trades (0.77 a day), mean $3.62, sd $43, one in 200 lost over $205.

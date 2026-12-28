@@ -18,6 +18,10 @@ Per pair (default XLK:QQQ and EWA:EWC), computed on daily closes:
     convergence inside a few weeks; a spread still wide after MAX_HOLD_DAYS
     has probably broken)
 
+The ETF pairs are off on paper since REGISTRY R119 (``PAIR_ETF=0`` in the
+dashboard's settings): on 2017-2026 they made $24 at Tiered fees and lost $312 at
+Fixed, and none of four other rules for them held up.
+
 Second book, the residual book (Avellaneda & Lee 2010, section 4: stocks vs
 their sector ETF; on by default, ``PAIR_RESIDUAL=0`` turns it off). Once a day
 just before the close (RES_DECIDE_START..RES_DECIDE_END, moved by early
@@ -87,6 +91,9 @@ PAIRS: list[tuple[str, str]] = [
     if ":" in spec
     for a, b in [spec.split(":", 1)]
 ]
+
+# 0 = opens no ETF pair; one still held is managed to its own exit, also after a restart
+ETF_ENABLED = os.environ.get("PAIR_ETF", "1") != "0"
 
 # Cadence / session. The signal is daily-close mean reversion, so it only
 # needs occasional looks — but exits are checked every cycle while a pair is
@@ -811,7 +818,7 @@ class PairsStatArbAlgo:
             except Exception as e:
                 log(f"residual book error: {e}")
 
-        if not self._entry_window():
+        if not ETF_ENABLED or not self._entry_window():
             return
         for sym_a, sym_b in PAIRS:
             key = (sym_a, sym_b)
@@ -841,6 +848,7 @@ class PairsStatArbAlgo:
         log(
             f"algo running via {BACKEND_URL} | pairs="
             + ",".join(f"{a}:{b}" for a, b in PAIRS)
+            + ("" if ETF_ENABLED else " (off: only held ones are managed)")
             + f" leg=${LEG_NOTIONAL:.0f} enter@|z|>={ENTRY_Z} exit@|z|<={EXIT_Z} "
             f"stop@|z|>={STOP_Z} time-stop={MAX_HOLD_DAYS}d"
             + (
