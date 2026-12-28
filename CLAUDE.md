@@ -1321,7 +1321,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   (`order_tags.paper_only`); tests over whole simulated days in `tests/test_agent_desk_algo.py`.
 - `futures_trend_algo.py` (key `futures_trend`) — SHADOW, places no orders: after CME's close (17:30 ET) it fetches the eight
   markets' contracts (`futures_data.fetch`), runs `backtest/futures_trend.py` (long/short trend over 63 / 126 / 252 sessions, USD
-  170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file. The rule
+  170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file; each
+  day's decision is written once to `backtest/data/futures_shadow/<day>.csv`, the forward record. The rule
   FAILED its 2011-2026 test (t 0.60, needed 2.13); there is no futures order code yet.
 
 - `release_reader_algo.py` (key `agent_releases`) — Claude reads results 8-Ks (item 2.02) of stocks that moved 1.5+ daily ranges

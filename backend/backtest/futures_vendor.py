@@ -10,8 +10,9 @@ never commit it)::
     settle.parquet       the outrights' final settlement by trading day (made from statistics)
 
 ``python -m backtest.futures_vendor download ES,GC,...`` needs ``DATABENTO_API_KEY`` in ``.env`` and
-spends credit: each schema is quoted first and nothing is fetched over ``--max-usd``. A file already
-there is kept.
+spends credit: everything still to buy is quoted first, and nothing is bought when the total is over
+``--max-usd``. A file already there is kept; ``request.json`` says which markets and end date the
+folder's files were bought for, and another market is refused there.
 
 A symbol such as ESM0 names a different contract every ten years, so a row belongs to the contract of
 that symbol with the first last-trade date on or after the row's day. ``series`` then hands the
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import os
 import re
 import sys
@@ -43,6 +45,7 @@ API = "https://hist.databento.com/v0/"
 DATASET = "GLBX.MDP3"
 START = date(2010, 6, 6)  # the dataset's first day
 SETTLEMENT = "3"  # stat_type
+SCHEMAS = ("ohlcv-1d", "statistics")
 
 
 def outright(symbol: str, roots: Iterable[str]) -> str | None:
@@ -133,10 +136,14 @@ def load_expiries(folder: str = VENDOR_DIR) -> dict[str, list[date]]:
 
 
 def load_settlements(roots: list[str], folder: str = VENDOR_DIR) -> dict[tuple, float]:
-    """From settle.parquet, made from the statistics file on the first call (minutes)."""
+    """From settle.parquet, made from the statistics file (minutes) on the first call, and again when
+    a market is asked for that it doesn't hold."""
     path = os.path.join(folder, "settle.csv")
-    if not columnar.exists(path):
-        found = settlements(read_zst(os.path.join(folder, "statistics.csv.zst")), roots)
+    held = [r["symbol"] for r in columnar.dict_rows(path)] if columnar.exists(path) else []
+    missing = [r for r in roots if not any(outright(s, (r,)) for s in held)]
+    if missing:
+        have = {m[1] for s in held if (m := re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d", s))}
+        found = settlements(read_zst(os.path.join(folder, "statistics.csv.zst")), have | set(roots))
         columnar.write_rows(
             path,
             ["symbol", "date", "settle"],
@@ -206,6 +213,26 @@ def month_starts(first: date, end: date) -> Iterator[date]:
         day = (day.replace(day=1) + timedelta(days=32)).replace(day=1)
 
 
+def bought(folder: str) -> tuple[set[str], date | None] | None:
+    """(markets, end date) of the files in ``folder``; None when there are none. A folder from before
+    ``request.json`` names its markets in the definitions."""
+    try:
+        with open(os.path.join(folder, "request.json")) as f:
+            said = json.load(f)
+        return set(said["roots"]), date.fromisoformat(said["end"])
+    except FileNotFoundError:
+        pass
+    path = os.path.join(folder, "definition.csv")
+    if columnar.exists(path):
+        symbols = (r["symbol"] for r in columnar.dict_rows(path))
+        return {m[1] for s in symbols if (m := re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d", s))}, None
+    if any(os.path.exists(os.path.join(folder, f"{s}.csv.zst")) for s in SCHEMAS):
+        raise SystemExit(
+            f"{folder}: can't tell which markets these files hold: use an empty folder"
+        )
+    return None
+
+
 def download(
     client: httpx.Client,
     roots: list[str],
@@ -215,40 +242,64 @@ def download(
     say=print,
 ) -> None:
     os.makedirs(folder, exist_ok=True)
-    for schema in ("ohlcv-1d", "statistics"):
-        path = os.path.join(folder, f"{schema}.csv.zst")
-        if os.path.exists(path):
-            say(f"{schema}: kept")
-            continue
-        query = _query(roots, schema, START, end)
-        quote = client.post(API + "metadata.get_cost", data=query)
-        _check(quote, f"{schema} price")
-        usd = float(quote.text)
-        if usd > max_usd:
+    have = bought(folder)
+    if have:
+        markets, saved_end = have
+        if other := sorted(set(roots) - markets):
             raise SystemExit(
-                f"{schema}: USD {usd:.2f} is over --max-usd {max_usd:.2f}: not fetched"
+                f"{folder} holds {','.join(sorted(markets))}, not {','.join(other)}: "
+                "use an empty folder, or delete this one and buy all of them"
             )
-        say(f"{schema}: USD {usd:.2f}")
-        data = {**query, **CSV_PARAMS, "stype_out": "instrument_id", "compression": "zstd"}
+        roots = sorted(markets)  # what is still missing must match what is there
+        if saved_end and saved_end != end:
+            say(f"kept: the files here end {saved_end}, not {end}")
+            end = saved_end
+    files = [s for s in SCHEMAS if not os.path.exists(os.path.join(folder, f"{s}.csv.zst"))]
+    definitions = os.path.join(folder, "definition.csv")
+    days = [] if columnar.exists(definitions) else list(month_starts(START + timedelta(1), end))
+
+    def price(query: dict, what: str) -> float:
+        quote = client.post(API + "metadata.get_cost", data=query)
+        _check(quote, f"{what} price")
+        return float(quote.text)
+
+    quotes = {s: price(_query(roots, s, START, end), s) for s in files}
+    if days:
+        quotes["definition"] = sum(
+            price(_query(roots, "definition", d, d + timedelta(1)), f"definition {d}") for d in days
+        )
+    total = sum(quotes.values())
+    for what, usd in quotes.items():
+        say(f"{what}: USD {usd:.2f}")
+    if total > max_usd:
+        raise SystemExit(f"USD {total:.2f} is over --max-usd {max_usd:.2f}: nothing bought")
+    with open(os.path.join(folder, "request.json"), "w") as f:
+        json.dump({"roots": sorted(roots), "end": end.isoformat()}, f)
+    for schema in files:
+        path = os.path.join(folder, f"{schema}.csv.zst")
+        data = {
+            **_query(roots, schema, START, end),
+            **CSV_PARAMS,
+            "stype_out": "instrument_id",
+            "compression": "zstd",
+        }
         with client.stream("POST", API + "timeseries.get_range", data=data) as r:
             _check(r, schema)
             with open(path + ".part", "wb") as f:
                 for chunk in r.iter_bytes(1 << 20):
                     f.write(chunk)
         os.replace(path + ".part", path)
-    path = os.path.join(folder, "definition.csv")
-    if columnar.exists(path):
-        say("definition: kept")
+    if not days:
         return
     rows = []
-    for day in month_starts(START + timedelta(days=1), end):
+    for day in days:
         data = {**_query(roots, "definition", day, day + timedelta(days=1)), **CSV_PARAMS}
         r = client.post(API + "timeseries.get_range", data=data)
         _check(r, f"definition {day}")
         for row in csv.DictReader(io.StringIO(r.text)):
             if row["instrument_class"] == "F" and outright(row["raw_symbol"], roots):
                 rows.append({"symbol": row["raw_symbol"], "expiry": row["expiration"][:10]})
-    columnar.write_rows(path, ["symbol", "expiry"], rows)
+    columnar.write_rows(definitions, ["symbol", "expiry"], rows)
     say(f"definition: {len(rows)} rows")
 
 
@@ -257,7 +308,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("action", choices=["download"])
     p.add_argument("roots", help="comma-separated CME roots, e.g. ES,RTY,ZN,GC,SI,CL,6E,6A")
     p.add_argument("--end", type=date.fromisoformat, default=date.today() - timedelta(days=3))
-    p.add_argument("--max-usd", type=float, default=25.0, help="most one file may cost")
+    p.add_argument("--max-usd", type=float, default=25.0, help="most the download may cost")
     p.add_argument("--env-file", default="../.env")
     args = p.parse_args(argv)
     with httpx.Client(auth=(api_key(args.env_file), ""), timeout=600) as client:
