@@ -303,7 +303,10 @@ contents (PR #88 wiped the backtest data this way).
   next poll asks again), `polling` (`poll_until`), `ticks` (`round_to_tick`:
   every order price is snapped to $0.01 at or above $1 and $0.0001 below),
   `contracts` (qualified stock + option contract cache, with each option's
-  IB market rule), `option_math` / `trend_regime` / `option_strategies` (pure
+  IB market rule; futures chains by market, once a day, and futures by conId), `futures` (pure: the
+  futures markets' table with what IB's contract details lack: sector, delivery, months held, roll rule;
+  `active_contract` = the contract held on a day, the next from its roll day; `globex_open`),
+  `option_math` / `trend_regime` / `option_strategies` (pure
   options pricing, regime classification and strategy catalog), `market_calendar`
   (RTH/EXT/OVERNIGHT/CLOSED with NYSE holidays and early closes,
   `session_end`, and `close_shifted` so close-anchored times like a 15:55
@@ -535,6 +538,14 @@ contents (PR #88 wiped the backtest data this way).
   a recording: IB keeps no history, and dates move. IB allows that scan at some times and not at others ("not allowed"): then nothing is saved, run it
   again later. Both in `after_close.sh` step 8b, `BackendClient.short_interest` /
   `next_earnings`, MCP `get_short_interest` / `get_earnings`, and the simulator, as known before the simulated day
+- Futures, read only (`/futures/*`, `services/futures_service.py`, `core/futures.py`): the markets table
+  (`/futures/markets`: 13 CME micros, 9 of them the trend plan's core), each market's live contracts from IB's
+  contract details (`contracts.future_chain`, once a day; micro silver is IB symbol SI, class SIL), the
+  contract to hold today and its roll day (`/futures/active/{root}`: 5 business days before the last trade
+  date, physically delivered metals 3 before first notice), a contract's bars and quote by conId, and the
+  account's futures positions. No futures orders, and close-all / the kill switch know stock only. IB serves
+  the live contracts' daily bars, its continuous series ~3-4 years back and no expired 2020 contract (probed
+  12-27); quotes need the account's CME real-time data (error 354 without it)
 - Options (`/options/*`, `services/option_service.py`):
   - Chain (`GET /options/chain/{symbol}`: SMART expirations + strikes of the
     symbol's own trading class, cached 1 h; `?expiry=` = that expiration's own strikes, not the

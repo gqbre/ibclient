@@ -18,6 +18,7 @@ from app.api import (
     backtests,
     company_events,
     fundamentals,
+    futures,
     health,
     market,
     news,
@@ -168,6 +169,7 @@ app.include_router(health.router)
 app.include_router(account.router)
 app.include_router(orders.router)
 app.include_router(options.router)
+app.include_router(futures.router)
 app.include_router(positions.router)
 app.include_router(watchlist.router)
 app.include_router(market.router)

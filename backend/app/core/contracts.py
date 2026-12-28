@@ -1,9 +1,12 @@
 import asyncio
 import logging
+from datetime import date
 
-from ib_async import Index, Option, Stock
+from ib_async import Contract, Future, Index, Option, Stock
 
+from app.core import market_calendar
 from app.core.errors import NotFoundError
+from app.core.futures import FutureContract, Market
 from app.core.ib_connection import ib_connection, ib_request
 
 log = logging.getLogger(__name__)
@@ -22,6 +25,9 @@ class ContractCache:
         self._options: dict[tuple, tuple[Option, int | None]] = {}
         # (symbol, expiry, tradingClass) -> the strikes IB lists for that expiration
         self._expiry_strikes: dict[tuple, list[float]] = {}
+        # futures root -> (day asked, its chain); conId -> the qualified IB contract
+        self._future_chains: dict[str, tuple[date, list[FutureContract]]] = {}
+        self._futures: dict[int, Contract] = {}
 
     async def stock(self, symbol: str, exchange: str = "SMART") -> Stock:
         """Qualified stock contract routed to ``exchange``.
@@ -145,9 +151,74 @@ class ContractCache:
             self._expiry_strikes[key] = sorted(strikes)
         return sorted(strikes)
 
+    async def future_chain(self, m: Market) -> list[FutureContract]:
+        """Every live contract of a futures market, by expiry, from IB's contract details: asked
+        once a day (a new contract is listed as one expires), an empty answer not cached. Also
+        fills the conId cache that ``future`` reads."""
+        today = market_calendar.now_ny().date()
+        cached = self._future_chains.get(m.root)
+        if cached is not None and cached[0] == today:
+            return cached[1]
+        ib = ib_connection.server_ib("contract lookups are unavailable")
+        request = Future(
+            m.symbol, exchange=m.exchange, currency="USD", tradingClass=m.trading_class
+        )
+        details = await ib_request(ib.reqContractDetailsAsync(request), f"futures of {m.root}")
+        chain = []
+        for d in details or []:
+            c = d.contract
+            if not c or c.secType != "FUT" or c.tradingClass != m.trading_class:
+                continue
+            expiry = _ib_date(c.lastTradeDate or c.lastTradeDateOrContractMonth)
+            if expiry is None:
+                continue
+            self._futures[c.conId] = c
+            chain.append(
+                FutureContract(
+                    con_id=c.conId,
+                    root=m.root,
+                    local_symbol=c.localSymbol,
+                    expiry=expiry,
+                    multiplier=float(c.multiplier or 0),
+                    min_tick=float(d.minTick or 0),
+                    exchange=c.exchange,
+                    trading_class=c.tradingClass,
+                )
+            )
+        chain.sort(key=lambda c: c.expiry)
+        if chain:
+            self._future_chains[m.root] = (today, chain)
+        return chain
+
+    async def future(self, con_id: int) -> Contract:
+        """The qualified futures contract with this conId (cached; one IB lookup otherwise)."""
+        cached = self._futures.get(con_id)
+        if cached is not None:
+            return cached
+        ib = ib_connection.server_ib("contract lookups are unavailable")
+        details = await ib_request(
+            ib.reqContractDetailsAsync(Contract(conId=con_id)), f"contract {con_id}"
+        )
+        matches = [d.contract for d in details or [] if d.contract and d.contract.secType == "FUT"]
+        if len(matches) != 1:
+            raise NotFoundError(f"No futures contract with conId {con_id}")
+        self._futures[con_id] = matches[0]
+        return matches[0]
+
     def option_market_rule(self, contract) -> int | None:
         """Market rule id (price increments) of a cached option contract."""
         return next((rule for c, rule in self._options.values() if c.conId == contract.conId), None)
+
+
+def _ib_date(text: str | None) -> date | None:
+    """IB's YYYYMMDD (a month alone, YYYYMM, is no date: None)."""
+    text = (text or "").strip()
+    if len(text) < 8:
+        return None
+    try:
+        return date(int(text[:4]), int(text[4:6]), int(text[6:8]))
+    except ValueError:
+        return None
 
 
 def _market_rule(details, exchange: str) -> int | None:
