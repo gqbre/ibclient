@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections.abc import Iterable, Iterator
 from compression import zstd
 from datetime import date, timedelta
@@ -46,12 +47,16 @@ DATASET = "GLBX.MDP3"
 START = date(2010, 6, 6)  # the dataset's first day
 SETTLEMENT = "3"  # stat_type
 SCHEMAS = ("ohlcv-1d", "statistics")
+TRIES, RETRY_SECONDS = 5, 5.0
+
+
+CONTRACT = re.compile(r"(.+)[FGHJKMNQUVXZ]\d\d?")  # a single contract: not a spread
 
 
 def outright(symbol: str, roots: Iterable[str]) -> str | None:
     """The root of a single contract's symbol (ESM0 -> ES); None for spreads and other roots.
     A contract listed while its one-digit symbol was still in use carries two (NGN25)."""
-    m = re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d\d?", symbol)
+    m = CONTRACT.fullmatch(symbol)
     return m[1] if m and m[1] in set(roots) else None
 
 
@@ -144,7 +149,7 @@ def load_settlements(roots: list[str], folder: str = VENDOR_DIR) -> dict[tuple, 
     held = [r["symbol"] for r in columnar.dict_rows(path)] if columnar.exists(path) else []
     missing = [r for r in roots if not any(outright(s, (r,)) for s in held)]
     if missing:
-        have = {m[1] for s in held if (m := re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d", s))}
+        have = {m[1] for s in held if (m := CONTRACT.fullmatch(s))}
         found = settlements(read_zst(os.path.join(folder, "statistics.csv.zst")), have | set(roots))
         columnar.write_rows(
             path,
@@ -205,6 +210,21 @@ def _check(r: httpx.Response, what: str) -> None:
         raise SystemExit(f"{what}: {r.status_code} {r.text[:300]}")
 
 
+def _post(client: httpx.Client, path: str, data: dict) -> httpx.Response:
+    """A small request, asked again after a dropped connection or a server error: the definitions are
+    some 200 of them, and one that fails would lose (and bill again) all those before it. The big
+    files are not retried: each attempt is billed."""
+    for attempt in range(1, TRIES):
+        try:
+            r = client.post(API + path, data=data)
+            if r.status_code < 500:
+                return r
+        except httpx.TransportError:
+            pass
+        time.sleep(RETRY_SECONDS * attempt)
+    return client.post(API + path, data=data)
+
+
 def month_starts(first: date, end: date) -> Iterator[date]:
     """``first``, then the first weekday of each later month before ``end``."""
     day = first
@@ -227,7 +247,7 @@ def bought(folder: str) -> tuple[set[str], date | None] | None:
     path = os.path.join(folder, "definition.csv")
     if columnar.exists(path):
         symbols = (r["symbol"] for r in columnar.dict_rows(path))
-        return {m[1] for s in symbols if (m := re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d", s))}, None
+        return {m[1] for s in symbols if (m := CONTRACT.fullmatch(s))}, None
     if any(os.path.exists(os.path.join(folder, f"{s}.csv.zst")) for s in SCHEMAS):
         raise SystemExit(
             f"{folder}: can't tell which markets these files hold: use an empty folder"
@@ -261,7 +281,7 @@ def download(
     days = [] if columnar.exists(definitions) else list(month_starts(START + timedelta(1), end))
 
     def price(query: dict, what: str) -> float:
-        quote = client.post(API + "metadata.get_cost", data=query)
+        quote = _post(client, "metadata.get_cost", query)
         _check(quote, f"{what} price")
         return float(quote.text)
 
@@ -296,7 +316,7 @@ def download(
     rows = []
     for day in days:
         data = {**_query(roots, "definition", day, day + timedelta(days=1)), **CSV_PARAMS}
-        r = client.post(API + "timeseries.get_range", data=data)
+        r = _post(client, "timeseries.get_range", data)
         _check(r, f"definition {day}")
         for row in csv.DictReader(io.StringIO(r.text)):
             if row["instrument_class"] == "F" and outright(row["raw_symbol"], roots):

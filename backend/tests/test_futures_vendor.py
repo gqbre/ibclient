@@ -297,3 +297,23 @@ def test_a_contract_listed_with_two_year_digits_is_kept():
     assert [c.local_symbol for c in chain] == ["2025:NGN5"]
     assert chain[0].month_code == "N"
     assert list(bars["2025:NGN5"]) == ["2025-05-01"]
+
+
+def test_one_bad_answer_does_not_lose_the_definitions_already_fetched(tmp_path, monkeypatch):
+    monkeypatch.setattr(fv, "RETRY_SECONDS", 0)
+    vendor, failed = Vendor(), []
+
+    def flaky(request):
+        form = dict(httpx.QueryParams(request.content.decode()))
+        first_of_july = (form["schema"], form["start"]) == ("definition", "2010-07-01")
+        if first_of_july and request.url.path.endswith("get_range") and len(failed) < 2:
+            failed.append(1)
+            if len(failed) == 1:
+                raise httpx.ReadError("reset by peer", request=request)
+            return httpx.Response(502, text="bad gateway")
+        return vendor.handler(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(flaky))
+    fv.download(client, ["ES"], date(2010, 9, 1), str(tmp_path), say=lambda *_: None)
+    assert len(failed) == 2
+    assert fv.load_expiries(str(tmp_path)) == {"ESH7": [date(2027, 3, 19)]}
