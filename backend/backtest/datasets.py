@@ -222,7 +222,8 @@ CATALOG: list[Dataset] = [
     _mkt(
         "futures",
         "futures daily bars per contract + each market's back-adjusted series (futures_data.py); IB "
-        "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched",
+        "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched; databento/ = "
+        "bought history (futures_vendor.py), licensed to its buyer: never publish it",
         "python -m backtest fetch --futures MES,M2K,10Y,2YY,MGC,SIL,MCL,M6E,M6A",
     ),
     # --- derived ---------------------------------------------------------------------------
