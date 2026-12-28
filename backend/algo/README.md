@@ -772,7 +772,9 @@ REGISTRY R119), then judged on 2017-2026 against the book without it, 61 stocks 
 | Trades | 3,795 | 1,581 |
 
 Better than before, not a proven edge: t 0.68 where 2.7 would be needed after 15 tries, on stocks picked in
-2026. `research/judges/pairs_pit_judge.py` (R120) asks the same on the index as it was. The ETF pairs
+2026. `research/judges/pairs_pit_judge.py` (R120) asked the same on the S&P 500 as it was, 2008-2026, without those 61: +$13,020
+against -$10,080 (Tiered; +$8,557 against -$24,089 at Fixed), but FAILED its own rule, since the gain doesn't survive costs
+1.5 times larger (IB prices only a median 41% of the index's members there). The ETF pairs
 made $24 in those ten years (Tiered; -$312 at Fixed), and none of four other rules for them held up, so
 the dashboard starts the algo with `PAIR_ETF=0`: no new ETF pair opens, and one still held is managed
 to its own exit, also after a restart.
