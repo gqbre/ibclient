@@ -152,7 +152,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R113 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
-| R116 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R116 | 2026-12-27 | H-FTREND: does long/short daily trend on eight futures markets (whole micro contracts, $170k) earn after fees, slippage and rolls? | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | 3 (main + 2 told, not deciding) | yes | FAIL | 2011-05..2026-12: +$12,011 (+0.44%/yr) t 0.60, needed 2.13; halves +11,580 / +430; at 2x costs +7,958. Told: crossovers t 1.11, sign only t 1.26. Whole contracts too big for $170k in several markets (silver held 152 of 4,055 days) | judges/futures_trend.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -184,6 +184,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
+| CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | H-FTREND 3 (R116) | 3 |
 <!-- variants:end -->
 
 ## Adding an experiment
