@@ -366,6 +366,25 @@ daily correlation 0.996, tracking error 1.5%/y, +0.9%/y ahead (RSP's fee
 and the survivorship that remains); a low-vol N100 / 252-day, inverse-vol,
 quarterly strategy vs SPLV: 0.993, 1.7%/y, +0.5%/y.
 
+## Futures daily history (`futures_data.py`)
+
+`python -m backtest fetch --futures MES,MGC,10Y` asks the running backend for every contract of the
+months each market holds (`app/core/futures.py`), the expired ones IB still lists included (about two
+years back), and writes `backtest/data/futures/<ROOT>/`: `contracts.json` (every contract seen, also
+after IB stops listing it), `<LOCAL>.parquet` per contract (daily bars with volume: IB pads the days
+before a contract traded with flat zero-volume bars) and `continuous.parquet`. An expired contract is
+fetched once.
+
+The continuous series holds on each day the contract `futures.active_contract` names (the call the
+algo will make) and is back-adjusted by difference: at each roll the new contract's close minus the
+old one's on the last day both traded is added to every earlier price (`adj_*` columns; `open` ..
+`close` stay the held contract's own prices, for P&L). It starts on the first listed contract's roll
+day. `fetch` reports a roll whose contracts share no day (adjusted by 0) and counts business days the
+held contract has no bar. Checked 12-27 against IB's own continuous MES (`CONTFUT`), which IB adjusts
+by ratio: within each contract held, IB's price / ours was constant to 2.2e-4, so both hold the same
+contracts on the same days. IB's history is too short for a judge (MES from 2025-03); a vendor's
+files would be imported beside it.
+
 ## Simulated vs real fills
 
 **Fees in the checks.** Every real trade carries `pnl` / `fees` as IB charged them and

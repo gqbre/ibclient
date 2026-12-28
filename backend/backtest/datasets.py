@@ -219,6 +219,12 @@ CATALOG: list[Dataset] = [
     _mkt("rsi*", "RSI pullback daily"),
     _mkt("soxl_*", "SOXL / SOXS bars"),
     _mkt("optvol", "option volume probes"),
+    _mkt(
+        "futures",
+        "futures daily bars per contract + each market's back-adjusted series (futures_data.py); IB "
+        "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched",
+        "python -m backtest fetch --futures MES,M2K,10Y,2YY,MGC,SIL,MCL,M6E,M6A",
+    ),
     # --- derived ---------------------------------------------------------------------------
     Dataset(
         "backtest/results/*",

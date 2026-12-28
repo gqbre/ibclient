@@ -171,6 +171,7 @@ python -m backtest calibrate                       # simulated vs recorded books
 python -m backtest spreads --data backtest/data/ext  # simulated vs recorded quoted spreads, by session window
 python -m backtest daily tsmom --data backtest/data/xasset --split 2019-07-01   # daily-close strategy vs SPY and 60/40
 python -m backtest fetch --data backtest/data/vix --daily "20 Y" --index VIX,VIX3M,VIX9D   # CBOE index closes as signals
+python -m backtest fetch --futures MES,MGC,10Y   # futures: every contract's daily bars IB still has (expired ones ~2 years back), each market's back-adjusted series (backtest/futures_data.py, backtest/data/futures/<ROOT>/)
 python -m backtest fetch --scans 2026-11-24 --ext   # bars for every name the Scan Recorder saved that day
 python -m backtest fetch --news AAPL,NVDA,TSLA       # add headlines to backtest/data/news/<SYM>.jsonl (IB keeps ~6 months: run at least monthly)
 python -m backtest daily vix_term --data backtest/data/vix --schedule daily --split 2019-07-01   # VIX/VIX3M timing of SPY
