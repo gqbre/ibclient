@@ -154,7 +154,9 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R116 | 2026-12-27 | H-FTREND: does long/short daily trend on eight futures markets (whole micro contracts, $170k) earn after fees, slippage and rolls? | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | 3 (main + 2 told, not deciding) | yes | FAIL | 2011-05..2026-12: +$12,011 (+0.44%/yr) t 0.60, needed 2.13; halves +11,580 / +430; at 2x costs +7,958. Told: crossovers t 1.11, sign only t 1.26. Whole contracts too big for $170k in several markets (silver held 152 of 4,055 days) | judges/futures_trend.py |
 | R121 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
-| R122 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R122 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 <!-- registry:end -->
 
 ## Variants tried per dataset
