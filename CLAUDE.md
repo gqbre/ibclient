@@ -1244,6 +1244,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   `realized=` = IB's realized P&L of that order's fills after both commissions (`fills.read_order_realized`),
   which `scripts/pnl_check.py` reads; an `est.` against IB's average cost until IB reports it, or when the
   order also opened shares.
+  Off on paper since R119 (`PAIR_ETF=0` in `run_env`): no new ETF pair, a held one keeps its exits.
   Market-neutral, holds multi-day, needs a margin account that can short the
   ETFs.
   Residual book (on by default, `PAIR_RESIDUAL=0` off): Avellaneda & Lee's
@@ -1255,7 +1256,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   within ~30 days; s = (X - m) / sigma_eq with today's quote mid as the close.
   |s| > `PAIR_RESIDUAL_ENTRY_S` (1.5) opens the stock against its residual
   (`PAIR_RESIDUAL_NOTIONAL`, $2,000), a long closes above s -0.5, a short below
-  +0.75, either on an unusable fit; each ETF hedge is -sum(beta x stock $) of
+  +0.75, either on an unusable fit; a side opens only when VIX closed at `PAIR_RESIDUAL_MIN_VIX` (20) or more the
+  session before (R119: 2017-26 net +$4,027 vs -$5,454 without, t 0.68; no VIX bar = nothing opens); each ETF hedge is -sum(beta x stock $) of
   the stocks held after the day's orders, re-sized past 5%. The book is the
   algo's owned positions, so a restart resumes it. Evidence
   (`backtest/results/al1`, 20 y daily, 90 names): the pre-registered tune pick

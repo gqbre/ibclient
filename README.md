@@ -136,7 +136,7 @@ dashboard card. None has passed the bar for more than paper trading.
 | `rsi_pullback` | Mean reversion | Multi-day | A small gain over the market's drift in 17 years of daily prices, not proven |
 | `low_close_rebound` | Mean reversion | Overnight | Made money in each year of 2022-26, on days not looked at before; mostly a bet on the market's rebound |
 | `month_end_treasury` | Calendar | 3 days a month | +0.13% a month after fees on 2019-26 daily closes; its test on a sister ETF narrowly missed significance |
-| `pairs_stat_arb` | Market neutral | Multi-day | Lost on ETF and stock pairs |
+| `pairs_stat_arb` | Market neutral | Multi-day | Stock pairs gained a little on 2017-26 prices once they opened only after a VIX of 20, not proven; ETF pairs made about nothing and are off |
 | `agent_releases` | Claude reads results | Overnight | Untested: every call is scored from its first day on |
 | `option_regime` | Defined-risk options | Multi-week | Untested: the backtester has no option history |
 
