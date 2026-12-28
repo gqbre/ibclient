@@ -296,3 +296,37 @@ def test_the_history_route_passes_its_end_to_ib(monkeypatch):
     assert api_request("GET", "/futures/history/5").status_code == 200
     assert seen == ["20250322-03:59:59", ""]  # the end of 03-21 in New York, as UTC
     assert api_request("GET", "/futures/history/5?end=soon").status_code == 400
+
+
+@pytest.mark.parametrize("answer", ["nothing", "short"])
+def test_an_expired_contract_is_asked_again_until_its_bars_reach_the_expiry(tmp_path, answer):
+    """IB answers with an empty list while it refuses history (a second login)."""
+    days = _weekdays(date(2027, 3, 1), date(2027, 6, 30))
+    whole = _ib_bars([d for d in days if d <= date(2027, 6, 17)], 110.0)
+    bars = {1: _ib_bars(days[:15], 100.0), 2: [] if answer == "nothing" else whole[:20]}
+    backend = Backend([_row(H7), _row(M7), _row(U7)], bars | {3: _ib_bars(days, 130.0)})
+    kw = dict(today=date(2027, 7, 1), say=lambda *_: None)
+    kw["transport"] = httpx.MockTransport(backend.handler)
+    missed = fd.fetch("http://x", ["MES"], str(tmp_path), **kw)
+    assert any(line.startswith("MES MESM7: expired 2027-06-18, bars end") for line in missed)
+    backend.bars[2] = whole
+    backend.asked.clear()
+    missed = fd.fetch("http://x", ["MES"], str(tmp_path), **kw)
+    assert "/futures/history/2" in [p for p, _ in backend.asked]
+    assert not any("expired" in line for line in missed)
+    backend.asked.clear()
+    fd.fetch("http://x", ["MES"], str(tmp_path), **kw)
+    assert "/futures/history/2" not in [p for p, _ in backend.asked]  # final now
+
+
+def test_every_roll_shifts_all_the_prices_before_it():
+    """Two rolls: both gaps add up in the oldest prices."""
+    days = _weekdays(date(2027, 3, 1), date(2027, 9, 30))
+    z7 = _c("MESZ7", date(2027, 12, 17), 4)
+    bars = {"MESH7": _bars(days[:15], 100.0), "MESM7": _bars(days, 110.0)}
+    bars |= {"MESU7": _bars(days, 130.0), "MESZ7": _bars(days, 160.0)}
+    out = fd.stitch(MES, [H7, M7, U7, z7], bars)
+    assert [r["gap"] for r in out.rolls] == [pytest.approx(20.0), pytest.approx(30.0)]
+    assert out.rows[0]["adj_close"] - out.rows[0]["close"] == pytest.approx(50.0)
+    adj = [r["adj_close"] for r in out.rows]
+    assert all(b - a == pytest.approx(1.0) for a, b in itertools.pairwise(adj))

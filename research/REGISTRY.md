@@ -153,9 +153,14 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R113 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
-| R116 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R116 | 2026-12-27 | H-FTREND: does long/short daily trend on eight futures markets (whole micro contracts, $170k) earn after fees, slippage and rolls? | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | 3 (main + 2 told, not deciding) | yes | FAIL | 2011-05..2026-12: +$12,011 (+0.44%/yr) t 0.60, needed 2.13; halves +11,580 / +430; at 2x costs +7,958. Told: crossovers t 1.11, sign only t 1.26. Whole contracts too big for $170k in several markets (silver held 152 of 4,055 days) | judges/futures_trend.py |
 | R117 | 2026-12-28 | H-OPTREG2: a better option_regime (7 candidates: narrowing, exits, credit only, bull puts with and without a premium gate, bull calls), net above zero and above shipped? | option prices modelled from the volatility indexes; SPY, QQQ, GLD, TLT daily, tune 2009-07..2016, judge 2017..2026-12-24 | 7 | yes | FAIL | tune: every candidate loses after costs (shipped -$4,847 on 314 trades, best -$1,311 on 259), so no pick and the judge years unread by this rule | judges/option_regime_judge.py |
 | R118 | 2026-12-28 | H-OPTREG2 by the relative rule (added after R117's tune, before the judge years were read): bull call spreads in uptrends only, against shipped | as R117 | 13: R117's 7, 6 neighbours | yes | PASS | better than current: $+13.21 a trade (-$6.77 on 355 trades vs -$19.98 on 415; net -$2,402 vs -$8,292); 6 of 6 neighbours, without its best year and under every stress; no edge: t -0.95 vs bar 2.71, and nothing left after a delta hedge even at mid prices without fees | judges/option_regime_judge.py |
+| R121 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R122 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R125 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -187,6 +192,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
+| CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | H-FTREND 3 (R116) | 3 |
 | option prices modelled from the volatility indexes 2008-26 | 13 (R117, R118), and R13's, not recorded | 14 |
 <!-- variants:end -->
 

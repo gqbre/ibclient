@@ -740,7 +740,8 @@ class TurnDayAlgo:
         log(
             f"[{symbol}] {price / before.close - 1:+.2%} since yesterday's {before.close:.2f} "
             f"(range {before.day_range:.2%}, yesterday {before.ret:+.2%}), pausing: "
-            f"{action} {shares} @ {limit_price:.2f} stop {stop:.2f}"
+            f"{action} {shares} @ {limit_price:.2f} stop {stop:.2f} "
+            f"(risk ${abs(limit_price - stop) * shares:,.0f} to the stop)"
         )
         # One bracket: the stop is live at the broker the instant the entry fills.
         result = await self.backend.enter_with_stop(symbol, action, shares, limit_price, stop)

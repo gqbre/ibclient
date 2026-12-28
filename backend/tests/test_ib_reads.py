@@ -76,6 +76,31 @@ def headline(at, text, code="DJ-N"):
     return NS(time=at, providerCode=code, articleId=f"{code}${at:%H%M}", headline=text)
 
 
+def test_a_headline_request_tws_lost_is_asked_another_way(ib):
+    """After an outage TWS left one request unanswered for good, but answered the same asked for one more."""
+
+    def lost(con_id, providers, start, end, count):
+        if count in lost_counts:
+            raise TimeoutError
+        return [
+            headline(datetime(2026, 12, 23, 14, minute), f"h{minute}") for minute in range(count)
+        ]
+
+    lost_counts = {10}
+    ib.answers |= {"reqNewsProvidersAsync": [DJ], "reqHistoricalNewsAsync": lost}
+    service = NewsService()
+    with pytest.raises(UpstreamTimeoutError):
+        asyncio.run(service.get_headlines("AAPL", total_results=10))
+    rows = asyncio.run(service.get_headlines("AAPL", total_results=10))
+    assert ib.asked[-1][1][-1] == 11
+    assert [r["headline"] for r in rows] == [f"h{m}" for m in range(10, 0, -1)]  # the newest ten
+    lost_counts.add(11)  # a second outage takes that one too
+    with pytest.raises(UpstreamTimeoutError):
+        asyncio.run(service.get_headlines("AAPL", total_results=10))
+    assert len(asyncio.run(service.get_headlines("AAPL", total_results=10))) == 10
+    assert ib.asked[-1][1][-1] == 12
+
+
 def test_headlines_come_newest_first_in_utc_without_ibs_prefix(ib):
     """IB stamps them in UTC without saying so, oldest first, Dow Jones' with its own tags in front."""
     ib.answers |= {

@@ -395,8 +395,9 @@ is bought per download (`DATABENTO_API_KEY` in `.env`):
 python -m backtest.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A   # about USD 22 for all of it, 4 GB
 ```
 
-Each file's price is asked first and nothing over `--max-usd` (25) is fetched; a file already there is
-kept. Daily bars (UTC days), the exchange's statistics (only settlements are read, into
+Everything still to buy is priced first and nothing is bought when the total is over `--max-usd` (25);
+a file already there is kept, and `request.json` names the markets the folder holds: asking for another
+one there is refused. Daily bars (UTC days), the exchange's statistics (only settlements are read, into
 `settle.parquet`) and each symbol's last trade date, sampled monthly: the full definition history
 costs as much as everything else. `futures_vendor.series(markets)` gives `futures_data.stitch`'s
 series with a day's close = the settlement, and `futures_sim.simulate` runs a forecast over several

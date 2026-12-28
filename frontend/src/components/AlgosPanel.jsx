@@ -421,8 +421,14 @@ const CONFIRM = {
   start: (a, live) => ({
     title: `Start ${a.title}?`,
     label: 'Start',
-    tone: (live || a.stage === 'retired') && a.trades !== false ? 'danger' : 'primary',
-    body: a.trades === false ? (
+    tone: (live || a.stage === 'retired') && a.trades !== false && a.orders !== false ? 'danger' : 'primary',
+    body: a.orders === false ? (
+      <>
+        Launches <code className="num">{a.script}</code> as a background process on this machine. It places <b>no orders</b>: it only
+        works out and logs what it would hold, and keeps running until you stop it, even if the backend restarts.
+        <Costs of={a} />
+      </>
+    ) : a.trades === false ? (
       <>
         Launches <code className="num">{a.script}</code> as a background process on this machine. It places <b>no orders</b>: it only
         reads and records during {a.sessions.join(' / ')}, and keeps running until you stop it, even if the backend restarts.
