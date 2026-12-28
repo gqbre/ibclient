@@ -8,8 +8,10 @@ two years back, probed 2026-12-27), and saves per market::
     backtest/data/futures/<ROOT>/<LOCAL>.parquet       its daily bars (rows with volume only)
     backtest/data/futures/<ROOT>/continuous.parquet    the stitched series (``stitch``)
 
-``contracts.json`` keeps contracts IB has stopped listing, and an expired contract's bars are
-fetched once: IB drops them after about two years, so the folder is backed up (market tier).
+``contracts.json`` keeps contracts IB has stopped listing, A contract is fetched
+until one fetch after its expiry (then marked ``final`` there), and new bars are merged into the
+saved ones: IB drops expired contracts after about two years, so the folder is backed up (market
+tier).
 
 ``stitch`` holds on each day the contract ``app/core/futures.active_contract`` names, the same
 call the algo will make, and back-adjusts by difference: at each roll, the new contract's close
@@ -194,6 +196,12 @@ def _wanted(m: fut.Market, chain: list[fut.FutureContract], today: date) -> list
     return [c for c in held if c.expiry <= last]
 
 
+def _save_contracts(path: str, known: dict) -> None:
+    with open(path + ".tmp", "w") as f:
+        json.dump(known, f, indent=1, sort_keys=True)
+    os.replace(path + ".tmp", path)
+
+
 def rebuild(base: str, root: str) -> Stitched:
     """Stitch a market again from its saved contracts and bars, and save the series."""
     m = fut.MARKETS[root]
@@ -248,6 +256,7 @@ def fetch(
             except FileNotFoundError:
                 known = {}
             for row in data["contracts"]:
+                final = known.get(row["localSymbol"], {}).get("final", False)
                 known[row["localSymbol"]] = {
                     k: row[k]
                     for k in (
@@ -260,16 +269,14 @@ def fetch(
                         "exchange",
                         "tradingClass",
                     )
-                }
-            with open(path + ".tmp", "w") as f:
-                json.dump(known, f, indent=1, sort_keys=True)
-            os.replace(path + ".tmp", path)
+                } | ({"final": True} if final else {})
+            _save_contracts(path, known)
             chain = sorted((_contract(r) for r in known.values()), key=lambda c: c.expiry)
             got = 0
             for c in _wanted(m, chain, today):
                 bars_path = os.path.join(folder, f"{c.local_symbol}.csv")
-                if c.expiry < today and columnar.exists(bars_path):
-                    continue  # an expired contract's bars don't change
+                if known[c.local_symbol].get("final"):
+                    continue  # fetched after its expiry: these bars don't change
                 rows, error = get(
                     f"/futures/history/{c.con_id}",
                     duration="1 Y",
@@ -282,8 +289,16 @@ def fetch(
                     {k: b[k] for k in BAR_COLUMNS} for b in rows["bars"] if b.get("volume")
                 ]  # IB pads days before a contract traded with flat, zero-volume bars
                 if kept:
-                    columnar.write_rows(bars_path, BAR_COLUMNS, kept)
+                    # merged, never replaced: IB's year back from today, or what it still has of
+                    # an old contract, can start later than what an earlier run saved
+                    saved = load_bars(base, root, c.local_symbol)
+                    saved.update({b["date"]: {k: b[k] for k in BAR_COLUMNS[1:]} for b in kept})
+                    merged = [{"date": d, **saved[d]} for d in sorted(saved)]
+                    columnar.write_rows(bars_path, BAR_COLUMNS, merged)
                     got += 1
+                if c.expiry < today:
+                    known[c.local_symbol]["final"] = True
+                    _save_contracts(path, known)
             out = rebuild(base, root)
             first = out.rows[0]["date"] if out.rows else "-"
             last = out.rows[-1]["date"] if out.rows else "-"

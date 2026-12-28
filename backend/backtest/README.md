@@ -372,8 +372,8 @@ quarterly strategy vs SPLV: 0.993, 1.7%/y, +0.5%/y.
 months each market holds (`app/core/futures.py`), the expired ones IB still lists included (about two
 years back), and writes `backtest/data/futures/<ROOT>/`: `contracts.json` (every contract seen, also
 after IB stops listing it), `<LOCAL>.parquet` per contract (daily bars with volume: IB pads the days
-before a contract traded with flat zero-volume bars) and `continuous.parquet`. An expired contract is
-fetched once.
+before a contract traded with flat zero-volume bars) and `continuous.parquet`. A contract is
+fetched until one run after its expiry, and new bars are merged into the saved ones.
 
 The continuous series holds on each day the contract `futures.active_contract` names (the call the
 algo will make) and is back-adjusted by difference: at each roll the new contract's close minus the
