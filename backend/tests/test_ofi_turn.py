@@ -183,6 +183,10 @@ def test_a_long_from_its_entry_to_the_close(desk):
     (entry,), (stop,) = desk.broker.orders_of("limit", "BUY"), desk.broker.orders_of("stop", "SELL")
     assert pos.side == 1 and pos.shares == entry["quantity"] == int(5000 // entry["limit_price"])
     assert (stop["stop_price"], stop["quantity"]) == (100.0, pos.shares)  # yesterday's close
+    risk = (entry["limit_price"] - 100.0) * entry[
+        "quantity"
+    ]  # the stop is as far as the price has run
+    assert any(f"(risk ${risk:,.0f} to the stop)" in line for line in desk.lines)
     for hour, minute in ((10, 35), (13, 0), (15, 54)):
         assert desk.at(hour, minute, 103.0) is pos
     assert len(desk.broker.orders) == 2, "nothing moves until the close"
