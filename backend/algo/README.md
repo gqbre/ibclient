@@ -432,15 +432,17 @@ $1,500 a trade.
 
 **`ORB_RULE=first5`, the default since 2026-12-29** (after Zarattini/Barbon/Aziz 2024). The range is 9:30–9:35. A symbol is
 traded only if those five minutes had at least the volume they had on average over the last 14 sessions, closed above their
-open, and span 0.15%–3%. The first break of their high is bought until 11:30: the algo looks every 10 s, and a break it finds
-more than a minute late (a late start, three positions open) uses up the day's attempt. The stop goes in with the purchase, a
-tenth of the 14-day average true range under the ask, and nothing moves it; what isn't stopped out is sold at 15:55. Most trades
-lose a little (about five of six are stopped out), a few win a lot.
+open, and span 0.15%–3%. The first break of their high is bought until 11:30: the algo looks at the last price every 2 s and at
+the bars every 10 s (the stop is so near that seconds count: with a look every 10 s it bought 6 bp too high and lost about $0.50
+a day more), and a break it finds more than a minute late (a late start, three positions open) uses up the day's attempt. The
+stop goes in with the purchase, a tenth of the 14-day average true range under the ask, and nothing moves it; what isn't stopped
+out is sold at 15:55. Most trades lose a little (about five of six are stopped out), a few win a lot.
 
-It is not an edge. It was the best of 16 versions on ten large stocks, 2024-09..2025-08; on the year after, not looked at before,
-it lost $1.96 a day at Fixed commissions where the old rule lost $4.23 ($0.33 and $1.48 at Tiered), a difference inside luck (t 0.85),
-and in one half of that year the old rule did better: its test failed, and it runs because it loses less (owner's choice,
-2026-12-28; REGISTRY R128).
+It is not an edge. It was the best of 16 versions on ten large stocks, 2024-09..2025-08, and its test on the year after, not
+looked at before, failed: better than the old rule by $1.15 a day at Tiered (t 0.85), but worse in one half of that year
+(REGISTRY R128). This code itself, replayed in the backtester at Fixed commissions, lost $1.13 a day in the first year (the old
+rule $5.53) and $2.88 in the second (the old rule $3.20): less, but in the year that counts hardly so. It runs as the best
+version found (owner's choice, 2026-12-28).
 
 The saved attempts, the daily loss limit, the 15:55 close, the scan universe and what a restart keeps, all described below, are
 the same for both rules; the range, the volume check, the stop and the ladder below are the old one's.

@@ -185,6 +185,16 @@ def test_back_under_the_high_waits_for_a_minute_and_no_longer(desk):
     assert len(desk.broker.orders_of("stop")) == 1
 
 
+def test_between_two_reads_of_the_bars_the_last_price_tells(desk):
+    desk.at(9, 40, 100.5)
+    asked = len(desk.asked)
+    assert desk.algo._pause() == orb.FIRST_POLL_SECONDS
+    assert desk.at(9, 40, 100.5, second=7) is None
+    assert desk.at(9, 40, 100.7, second=9) and len(desk.asked) == asked
+    desk.at(12, 0, 100.7)
+    assert desk.algo._pause() == orb.CYCLE_SECONDS
+
+
 def test_without_a_look_for_a_while_the_whole_morning_is_read(desk):
     desk.at(9, 35, 100.5)
     desk.at(9, 36, 100.5)

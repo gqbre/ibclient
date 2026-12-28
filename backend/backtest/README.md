@@ -485,11 +485,11 @@ had entered 25 s earlier, lower). Only the fill part is evidence about the
 fill model. `--tally FILE` records elsewhere; `--tally ''` doesn't record (a
 partial-day check, say).
 
-An algo with an entry in `reconcile.EXPECTATIONS` (ORB: -$1.0 net per trade,
+An algo with an entry in `reconcile.EXPECTATIONS` (ORB: -$1.6 net per trade,
 sd $19, 0.2-3 trades a day, worst single loss $25, from its rule on ten large
 names) also gets the forward test's pre-registered checks under the
 totals, each `OK`, `OUTSIDE` or `WAIT` (too few trades or days to judge):
-the real mean per trade against -1.0 +/- 2 sd / sqrt(N), judged from 40
+the real mean per trade against -1.6 +/- 2 sd / sqrt(N), judged from 40
 trades; real trades per day, judged from 5 days; the summed sim - real P&L
 against its noise, 2 sd x sqrt(sim + real trades) / sqrt(2) (outside it, the
 line splits the gap into what the different number of trades explains and what

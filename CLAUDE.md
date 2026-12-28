@@ -1111,9 +1111,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   read by `scripts/pnl_check.py`; an `est.` from the position's average cost until IB reports it).
 - `opening_range_breakout_algo.py` — `ORB_RULE=first5` (`FirstFiveAlgo`, default since 2026-12-29): the first five minutes are the
   range; a symbol trades only if they had at least their mean volume of the last 14 sessions and closed above their open
-  (`sessions_before`: 20 D of 5-min bars, read while the range forms). The first break of their high is bought until 11:30; one
-  found over a minute late burns the day's try (`first_break`, `FIRST_LATE_SECONDS`). Stop 0.10 x the 14-day ATR under the ask, never
-  moved; else out at 15:55. Not an edge: the best of 16 versions, it loses less than the old rule (R128).
+  (`sessions_before`: 20 D of 5-min bars, read while the range forms). The first break of their high is bought until 11:30 (the last
+  price is read every `FIRST_POLL_SECONDS`, the bars every 10 s); one found over a minute late burns the day's try (`first_break`, `FIRST_LATE_SECONDS`). Stop 0.10 x the 14-day ATR under the ask, never
+  moved; else out at 15:55. Not an edge: the best of 16 versions, and it still loses (R128).
   `ORB_RULE=range15` (`OpeningRangeBreakoutAlgo`) = the old rule, whose orders, limits, restart and close the new one uses:
   9:30–9:45 opening range on liquid high-beta names (`ORB_SYMBOLS`, default TSLA/NVDA/AMD/META/QQQ/SPY); buys the
   first volume-confirmed breakout above the range high, sizes off fixed dollar

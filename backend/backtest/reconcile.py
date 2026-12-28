@@ -392,12 +392,12 @@ def env_fingerprint(run_env: dict | None) -> str:
 ALL_PAPER = "all algos on paper, 2026-11-24"
 
 EXPECTATIONS = {
-    # Re-set 2026-12-28 for its new rule (ORB_RULE=first5), before its first day: 627 trades on 487 days
-    # 2024-09..2026-08 of ten large names' 1-minute bars (four of its nine: TSLA, META, QQQ, AVGO), 1.3 a day,
-    # at Fixed -$0.4 each in the year it was chosen on and -$1.6 in the one after, sd $24 and $13 (a few large
-    # wins), worst -$15. The other five symbols weren't in the test.
+    # Re-set 2026-12-28 for its new rule (ORB_RULE=first5), before its first day: the algo itself in the
+    # backtester on ten large names' 1-minute bars (four of its nine: TSLA, META, QQQ, AVGO), 484 days
+    # 2024-09..2026-08, at Fixed: 608 trades (1.3 a day), -$1.6 each, sd $19 (a few large wins), worst -$16.
+    # The other five symbols weren't in the test.
     "orb": Expectation(
-        -1.0,
+        -1.6,
         19.0,
         (0.2, 3.0),
         25.0,

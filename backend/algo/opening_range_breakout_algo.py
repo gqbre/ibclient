@@ -4,8 +4,8 @@
 range. A symbol is traded only if those minutes had at least the volume they had on average over the last 14 sessions
 and closed above their open. The first break of their high is bought, until 11:30; a break found more than a minute
 late is left alone. The stop is a tenth of the 14-day average true range under the purchase, and nothing moves it: a
-trade ends there (five times in six) or at 15:55. No edge: it was chosen because it loses less than the rule before it
-(research/REGISTRY.md, R128).
+trade ends there (five times in six) or at 15:55. No edge: it is the best of 16 versions and still loses, on a year
+not looked at before about as much as the old rule (research/REGISTRY.md, R128).
 
 ``ORB_RULE=range15``: the old rule, until 2026-12-28. Classic intraday momentum on a fixed list of liquid, high-beta
 symbols: build each symbol's 9:30–9:45 opening range, then buy the first
@@ -80,6 +80,9 @@ FIRST_STOP_ATR = 0.10  # the stop, in average true ranges under the purchase
 FIRST_LATE_SECONDS = 120  # from the start of the minute that broke the high: this one or the last
 FIRST_HISTORY = "20 D"  # of 5-minute bars: FIRST_DAYS sessions and today
 FIRST_RETRY_SECONDS = 60  # between two requests for a history that didn't come
+FIRST_POLL_SECONDS = (
+    2  # between looks at the price until 11:30; the bars are read every CYCLE_SECONDS
+)
 FIRST_GAP_SECONDS = 600  # longer since the last look: read the whole morning again
 FIRST_UNIVERSE_AT = time(9, 36)
 
@@ -688,6 +691,10 @@ class OpeningRangeBreakoutAlgo:
             out[symbol] = await self.backend.protect(symbol, int(shares), level, "SELL")
         return out
 
+    def _pause(self) -> float:
+        """Seconds to the next cycle."""
+        return CYCLE_SECONDS
+
     def _describe(self) -> str:
         return f"ladder: BE@{BREAKEVEN_AT_R}R trail@{TRAIL_AT_R}R"
 
@@ -709,7 +716,7 @@ class OpeningRangeBreakoutAlgo:
                 await self._cycle()
             except Exception as e:
                 log(f"cycle error: {e}")
-            await asyncio.sleep(CYCLE_SECONDS)
+            await asyncio.sleep(self._pause())
 
 
 # ---------------------------------------------------------------------------------------------
@@ -834,11 +841,16 @@ class FirstFiveAlgo(OpeningRangeBreakoutAlgo):
         if before is None:
             return
         rng, now = self.ranges.get(symbol), now_ny()
+        since = (now - self._seen[symbol]).total_seconds() if symbol in self._seen else None
+        if rng and since is not None and since < CYCLE_SECONDS:
+            # The stop is so near that seconds count: between two reads of the bars the last price says it.
+            last = (await self.backend.quote(symbol) or {}).get("last")
+            if last and last > rng.high:
+                await self._open_position(symbol, rng, last)
+            return
         # The whole morning when it wasn't looked at just now (a late start, no free place for a while):
         # a break nobody saw is still the first one.
-        seen = self._seen.get(symbol)
-        lately = seen is not None and (now - seen).total_seconds() < FIRST_GAP_SECONDS
-        short = rng is not None and lately
+        short = rng is not None and since is not None and since < FIRST_GAP_SECONDS
         bars = await self._today_bars(symbol, BREAKOUT_CHECK_DURATION if short else "1 D")
         if not bars:
             return
@@ -864,6 +876,9 @@ class FirstFiveAlgo(OpeningRangeBreakoutAlgo):
 
     async def _manage(self, pos: ActivePosition, r_multiple: float) -> None:
         """Nothing moves the stop."""
+
+    def _pause(self) -> float:
+        return FIRST_POLL_SECONDS if self._entry_window() else CYCLE_SECONDS
 
     def _describe(self) -> str:
         return f"first 5 minutes' high, stop {FIRST_STOP_ATR:g} ATR, no ladder"

@@ -123,7 +123,7 @@ def test_check_waits_for_enough_trades_and_flags_what_leaves_the_band():
     assert lines[2] == ("OUTSIDE", "P&L sim - real +180.00 over 80 trades, "
                         "noise +/-139.14: +0.00 from the number of trades (real 40, sim 40), "
                         "+180.00 from the net per trade: check the fill model")  # fmt: skip
-    assert "orb, nine symbols" in reconcile.format_check("orb", lines)
+    assert "orb, first-five-minutes rule" in reconcile.format_check("orb", lines)
 
 
 def test_check_says_when_the_gap_is_the_number_of_trades_not_the_fills():

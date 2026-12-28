@@ -126,7 +126,7 @@ dashboard card. None has passed the bar for more than paper trading.
 | Algo | Style | Horizon | Verdict from its own tests |
 |---|---|---|---|
 | `top_trade_rate` | Order book | Intraday | Entries on Level 2 imbalance; the measured edge (~0.03) is smaller than the spread cost |
-| `orb` | Opening-range breakout | Intraday | Loses less than the rule it replaced, but still loses after commissions |
+| `orb` | Opening-range breakout | Intraday | The best of 16 versions, but it still loses: on a year not looked at before about as much as the rule it replaced |
 | `vwap_reversion` | VWAP breakout | Intraday | Beat the rule it replaced on unseen days, but only about breaks even after costs |
 | `gap_continuation` | Momentum | Intraday | Buying gap-ups lost in every test; selling gap-downs short broke even over 2022-26 |
 | `order_flow_imbalance` | Momentum | Intraday | With a large day that turns against yesterday; replaced an order book scalper that lost on fees. Small gain in the backtest on 2023-26, its last year lost |

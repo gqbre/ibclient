@@ -131,7 +131,7 @@ ALGOS: list[dict] = [
     {
         "key": "orb",
         "stage": "paper",
-        "verdict": "The best of 16 versions: it lost less than the rule it replaced on a year not looked at before, but it still lost.",
+        "verdict": "The best of 16 versions, but it still loses: on a year not looked at before about as much as the rule it replaced.",
         "title": "Opening Range Breakout",
         "script": "opening_range_breakout_algo.py",
         "style": "Breakout",
