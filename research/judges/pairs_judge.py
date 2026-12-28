@@ -7,9 +7,10 @@ relative rule applies (research/README.md), with one condition on top: today's v
 (R09; al1), and trading nothing would beat a loser, so a candidate must also make money.
 
 DATA   Daily bars adjusted for dividends and splits, <DATA>/1day/SYMBOL.csv (the DataStore layout; an optional column
-       `raw_close` = split-adjusted only, used for share counts, fees and spreads). VIX.csv for the state rule.
+       `raw_close` = the price really traded, used for share counts, fees and spreads). VIX.csv for the state rule.
 DAYS   tune 2007-01-01..2016-12-31, judge 2017-01-01..the last bar. The judge years were read before for the shipped
-       rules (al1 to 2025-10; R09), never for these candidates. Signals may look back before the first day.
+       rules (al1 to 2025-10; R09), never for these candidates' rules, though the allocator's test had sized this algo by
+       VIX's state on them ("no better than chance"), so A4 and B4 aren't fully fresh. Signals may look back before the first day.
 TRADES Decided on the day's close and filled at it (the algo decides 15:50-15:57 on live quotes; `--delay` fills one
        session later as a check). Whole shares, the shipped dollars: $1,000 a leg in A, $2,000 a stock in B.
 COSTS  Every order: IBKR's Tiered commission (decides) or Fixed (what paper is billed, reported), the SEC fee on sales,
@@ -40,6 +41,10 @@ PASS   on the judge years, all of: net > 0 and more than the shipped book (Tiere
        the logs are local) + these 10, not decisive for a change (owner's rule 12-11), but no edge may be claimed under it.
        A B pass on these 61 names isn't final: they were chosen in 2026 (survivors), so it needs the point-in-time S&P 500.
 Judge once: `--judge` runs the picks and the shipped books.
+After the tune run and before the judge run, two reviewers (one repeated the four books with its own code) found two cost
+errors, both fixed then, no rule changed: `raw_close` still carried later splits (BKNG 25 times too cheap in 2007, so too
+many shares and fees), and borrow was charged on each stock's share of a sector hedge instead of on the netted short. The
+picks stayed A1 and B4.
 
 Usage (from the repo root): python research/judges/pairs_judge.py DATA --tune | --judge [--fixed] [--delay] [--trades FILE]
 """
@@ -126,13 +131,17 @@ class Ledger:
 
     def mark(self, i: int) -> None:
         """Yesterday's positions earn today's return; shorts pay a day's borrow."""
+        net, size = defaultdict(float), defaultdict(float)  # per symbol: groups' hedges offset
+        for (_, sym), dollars in self.pos.items():
+            net[sym] += dollars
+            size[sym] += abs(dollars)
         for key, dollars in list(self.pos.items()):
             group, sym = key
             a, b = self.px.last[sym][i - 1], self.px.last[sym][i]
             if not (a > 0 and b > 0):
                 continue
             pnl = dollars * (b / a - 1)
-            borrow = BORROW * -dollars * self.cost_x if dollars < 0 else 0.0
+            borrow = BORROW * max(0.0, -net[sym]) * abs(dollars) / size[sym] * self.cost_x
             self.gross += pnl
             self.costs += borrow
             self.net[i][group] += pnl - borrow
