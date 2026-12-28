@@ -1,5 +1,6 @@
 """The futures trend rule (backtest/futures_trend.py) and its shadow (algo/futures_trend_algo.py)."""
 
+import os
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -55,3 +56,10 @@ def test_the_day_is_finished_after_1730_on_weekdays():
     assert at(5, 17, 30) == date(2027, 1, 5)
     assert at(10, 20) == date(2027, 1, 8)  # Sunday evening: Friday
     assert at(4, 9) == date(2027, 1, 1)
+
+
+def test_its_data_folder_does_not_depend_on_where_it_was_started():
+    base = algo.FuturesTrendShadow().base
+    assert os.path.isabs(base)
+    assert base == os.path.join(algo.BACKEND_DIR, "backtest", "data", "futures")
+    assert os.path.basename(algo.BACKEND_DIR) == "backend"
