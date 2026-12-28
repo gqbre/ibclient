@@ -24,6 +24,9 @@ from backtest import futures_data, futures_trend
 from utils import BACKEND_URL, make_logger, now_ny, run_algo
 
 OWNER = "futures_trend"
+# FUTURES_DIR is relative to backend/, where ``python -m backtest`` runs; an algo is started from anywhere
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(BACKEND_DIR, futures_data.FUTURES_DIR)
 START = os.environ.get("FTREND_START", "2026-12-28")  # the first day the forward P&L counts
 CAPITAL = float(os.environ.get("FTREND_CAPITAL", str(futures_trend.CAPITAL)))
 RUN_AT = time(17, 30)  # after CME's 17:00 ET close: the day's bar is final
@@ -68,7 +71,7 @@ def report(series: dict, bars: dict, cutoff: date, start: str = START, capital: 
 
 
 class FuturesTrendShadow:
-    def __init__(self, base: str = futures_data.FUTURES_DIR) -> None:
+    def __init__(self, base: str = DATA) -> None:
         self.base = base
         self.done: date | None = None
 
