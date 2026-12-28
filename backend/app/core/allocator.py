@@ -42,7 +42,7 @@ DECIDED: dict[str, dict[str, str | None]] = {
         "by_risk": None,
     },
     "gap_continuation": {"by_state": "its shorts did worse when stressed", "by_risk": None},
-    "orb": {"by_state": "tested: no better than chance", "by_risk": None},
+    "orb": {"by_state": "tested on its old rule: no better than chance", "by_risk": None},
     "pairs_stat_arb": {
         "by_state": "tested: no better than chance; long and short together, one size for both",
         "by_risk": None,

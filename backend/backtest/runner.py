@@ -46,7 +46,7 @@ from .synth import MarketSim, SimParams
 # headline archive (backtest/news.py).
 ALGOS = {
     "top_trade_rate": ("top_trade_rate_algo", "TopTradeRateAlgo"),
-    "orb": ("opening_range_breakout_algo", "OpeningRangeBreakoutAlgo"),
+    "orb": ("opening_range_breakout_algo", "make_algo"),
     "vwap_reversion": ("vwap_reversion_algo", "VwapReversionAlgo"),
     "gap_continuation": ("gap_continuation_algo", "GapContinuationAlgo"),
     "order_flow_imbalance": ("order_flow_imbalance_algo", "make_algo"),

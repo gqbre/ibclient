@@ -198,7 +198,7 @@ availability and borrow fees, margin, IB rejections, regulatory fees, halts.
 
 | Key | Runs as | Data needed |
 |---|---|---|
-| `top_trade_rate`, `orb`, `vwap_reversion`, `gap_continuation`, `order_flow_imbalance` | one run per day, in parallel | 1-minute RTH bars (`gap_continuation` reads the previous days for its gap and ATR) |
+| `top_trade_rate`, `orb`, `vwap_reversion`, `gap_continuation`, `order_flow_imbalance` | one run per day, in parallel | 1-minute RTH bars (`gap_continuation` reads the previous days for its gap and ATR; `orb` the 14 sessions before each day, without which it doesn't trade; its old rule needs none: `--set RULE=range15`) |
 | `soxl_soxs` | one continuous run | SOXL, SOXS and QQQ 1-minute bars (`fetch --ext`: its stop works in extended hours) with `--hours 04:00-20:00`, plus QQQ `fetch --daily "1 M"` or more for the days before the first; its old rule: `--set env.SOXL_RULE=momentum` |
 | `pairs_stat_arb`, `etf_dual_momentum`, `rsi_pullback`, `month_end_treasury`, `low_close_rebound` | one continuous run | 1-minute bars plus `fetch --daily "2 Y"` for their lookbacks (`low_close_rebound`: also `fetch --daily "2 Y" --index VIX`) |
 
@@ -439,6 +439,9 @@ fills, so run it after the algo's day, with the overrides it ran with:
 python -m backtest reconcile orb --data backtest/data/orb1123 --fetch
 ```
 
+ORB's rule reads the 14 sessions before the day. A folder that gets each day's bars has them; a new one needs
+`fetch --symbols ... --days 16` first, or the simulated side stays without trades.
+
 The algo's pinned dashboard configuration (`run_env` in
 `algo_service.ALGOS`; ORB: the forward test's nine `ORB_SYMBOLS`) is added as
 `env.` overrides unless `--set` names them, so a run started from the
@@ -482,11 +485,11 @@ had entered 25 s earlier, lower). Only the fill part is evidence about the
 fill model. `--tally FILE` records elsewhere; `--tally ''` doesn't record (a
 partial-day check, say).
 
-An algo with an entry in `reconcile.EXPECTATIONS` (ORB: -$1.8 net per trade,
-sd $12.2, 0.5-4 trades a day, worst single loss $25, from its rule on nine
-symbols) also gets the forward test's pre-registered checks under the
+An algo with an entry in `reconcile.EXPECTATIONS` (ORB: -$1.0 net per trade,
+sd $19, 0.2-3 trades a day, worst single loss $25, from its rule on ten large
+names) also gets the forward test's pre-registered checks under the
 totals, each `OK`, `OUTSIDE` or `WAIT` (too few trades or days to judge):
-the real mean per trade against -1.8 +/- 2 sd / sqrt(N), judged from 40
+the real mean per trade against -1.0 +/- 2 sd / sqrt(N), judged from 40
 trades; real trades per day, judged from 5 days; the summed sim - real P&L
 against its noise, 2 sd x sqrt(sim + real trades) / sqrt(2) (outside it, the
 line splits the gap into what the different number of trades explains and what

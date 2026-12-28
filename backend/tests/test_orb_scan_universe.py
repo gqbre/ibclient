@@ -1,4 +1,5 @@
-"""ORB with its universe from a recorded scan, end to end in the backtester."""
+"""ORB with its universe from a recorded scan, end to end in the backtester (ORB_RULE=range15, its old rule; the list of the
+rule it runs: test_orb_first_five.py)."""
 
 import re
 from datetime import date, datetime, time
@@ -35,7 +36,7 @@ def _run(tmp_path, scan_dir, overrides) -> tuple[dict, str]:
             "start": start,
             "end": end,
             "out_dir": str(out),
-            "overrides": overrides,
+            "overrides": {"RULE": "range15"} | overrides,
         }
     )
     return result, (out / "algo.log").read_text()

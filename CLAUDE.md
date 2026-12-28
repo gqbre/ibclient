@@ -1109,8 +1109,13 @@ stop is live the instant the entry fills; the stop is priced off the limit
   Outside RTH it uses session-configured marketable limit orders (overnight routes by `app/core/routing.py`). Each exit, a
   disaster stop's included, logs `pnl=` = IB's realized P&L of its closing fills after both commissions (`fills.exit_realized`,
   read by `scripts/pnl_check.py`; an `est.` from the position's average cost until IB reports it).
-- `opening_range_breakout_algo.py` — 9:30–9:45 opening range on liquid
-  high-beta names (`ORB_SYMBOLS`, default TSLA/NVDA/AMD/META/QQQ/SPY); buys the
+- `opening_range_breakout_algo.py` — `ORB_RULE=first5` (`FirstFiveAlgo`, default since 2026-12-29): the first five minutes are the
+  range; a symbol trades only if they had at least their mean volume of the last 14 sessions and closed above their open
+  (`sessions_before`: 20 D of 5-min bars, read while the range forms). The first break of their high is bought until 11:30; one
+  found over a minute late burns the day's try (`first_break`, `FIRST_LATE_SECONDS`). Stop 0.10 x the 14-day ATR under the ask, never
+  moved; else out at 15:55. Not an edge: the best of 16 versions, it loses less than the old rule (R128).
+  `ORB_RULE=range15` (`OpeningRangeBreakoutAlgo`) = the old rule, whose orders, limits, restart and close the new one uses:
+  9:30–9:45 opening range on liquid high-beta names (`ORB_SYMBOLS`, default TSLA/NVDA/AMD/META/QQQ/SPY); buys the
   first volume-confirmed breakout above the range high, sizes off fixed dollar
   risk with the stop at the range midpoint, ratchets to break-even after all
   costs at +1R and
@@ -1124,7 +1129,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   `~@ ... est.`, only if they don't arrive), which
   `scripts/pnl_check.py` reads. Research option `ORB_UNIVERSE_SCAN` (off by default): the
   day's universe is the top `ORB_UNIVERSE_TOP` (20) of an IB scan (e.g.
-  `SCAN_stVolumeVsAvg5min_DESC`, stocks in play) at 09:46, filtered like the
+  `SCAN_stVolumeVsAvg5min_DESC`, stocks in play) at 09:36 (09:46 with range15), filtered like the
   Scan Recorder, so it backtests on the recordings unchanged.
 - `vwap_reversion_algo.py` — VWAP breakout on deep-liquidity index ETFs (`VWAP_SYMBOLS`, default SPY/QQQ; the key
   keeps its old name; until 2026-12-25 it bought dips below VWAP). Every 30 min from 10:00 it looks at the minute that

@@ -10,6 +10,7 @@ import pytest
 ONE_LOOP = [
     "soxl_soxs_momentum_algo.SoxlSoxsMomentumAlgo",
     "opening_range_breakout_algo.OpeningRangeBreakoutAlgo",
+    "opening_range_breakout_algo.FirstFiveAlgo",
     "vwap_reversion_algo.VwapReversionAlgo",
     "gap_continuation_algo.GapContinuationAlgo",
     "news_sentiment_algo.NewsSentimentAlgo",

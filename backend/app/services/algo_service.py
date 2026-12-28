@@ -131,12 +131,12 @@ ALGOS: list[dict] = [
     {
         "key": "orb",
         "stage": "paper",
-        "verdict": "Paper forward test kept only to compare real fills with the simulator; it lost in every backtest period.",
+        "verdict": "The best of 16 versions: it lost less than the rule it replaced on a year not looked at before, but it still lost.",
         "title": "Opening Range Breakout",
         "script": "opening_range_breakout_algo.py",
         "style": "Breakout",
-        "summary": "Buys volume-confirmed breaks of the 9:30-9:45 range on liquid "
-        "high-beta names; breakeven at +1R, trails at +2R.",
+        "summary": "Buys the first break of the 9:30-9:35 high on a day that opens with volume and "
+        "rises; a tight fixed stop, else out at 15:55.",
         "sessions": ["RTH"],
         "horizon": "Intraday",
         # Env vars every start from here sets (over the backend's own), so a

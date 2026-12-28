@@ -1,12 +1,19 @@
-"""Opening Range Breakout (ORB) algo.
+"""Opening Range Breakout (ORB) algo: two rules, one runs (``ORB_RULE``; both buy only and are flat by the close).
 
-Classic intraday momentum strategy on a fixed list of liquid, high-beta
+``ORB_RULE=first5`` (default since 2026-12-29; after Zarattini/Barbon/Aziz 2024): the first five minutes are the
+range. A symbol is traded only if those minutes had at least the volume they had on average over the last 14 sessions
+and closed above their open. The first break of their high is bought, until 11:30; a break found more than a minute
+late is left alone. The stop is a tenth of the 14-day average true range under the purchase, and nothing moves it: a
+trade ends there (five times in six) or at 15:55. No edge: it was chosen because it loses less than the rule before it
+(research/REGISTRY.md, R128).
+
+``ORB_RULE=range15``: the old rule, until 2026-12-28. Classic intraday momentum on a fixed list of liquid, high-beta
 symbols: build each symbol's 9:30–9:45 opening range, then buy the first
 volume-confirmed breakout above the range high. Risk is defined by the range
 itself — the initial stop sits at the range midpoint, so position size is
 derived from a fixed dollar risk per trade rather than a fixed notional.
 
-Management mirrors the top-trade-rate algo's asymmetric ladder:
+Its management mirrors the top-trade-rate algo's asymmetric ladder:
     +1R  -> hard stop ratchets to break-even after all costs (worst case a scratch)
     +2R  -> graduate to a trailing stop sized off the range (let it run)
 
@@ -25,8 +32,8 @@ an IB scan code (e.g. ``SCAN_stVolumeVsAvg5min_DESC``, market-wide stocks in
 play by 5-minute volume against their own average), the day's symbols are
 the scan's top ``UNIVERSE_TOP`` at ``UNIVERSE_AT`` (09:46: the Scan
 Recorder's 09:45 snapshot, so a backtest on the recordings sees the same
-list), filtered like the recorder (price > $5, average volume > 1M, market
-cap > $1B, common stock). Zarattini/Barbon/Aziz (2024) find opening-range
+list; with first5 ``FIRST_UNIVERSE_AT``, 09:36), filtered like the recorder
+(price > $5, average volume > 1M, market cap > $1B, common stock). Zarattini/Barbon/Aziz (2024) find opening-range
 breakouts pay on high-relative-volume names, not on a fixed list. Nothing is
 entered until that day's list is known; a failed scan is retried every cycle
 until the entry cutoff.
@@ -39,7 +46,7 @@ import asyncio
 import os
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from utils import (
     BACKEND_URL,
@@ -50,6 +57,7 @@ from utils import (
     fills,
     half_spread,
     is_rth,
+    is_trading_day,
     is_trail,
     make_logger,
     now_ny,
@@ -57,6 +65,23 @@ from utils import (
     run_algo,
 )
 from utils.day_state import DayState
+
+# The rule: "first5" or "range15" (see the top of the file)
+RULE = os.environ.get("ORB_RULE", "first5")
+if RULE not in ("first5", "range15"):
+    raise ValueError(f"ORB_RULE={RULE!r}: first5 or range15")
+
+# first5
+FIRST_END = time(9, 35)  # the range is 9:30 to here
+FIRST_MINUTES = 5
+FIRST_DAYS = 14  # sessions behind the usual volume and the true range
+FIRST_VOLUME = 1.0  # the range's volume over its usual one, at least
+FIRST_STOP_ATR = 0.10  # the stop, in average true ranges under the purchase
+FIRST_LATE_SECONDS = 120  # from the start of the minute that broke the high: this one or the last
+FIRST_HISTORY = "20 D"  # of 5-minute bars: FIRST_DAYS sessions and today
+FIRST_RETRY_SECONDS = 60  # between two requests for a history that didn't come
+FIRST_GAP_SECONDS = 600  # longer since the last look: read the whole morning again
+FIRST_UNIVERSE_AT = time(9, 36)
 
 # Liquid, high-beta names where the opening range is well-defined and the
 # spread is a rounding error relative to the range.
@@ -84,7 +109,8 @@ CYCLE_SECONDS = 10
 BREAKOUT_CHECK_DURATION = "1800 S"  # bars fetched per breakout check once the
 # range is built (only the last bar is used)
 
-# Opening range definition (regular session, US Eastern)
+# Opening range definition (regular session, US Eastern): OR_END, OR_MIN_BARS, the buffer and VOLUME_MULT
+# are range15's, the rest holds for both rules
 RTH_OPEN = time(9, 30)
 RTH_CLOSE = time(16, 0)
 OR_END = time(9, 45)  # 15-minute opening range
@@ -110,7 +136,7 @@ QUOTE_BUFFER_PCT = 0.001  # cross the touch by 0.1% (marketable limit)
 LIMIT_SLIPPAGE_PCT = 0.003  # fallback buffer when no live bid/ask
 MAX_SPREAD_PCT = 0.002  # skip entries when spread/mid > 0.2%
 
-# Management ladder (multiples of R = entry - initial stop)
+# range15's management ladder (multiples of R = entry - initial stop)
 BREAKEVEN_AT_R = 1.0  # ratchet stop to entry at +1R
 TRAIL_AT_R = 2.0  # graduate to a trailing stop at +2R
 TRAIL_MIN_PCT = 0.5  # trailing width clamp (percent of price)
@@ -181,6 +207,12 @@ class OpeningRangeBreakoutAlgo:
         t = now_ny().time()
         return OR_END <= t < ENTRY_CUTOFF
 
+    def _universe_at(self) -> time:
+        return UNIVERSE_AT
+
+    async def _before_entries(self) -> None:
+        """Each cycle of the session outside the entry window: what a rule wants to read ahead."""
+
     def _time_to_flatten(self) -> bool:
         # Anchored to today's real close: 12:55 on a 13:00 early-close day.
         now = now_ny()
@@ -210,10 +242,10 @@ class OpeningRangeBreakoutAlgo:
             log(f"[{symbol}] could not save today's attempts to {self.day_state.path}")
 
     async def _load_universe(self) -> bool:
-        """Today's symbols from ``UNIVERSE_SCAN`` (once, from ``UNIVERSE_AT``)."""
+        """Today's symbols from ``UNIVERSE_SCAN`` (once, from ``_universe_at``)."""
         if self.universe:
             return True
-        if not UNIVERSE_SCAN or now_ny().time() < UNIVERSE_AT:
+        if not UNIVERSE_SCAN or now_ny().time() < self._universe_at():
             return False
         params = {**UNIVERSE_PARAMS, "limit": UNIVERSE_TOP}
         data = await self.backend.get(f"/watchlist/scan/{UNIVERSE_SCAN}", params=params)
@@ -291,6 +323,10 @@ class OpeningRangeBreakoutAlgo:
 
         await self._open_position(symbol, rng, close)
 
+    def _initial_stop(self, symbol: str, rng: OpeningRange, price: float) -> float:
+        """The stop of a purchase expected at ``price``."""
+        return round(rng.mid, 2)
+
     @order_work
     async def _open_position(self, symbol: str, rng: OpeningRange, ref_price: float) -> None:
         quote = await self.backend.quote(symbol)
@@ -305,7 +341,7 @@ class OpeningRangeBreakoutAlgo:
             ask * (1 + QUOTE_BUFFER_PCT) if ask else ref_price * (1 + LIMIT_SLIPPAGE_PCT), 2
         )
 
-        stop_price = round(rng.mid, 2)
+        stop_price = self._initial_stop(symbol, rng, ask or ref_price)
         risk_per_share = limit_price - stop_price
         if risk_per_share <= 0:
             return
@@ -371,12 +407,16 @@ class OpeningRangeBreakoutAlgo:
             if await self.backend.stop_failed(symbol, 1, level, market_price):
                 await self._flatten(symbol, pos)
                 continue
-            if pos.trailing_placed:
-                continue
-            if r_multiple >= TRAIL_AT_R:
-                await self._graduate_to_trailing(pos, r_multiple)
-            elif r_multiple >= BREAKEVEN_AT_R and not pos.breakeven_moved:
-                await self._ratchet_to_breakeven(pos, r_multiple)
+            await self._manage(pos, r_multiple)
+
+    async def _manage(self, pos: ActivePosition, r_multiple: float) -> None:
+        """The ladder: break-even at +1R, a trail at +2R."""
+        if pos.trailing_placed:
+            return
+        if r_multiple >= TRAIL_AT_R:
+            await self._graduate_to_trailing(pos, r_multiple)
+        elif r_multiple >= BREAKEVEN_AT_R and not pos.breakeven_moved:
+            await self._ratchet_to_breakeven(pos, r_multiple)
 
     @order_work
     async def _ratchet_to_breakeven(self, pos: ActivePosition, r_multiple: float) -> None:
@@ -610,6 +650,7 @@ class OpeningRangeBreakoutAlgo:
         await self._monitor(positions)
 
         if not self._entry_window():
+            await self._before_entries()
             return
         if self._pnl_stale:
             await self._refresh_daily_pnl()
@@ -647,18 +688,21 @@ class OpeningRangeBreakoutAlgo:
             out[symbol] = await self.backend.protect(symbol, int(shares), level, "SELL")
         return out
 
+    def _describe(self) -> str:
+        return f"ladder: BE@{BREAKEVEN_AT_R}R trail@{TRAIL_AT_R}R"
+
     async def run(self) -> None:
         await self._reconcile()
         self._running = True
         log(
             f"algo running via {BACKEND_URL} | "
             + (
-                f"universe=top {UNIVERSE_TOP} of {UNIVERSE_SCAN} at {UNIVERSE_AT:%H:%M} "
+                f"universe=top {UNIVERSE_TOP} of {UNIVERSE_SCAN} at {self._universe_at():%H:%M} "
                 if UNIVERSE_SCAN
                 else f"symbols={','.join(SYMBOLS)} "
             )
             + f"risk/trade=${RISK_PER_TRADE} max_notional=${MAX_NOTIONAL} "
-            f"ladder: BE@{BREAKEVEN_AT_R}R trail@{TRAIL_AT_R}R"
+            + self._describe()
         )
         while self._running:
             try:
@@ -668,8 +712,170 @@ class OpeningRangeBreakoutAlgo:
             await asyncio.sleep(CYCLE_SECONDS)
 
 
+# ---------------------------------------------------------------------------------------------
+# ORB_RULE=first5: the first five minutes' high, on a day with volume
+
+
+@dataclass
+class Before:
+    """What is known of a symbol before the open."""
+
+    volume: float  # mean of the first five minutes' volume over the last FIRST_DAYS sessions
+    atr: float  # mean true range of those sessions, in dollars
+
+
+def _when(bar: dict) -> datetime:
+    return datetime.fromisoformat(str(bar["date"]))
+
+
+def sessions_before(rows: list[dict], today: date) -> Before | None:
+    """From 5-minute RTH bars; None unless the last FIRST_DAYS sessions are there, each from its first bar."""
+    days: dict[date, list[dict]] = {}
+    for bar in rows:
+        if (day := _when(bar).date()) < today:
+            days.setdefault(day, []).append(bar)
+    yesterday = today - timedelta(days=1)
+    while not is_trading_day(yesterday):
+        yesterday -= timedelta(days=1)
+    if len(days) < FIRST_DAYS or max(days) != yesterday:
+        return None
+    volume, ranges, close = 0.0, 0.0, None
+    if len(days) > FIRST_DAYS:
+        close = days[sorted(days)[-FIRST_DAYS - 1]][-1]["close"]
+    for day in sorted(days)[-FIRST_DAYS:]:
+        bars = days[day]
+        if _when(bars[0]).time() != RTH_OPEN:
+            return None
+        volume += bars[0]["volume"]
+        high, low = max(b["high"] for b in bars), min(b["low"] for b in bars)
+        ranges += max(high, close or high) - min(low, close or low)
+        close = bars[-1]["close"]
+    return Before(volume=volume / FIRST_DAYS, atr=ranges / FIRST_DAYS)
+
+
+def first_break(bars: list[dict], high: float) -> datetime | None:
+    """The start of the first minute after the range that traded above ``high``."""
+    return next((_when(b) for b in bars if _when(b).time() >= FIRST_END and b["high"] > high), None)
+
+
+class FirstFiveAlgo(OpeningRangeBreakoutAlgo):
+    """ORB_RULE=first5. Orders, limits, restarts and the close are the old rule's."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.before: dict[str, Before] = {}
+        self._asked: dict[str, datetime] = {}  # the last request for a symbol's history
+        self._seen: dict[str, datetime] = {}  # the last look at its bars of today
+
+    def _reset_day_if_needed(self) -> None:
+        if self._day != now_ny().date():
+            self.before.clear()
+            self._asked.clear()
+            self._seen.clear()
+        super()._reset_day_if_needed()
+
+    def _entry_window(self) -> bool:
+        return FIRST_END <= now_ny().time() < ENTRY_CUTOFF
+
+    def _universe_at(self) -> time:
+        return FIRST_UNIVERSE_AT
+
+    async def _before_entries(self) -> None:
+        """The history is read while the range forms, so the first break isn't waited out."""
+        if now_ny().time() < FIRST_END:
+            for symbol in self.universe:
+                await self._known(symbol)
+
+    async def _known(self, symbol: str) -> Before | None:
+        if symbol in self.before:
+            return self.before[symbol]
+        now, asked = now_ny(), self._asked.get(symbol)
+        if asked and (now - asked).total_seconds() < FIRST_RETRY_SECONDS:
+            return None
+        self._asked[symbol] = now
+        rows = await self.backend.history(symbol, "5 mins", FIRST_HISTORY, use_rth=True)
+        before = sessions_before(rows, now.date())
+        if before is None:
+            log(f"[{symbol}] no {FIRST_DAYS} sessions of history yet; asking again")
+            return None
+        self.before[symbol] = before
+        return before
+
+    def _range(self, symbol: str, bars: list[dict], before: Before) -> OpeningRange | None:
+        """The first five minutes; a symbol they rule out is burned for the day. None: not complete yet."""
+        first = [b for b in bars if _when(b).time() < FIRST_END]
+        # the range's last minute is final once the next one has begun, or a minute later
+        begun = len(bars) > len(first) or now_ny() - _when(bars[-1]) > timedelta(minutes=2)
+        if len(first) < FIRST_MINUTES or not begun:
+            return None
+        high, low = max(b["high"] for b in first), min(b["low"] for b in first)
+        volume = sum(b["volume"] for b in first)
+        width, usual = (high - low) / low, volume / max(before.volume, 1.0)
+        move = first[-1]["close"] - first[0]["open"]
+        log(
+            f"[{symbol}] first 5 min {low:.2f}-{high:.2f} ({width:.2%}), {usual:.2f}x the usual volume, "
+            f"{move:+.2f}, ATR {before.atr:.2f}"
+        )
+        for passed, why in (
+            (MIN_OR_RANGE_PCT <= width <= MAX_OR_RANGE_PCT, "range outside tradable band"),
+            (usual >= FIRST_VOLUME, "less volume than usual"),
+            (move > 0, "it didn't rise"),
+        ):
+            if not passed:
+                log(f"[{symbol}] {why}; no trade today")
+                self._burn(symbol)
+                break
+        return OpeningRange(high=high, low=low, avg_volume=volume / len(first))
+
+    async def _check_breakout(self, symbol: str) -> None:
+        if not await self.backend.market_data_live():
+            return  # no new positions on delayed/frozen prices
+        before = await self._known(symbol)
+        if before is None:
+            return
+        rng, now = self.ranges.get(symbol), now_ny()
+        # The whole morning when it wasn't looked at just now (a late start, no free place for a while):
+        # a break nobody saw is still the first one.
+        seen = self._seen.get(symbol)
+        lately = seen is not None and (now - seen).total_seconds() < FIRST_GAP_SECONDS
+        short = rng is not None and lately
+        bars = await self._today_bars(symbol, BREAKOUT_CHECK_DURATION if short else "1 D")
+        if not bars:
+            return
+        self._seen[symbol] = now
+        if rng is None:
+            rng = self._range(symbol, bars, before)
+            if rng is None:
+                return
+            self.ranges[symbol] = rng
+        if symbol in self.traded_today:
+            return
+        broke = first_break(bars, rng.high)
+        if broke is None:
+            return
+        if (now - broke).total_seconds() >= FIRST_LATE_SECONDS:
+            log(f"[{symbol}] broke {rng.high:.2f} at {broke:%H:%M}, too long ago; no trade today")
+            self._burn(symbol)
+        elif bars[-1]["close"] > rng.high:  # fallen back under it: maybe above again in time
+            await self._open_position(symbol, rng, bars[-1]["close"])
+
+    def _initial_stop(self, symbol: str, rng: OpeningRange, price: float) -> float:
+        return round(price - FIRST_STOP_ATR * self.before[symbol].atr, 2)
+
+    async def _manage(self, pos: ActivePosition, r_multiple: float) -> None:
+        """Nothing moves the stop."""
+
+    def _describe(self) -> str:
+        return f"first 5 minutes' high, stop {FIRST_STOP_ATR:g} ATR, no ladder"
+
+
+def make_algo() -> OpeningRangeBreakoutAlgo:
+    """The rule that runs (ORB_RULE); the backtester asks here too."""
+    return FirstFiveAlgo() if RULE == "first5" else OpeningRangeBreakoutAlgo()
+
+
 def main() -> None:
-    run_algo(OpeningRangeBreakoutAlgo(), log)
+    run_algo(make_algo(), log)
 
 
 if __name__ == "__main__":

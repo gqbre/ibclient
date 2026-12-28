@@ -33,6 +33,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-COST | the cost frontier: round-trip cost by order size | R20 |
 | H-PASS, H-PASS2 | passive entry (rest at our own side of the touch), then its tuned re-run | R21, R22 |
 | H-LEAD | lead-lag: does one name's move lead another's | R23 |
+| H-ORB5 | opening-range breakout again after R01: the first five minutes, on a day with volume | R128 |
 
 <!-- registry:start -->
 | ID | Date | Question | Data | Variants | Pre-reg | Verdict | Evidence | Script |
@@ -158,6 +159,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R125 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R128 | 2026-12-28 | H-ORB5: a better ORB (16 candidates: relative volume, other exits, shorts too, the first-five-minutes rule of Zarattini/Barbon/Aziz) than the 9:30-9:45 rule that runs? | 1-minute consolidated bars of ten large names (TSLA, META, QQQ, AVGO, NVDA, AMD, AAPL, MSFT, AMZN, GOOGL), a public copy not kept here; tune 2024-09-12..2025-08-21, judge 2025-08-22..2026-08-21 (251 days), read once | 29: 16, then 13 neighbours and fills of the chosen one | yes | FAIL | the first-five-minutes rule, buys only: judge at Tiered $-0.33 a day against $-1.48 (difference $+1.15, t 0.85), before costs +0.68, but $-0.65 in the weaker half (the rule asked for > 0 in both); at Fixed $-1.96 against $-4.23; makes no money. Shipped all the same as the one that loses least (owner's choice, 2026-12-28) | judges/orb_first_five.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -190,6 +192,7 @@ keeps its N.
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
 | CME full-size futures daily 2010-06..2026-12 (Databento GLBX.MDP3: ES RTY ZN GC SI CL 6E 6A) | H-FTREND 3 (R116) | 3 |
+| ten large names, 1-min 2024-09..2026-08 (public copy) | 29 (H-ORB5, R128) | 29 |
 <!-- variants:end -->
 
 ## Adding an experiment

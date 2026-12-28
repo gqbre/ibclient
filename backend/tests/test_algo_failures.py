@@ -21,7 +21,7 @@ SEEDS = (4, 24)  # before #526 / #527 gap, ORB, SOXL/SOXS and VWAP failed on the
 # Settings that make an algo trade on these prices, and the most one position may cost.
 SETTINGS = {
     "gap_continuation": ({"MIN_GAP_PCT": 0.0005}, 1500),
-    "orb": ({}, 1500),
+    "orb": ({"RULE": "range15"}, 1500),  # the rule it runs: test_orb_first_five.py
     "order_flow_imbalance": ({"RULE": "book", "SYMBOLS": ["SPY"]}, 5000),
     "soxl_soxs": (
         {

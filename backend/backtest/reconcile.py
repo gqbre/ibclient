@@ -392,17 +392,18 @@ def env_fingerprint(run_env: dict | None) -> str:
 ALL_PAPER = "all algos on paper, 2026-11-24"
 
 EXPECTATIONS = {
-    # Re-set 2026-12-26 for the nine symbols it keeps (eleven went to low_close_rebound), before their first
-    # day: its rule on their 1-minute bars 2019-21 and 2023-24, 2,217 trades: 1.7 to 2.0 a day, -$1.4 to -$2.0
-    # each at Fixed by period, sd $12-13, worst -$19.
+    # Re-set 2026-12-28 for its new rule (ORB_RULE=first5), before its first day: 627 trades on 487 days
+    # 2024-09..2026-08 of ten large names' 1-minute bars (four of its nine: TSLA, META, QQQ, AVGO), 1.3 a day,
+    # at Fixed -$0.4 each in the year it was chosen on and -$1.6 in the one after, sd $24 and $13 (a few large
+    # wins), worst -$15. The other five symbols weren't in the test.
     "orb": Expectation(
-        -1.8,
-        12.2,
-        (0.5, 4.0),
+        -1.0,
+        19.0,
+        (0.2, 3.0),
         25.0,
         40,
-        source="nine symbols, 2019-24",
-        since="2026-12-28",
+        source="first-five-minutes rule on ten large names, 2024-26",
+        since="2026-12-29",
         run_env="cd4e09a3",
     ),
     # Set 2026-11-24 08:22, before any of them traded, when all algos went on

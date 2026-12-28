@@ -427,6 +427,26 @@ hand, or it would sell shares that aren't held.
 
 ### `opening_range_breakout_algo.py` — ORB (RTH, morning only)
 
+Two rules, one runs. On `ORB_SYMBOLS`, buys only, one attempt per symbol per day, at most 3 positions, $15 of risk and
+$1,500 a trade.
+
+**`ORB_RULE=first5`, the default since 2026-12-29** (after Zarattini/Barbon/Aziz 2024). The range is 9:30–9:35. A symbol is
+traded only if those five minutes had at least the volume they had on average over the last 14 sessions, closed above their
+open, and span 0.15%–3%. The first break of their high is bought until 11:30: the algo looks every 10 s, and a break it finds
+more than a minute late (a late start, three positions open) uses up the day's attempt. The stop goes in with the purchase, a
+tenth of the 14-day average true range under the ask, and nothing moves it; what isn't stopped out is sold at 15:55. Most trades
+lose a little (about five of six are stopped out), a few win a lot.
+
+It is not an edge. It was the best of 16 versions on ten large stocks, 2024-09..2025-08; on the year after, not looked at before,
+it lost $1.96 a day at Fixed commissions where the old rule lost $4.23 ($0.33 and $1.48 at Tiered), a difference inside luck (t 0.85),
+and in one half of that year the old rule did better: its test failed, and it runs because it loses less (owner's choice,
+2026-12-28; REGISTRY R128).
+
+The saved attempts, the daily loss limit, the 15:55 close, the scan universe and what a restart keeps, all described below, are
+the same for both rules; the range, the volume check, the stop and the ladder below are the old one's.
+
+**`ORB_RULE=range15`, the old rule.**
+
 Builds each symbol's 9:30–9:45 opening range (`ORB_SYMBOLS`, default
 TSLA/NVDA/AMD/META/QQQ/SPY), then buys the first close above the range high
 confirmed by volume (≥1.2× the range's average bar volume). Sizing is from
@@ -458,7 +478,7 @@ Scan universe (research option, off by default): `ORB_UNIVERSE_SCAN=SCAN_stVolum
 `ORB_UNIVERSE_TOP` (20) at 09:46, filtered like the Scan Recorder (price >
 $5, average volume > 1M, market cap > $1B, common stock), on the
 "stocks in play" finding (Zarattini/Barbon/Aziz 2024). 09:46 so the live
-list and a backtest on the recorder's 09:45 snapshot agree. No entries until
+list and a backtest on the recorder's 09:45 snapshot agree (09:36 and the 09:35 snapshot with `first5`). No entries until
 the list is in; a restart adopts every long the ledger says ORB owns.
 On a restart each adopted long keeps the stop or trail ORB already has working
 at IB (a trail first, else the highest stop; any other ORB exit stop on it is
@@ -1027,6 +1047,7 @@ If you start/stop them manually:
 | Variable              | Default                     | Used by       |
 |-----------------------|-----------------------------|---------------|
 | `BACKEND_URL`         | `http://localhost:8000`     | all           |
+| `ORB_RULE`            | `first5` (`range15`: the old 9:30–9:45 range) | ORB |
 | `ORB_SYMBOLS`         | `TSLA,NVDA,AMD,META,QQQ,SPY`| ORB           |
 | `ORB_UNIVERSE_SCAN`   | empty (use `ORB_SYMBOLS`)   | ORB           |
 | `ORB_UNIVERSE_TOP`    | `20`                        | ORB           |

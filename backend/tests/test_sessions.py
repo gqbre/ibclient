@@ -252,6 +252,7 @@ def test_session_end_flatten_outside_rth_keeps_unfilled_shares(broker, monkeypat
     "module, cls",
     [
         ("opening_range_breakout_algo", "OpeningRangeBreakoutAlgo"),
+        ("opening_range_breakout_algo", "FirstFiveAlgo"),
         ("vwap_reversion_algo", "VwapReversionAlgo"),
         ("gap_continuation_algo", "GapContinuationAlgo"),
     ],
