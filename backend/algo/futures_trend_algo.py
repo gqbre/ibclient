@@ -96,8 +96,8 @@ class FuturesTrendShadow:
         self.tried: tuple[date | None, int] = (None, 0)
 
     def work(self, cutoff: date) -> bool:
-        """Fetch, then log the book; False when a market's data is incomplete and worth asking
-        again."""
+        """Fetch, then log the book; False when a market's data is incomplete or ends before the
+        day, and worth asking again."""
         roots = [m.root for m in futures_trend.MARKETS]
         problems = futures_data.fetch(BACKEND_URL, roots, self.base, say=lambda *_: None)
         for p in problems:
@@ -115,7 +115,11 @@ class FuturesTrendShadow:
             log(line)
         tries = self.tried[1] + 1 if self.tried[0] == cutoff else 1
         self.tried = (cutoff, tries)
-        if problems and tries < TRIES:
+        # IB can answer without the day's bar and say nothing of it; the record is written once
+        late = [r for r, s in series.items() if s and s[-1]["date"] < cutoff.isoformat()]
+        if late:
+            log(f"no {cutoff} bar yet: {', '.join(late)}")
+        if (problems or late) and tries < TRIES:
             return False
         self.save(cutoff, rows)
         return True

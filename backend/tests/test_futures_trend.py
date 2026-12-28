@@ -114,3 +114,16 @@ def test_incomplete_data_is_asked_again_a_few_times_then_taken_as_it_is(monkeypa
     assert not columnar.exists(path)
     assert shadow.work(cutoff) is True and columnar.exists(path)
     assert "error fetching MES: roll A -> B: no shared day" in lines
+
+
+def test_a_day_whose_bar_is_not_there_yet_is_asked_again_before_it_is_recorded(
+    monkeypatch, tmp_path
+):
+    rows = _rows(300, 1.0)
+    cutoff = date.fromisoformat(rows[-1]["date"]) + timedelta(days=1)  # IB has no bar for it yet
+    shadow, lines = _shadow(monkeypatch, tmp_path, rows, [])
+    path = str(tmp_path / "futures_shadow" / f"{cutoff}.csv")
+    assert [shadow.work(cutoff) for _ in range(algo.TRIES - 1)] == [False] * (algo.TRIES - 1)
+    assert not columnar.exists(path)
+    assert f"no {cutoff} bar yet: MES" in lines
+    assert shadow.work(cutoff) is True and columnar.exists(path)  # a holiday: taken as it is
