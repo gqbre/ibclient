@@ -45,6 +45,9 @@ After the tune run and before the judge run, two reviewers (one repeated the fou
 errors, both fixed then, no rule changed: `raw_close` still carried later splits (BKNG 25 times too cheap in 2007, so too
 many shares and fees), and borrow was charged on each stock's share of a sector hedge instead of on the netted short. The
 picks stayed A1 and B4.
+The judge ran twice. The first run (commit 9e5dc25) printed `nan` for the shipped book B: the new borrow line divided 0 by
+0 when a stock's hedge share was exactly $0, and B4 "failed" against that nan. Only that division was changed; every
+number that wasn't nan is the same in both runs.
 
 Usage (from the repo root): python research/judges/pairs_judge.py DATA --tune | --judge [--fixed] [--delay] [--trades FILE]
 """
@@ -141,7 +144,8 @@ class Ledger:
             if not (a > 0 and b > 0):
                 continue
             pnl = dollars * (b / a - 1)
-            borrow = BORROW * max(0.0, -net[sym]) * abs(dollars) / size[sym] * self.cost_x
+            share = abs(dollars) / size[sym] if size[sym] else 0.0
+            borrow = BORROW * max(0.0, -net[sym]) * share * self.cost_x
             self.gross += pnl
             self.costs += borrow
             self.net[i][group] += pnl - borrow
