@@ -772,7 +772,7 @@ contents (PR #88 wiped the backtest data this way).
   decisions with reasons, orders and cost; Studied / Trades / All (with the routine ones)
 - Performance calendar card (`CalendarCard.jsx`, above the scorecard): a month of days with the net result of the trades
   closed that day (`GET /backtests/calendar`, `scorecard.calendar`: the scorecard's totals for every saved day), week and
-  month totals; a click shows the day's algos and TWS's figure
+  month totals; pointing at a day floats its algos (trades, fees, net) over the calendar, a click shows them below with TWS's figure
 - Paper scorecard card (`ScorecardCard.jsx`, below the algo cards): every
   algo's real paper trades after commissions per saved day and so far, net
   per trade vs its expectation and the check badges (and per algo the e2e
