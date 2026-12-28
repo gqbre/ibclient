@@ -69,6 +69,10 @@ CATALOG: list[Dataset] = [
     # --- recordings: gone for good if lost -------------------------------------------------
     _rec("ticks", "tick-by-tick SPY / QQQ quotes and trades (tick_recorder)"),
     _rec(
+        "futures_shadow",
+        "what the futures trend shadow decided each day, as it decided it (algo/futures_trend_algo.py)",
+    ),
+    _rec(
         "agent_desk",
         "the agents' runs, what their model calls cost and what became of their forecasts (agents/journal.py)",
         sensitive=True,

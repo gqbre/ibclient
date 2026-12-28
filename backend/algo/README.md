@@ -980,6 +980,9 @@ held, trades at the next open, and P&L after costs since 2026-12-28 (`FTREND_STA
 `FTREND_CAPITAL`). **It places no orders.** The rule failed its test on 2011-2026 full-size history
 (+0.44% a year, t 0.60 against 2.13); several markets' contracts are too big for this capital and
 mostly round to zero. 10Y is quoted in yield, so "long 10Y" means the note falling.
+Each day's decision is written once to `backtest/data/futures_shadow/<day>.csv` (never rewritten: the
+log's past can move when IB revises a bar). Incomplete data is asked again every 30 minutes, four times
+in all.
 
 ## When to turn algos on and off
 

@@ -141,20 +141,58 @@ class Vendor:
 def test_download_quotes_first_samples_definitions_monthly_and_keeps_files(tmp_path):
     vendor = Vendor()
     fv.download(vendor.client(), ["ES"], date(2010, 9, 1), str(tmp_path), say=lambda *_: None)
-    defs = [a[2] for a in vendor.asked if a[1] == "definition"]
+    defs = [a[2] for a in vendor.asked if a[:2] == ("timeseries.get_range", "definition")]
     assert defs == ["2010-06-07", "2010-07-01", "2010-08-02"]
-    assert [a[0] for a in vendor.asked[:2]] == ["metadata.get_cost", "timeseries.get_range"]
+    paid = [a[0] for a in vendor.asked].index("timeseries.get_range")
+    assert paid == 5 and all(a[0] == "metadata.get_cost" for a in vendor.asked[:paid])  # 2 + 3
     assert fv.load_expiries(str(tmp_path)) == {"ESH7": [date(2027, 3, 19)]}
     vendor.asked.clear()
     fv.download(vendor.client(), ["ES"], date(2010, 9, 1), str(tmp_path), say=lambda *_: None)
     assert vendor.asked == []
 
 
-def test_download_refuses_a_file_over_the_limit(tmp_path):
-    vendor = Vendor(price="30")
+def test_nothing_is_bought_when_everything_together_is_over_the_limit(tmp_path):
+    vendor = Vendor(price="6")  # no file over 25 alone: 6 + 6 + 3 months x 6 = 30
     with pytest.raises(SystemExit, match="over --max-usd"):
         fv.download(vendor.client(), ["ES"], date(2010, 9, 1), str(tmp_path), say=lambda *_: None)
-    assert [a[0] for a in vendor.asked] == ["metadata.get_cost"]
+    assert {a[0] for a in vendor.asked} == {"metadata.get_cost"}
+
+
+@pytest.mark.parametrize("with_request_file", [True, False])
+def test_another_market_is_refused_beside_files_bought_without_it(tmp_path, with_request_file):
+    vendor, folder, said = Vendor(), str(tmp_path), []
+    fv.download(vendor.client(), ["ES"], date(2010, 9, 1), folder, say=said.append)
+    if not with_request_file:  # a folder bought before the file existed
+        os.remove(os.path.join(folder, "request.json"))
+    vendor.asked.clear()
+    with pytest.raises(SystemExit, match="holds ES, not GC"):
+        fv.download(vendor.client(), ["ES", "GC"], date(2010, 9, 1), folder, say=said.append)
+    assert vendor.asked == []
+
+
+def test_a_market_the_settlements_lack_is_read_from_the_statistics(tmp_path):
+    folder = str(tmp_path)
+    at = ("2027-01-04T00", "2027-01-04T21")
+    _zst(
+        os.path.join(folder, "statistics.csv.zst"),
+        [_stat("ESH7", *at, "100"), _stat("GCG7", *at, "2000")],
+    )
+    assert list(fv.load_settlements(["ES"], folder)) == [("ESH7", "2027-01-04")]
+    assert fv.load_settlements(["GC"], folder)[("GCG7", "2027-01-04")] == 2000.0
+    assert fv.load_settlements(["ES"], folder)[("ESH7", "2027-01-04")] == 100.0
+
+
+def test_two_markets_share_the_risk_and_one_may_be_shut_for_a_day():
+    a = _series([100, 101, 100, 104, 106], opens=[100, 101, 100, 102, 104])
+    b = [r for r in a if r["date"] != "2027-01-04"]
+    other = sim.Traded("Y", multiplier=10.0, slip=2.0)
+    out = sim.simulate(
+        [M, other], {"X": a, "Y": b}, {"X": {}, "Y": {}}, lambda h: 1.0, _size(n=2, idm=40.0)
+    )
+    alone = sim.simulate([M], {"X": a}, {"X": {}}, lambda h: 1.0, _size(idm=40.0))
+    assert abs(out.positions["X"]) < abs(alone.positions["X"])  # half the risk each
+    assert out.days == ["2027-01-04", "2027-01-05"]  # Y is shut on the first: X still counts
+    assert sum(out.by_market.values()) == pytest.approx(sum(out.pnl))
 
 
 def test_api_key_comes_from_the_env_file(tmp_path, monkeypatch):
@@ -248,3 +286,34 @@ def test_newey_west_t():
     mean_over_se = 2.0 / (1.0 / 20) ** 0.5
     assert sim.newey_west_t(x, lags=0) == pytest.approx(mean_over_se)
     assert sim.newey_west_t(x, lags=1) > mean_over_se  # alternating days: less noise in the mean
+
+
+def test_a_contract_listed_with_two_year_digits_is_kept():
+    # NGN25 was listed while NGN5 (2015) still traded; dropping it left no July 2025 contract
+    assert fv.outright("NGN25", ("NG",)) == "NG"
+    day = {"open": "3", "high": "3", "low": "3", "close": "3", "volume": "9"}
+    rows = [{"symbol": "NGN25", "ts_event": "2025-05-01", **day}]
+    chain, bars, _ = fv.contract_bars(rows, {}, {"NGN25": [date(2025, 6, 26)]}, "NG")
+    assert [c.local_symbol for c in chain] == ["2025:NGN5"]
+    assert chain[0].month_code == "N"
+    assert list(bars["2025:NGN5"]) == ["2025-05-01"]
+
+
+def test_one_bad_answer_does_not_lose_the_definitions_already_fetched(tmp_path, monkeypatch):
+    monkeypatch.setattr(fv, "RETRY_SECONDS", 0)
+    vendor, failed = Vendor(), []
+
+    def flaky(request):
+        form = dict(httpx.QueryParams(request.content.decode()))
+        first_of_july = (form["schema"], form["start"]) == ("definition", "2010-07-01")
+        if first_of_july and request.url.path.endswith("get_range") and len(failed) < 2:
+            failed.append(1)
+            if len(failed) == 1:
+                raise httpx.ReadError("reset by peer", request=request)
+            return httpx.Response(502, text="bad gateway")
+        return vendor.handler(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(flaky))
+    fv.download(client, ["ES"], date(2010, 9, 1), str(tmp_path), say=lambda *_: None)
+    assert len(failed) == 2
+    assert fv.load_expiries(str(tmp_path)) == {"ESH7": [date(2027, 3, 19)]}
