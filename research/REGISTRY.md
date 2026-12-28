@@ -163,6 +163,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R125 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R129 | 2026-12-28 | R120 again with fees and spreads on the prices really traded, on Yahoo's bars (a correction of the script, not a new rule) | Yahoo daily bars of the S&P 500's members 2008-26 (a median 78% of them; R120's IB data 41%), fja05680 membership | 0 (R120's) | no | MEASURED | VIX rule +$35,957 vs +$25,756 (Tiered), +$27,243 vs +$4,921 (Fixed); all five conditions of R120 met (t 2.59 Tiered); with R120's fees on the same bars +$21,783 vs -$3,323 (Fixed). R120's FAIL stands until the corrected script runs on the IB data; those years were read before; failed companies are missing | judges/pairs_pit_judge.py |
+| R130 | 2026-12-28 | R129's corrected script on the IB data (a new look at days R120 already read) | sp500px, sector_adj, vix, as R120 | 0 (R120's) | no | MEASURED | VIX rule +$23,897 vs +$7,504 (Tiered), +$15,822 vs -$12,845 (Fixed); all five conditions of R120 met (+$12,850 at costs x 1.5, t 1.27); PARA and CPWR, whose bars are another company's, never entered a list. R120's FAIL stands as run; failed companies are missing | judges/pairs_pit_judge.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
