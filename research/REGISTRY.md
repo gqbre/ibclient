@@ -33,6 +33,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-COST | the cost frontier: round-trip cost by order size | R20 |
 | H-PASS, H-PASS2 | passive entry (rest at our own side of the touch), then its tuned re-run | R21, R22 |
 | H-LEAD | lead-lag: does one name's move lead another's | R23 |
+| H-PAIRS2 | pairs trading, second look: ten other rules for its two books | R117 |
 
 <!-- registry:start -->
 | ID | Date | Question | Data | Variants | Pre-reg | Verdict | Evidence | Script |
@@ -153,6 +154,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R116 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
+| R117 | 2026-12-28 | H-PAIRS2: a better rule for pairs_stat_arb? Ten candidates, four for its ETF pairs, six for its residual book, against the shipped rules | Yahoo daily bars, adjusted, 100 symbols; tune 2007-16, judge 2017-26 | 10 | yes | OPEN | rule in the script: the best of each book on tune must beat the shipped rule and 0; on the judge years net > 0 (Tiered), more than shipped, also at costs x 1.5 and without its best day, year and name, 60 trades | judges/pairs_judge.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -184,6 +186,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
+| pairs daily (16 ETF pairs, 61 large stocks and their sector ETFs, 2007-26) | 15: at least 5 before (3 entry levels in al1, R09, the allocator's by-state test), then the 10 of R117 | 15 |
 <!-- variants:end -->
 
 ## Adding an experiment
