@@ -158,6 +158,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R122 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R125 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R126 | 2026-12-28 | H-DM2: a better etf_dual_momentum (7 candidates: monthly decision, T-bills when bonds are weak, both, US-only test, no foreign fund, 2% margin, split windows) than shipped? | Yahoo daily closes with dividends; tune 2003-16 (8 ETF pairs), judge 1989-2002 (mutual funds) and 2017..2026-12-24 (SCHX / EFA) | 7 | yes | FAIL | the tune's pick (monthly + T-bills: mean Sharpe 0.634 vs 0.603) lost both judges: 12.8% vs 15.2% a year, max drawdown 20% vs 22% (t -1.61); 7.8% vs 7.9%, 36% vs 26% (t -0.03; bar 2.7); holding the US fund 11.1% / 48% and 14.4% / 34%. An independent rebuild agrees. Both windows are read now | judges/dm_judge.py |
 | R127 | 2026-12-28 | H-DM2: what does the live score's lack of dividends do (IB TRADES bars: BIL reads about 0%)? | as R126 | 1 | n/a | MEASURED | neither is clearly better: without dividends the mean Sharpe is 0.567 vs 0.603 in 2003-16 (better on 2 of 8 pairs), 0.313 vs 0.233 in 2017-26 (7 of 8; SCHX / EFA 9.2% vs 7.9% a year) | judges/dm_judge.py |
 <!-- registry:end -->
