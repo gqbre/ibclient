@@ -298,14 +298,15 @@ ALGOS: list[dict] = [
     {
         "key": "pairs_stat_arb",
         "stage": "paper",
-        "verdict": "Lost on both ETF and stock pairs.",
+        "verdict": "ETF pairs: about zero after costs in 2017-26. Stock pairs lost until they waited for a VIX of 20; since then a small gain on 2017-26 prices, not proven.",
         "title": "Pairs Stat Arb",
         "script": "pairs_stat_arb_algo.py",
         "style": "Market neutral",
         "summary": "Trades z-score divergences of cointegrated ETF pairs, "
         "long the cheap leg and short the rich one; exits on convergence. "
         "Residual book: stocks vs their sector ETF (Avellaneda-Lee s-score), "
-        "decided daily near the close, hedged by beta.",
+        "decided daily near the close, hedged by beta; opens only when VIX closed at 20 or more "
+        "the day before.",
         "sessions": ["RTH"],
         "horizon": "Multi-day",
         "run_env": {

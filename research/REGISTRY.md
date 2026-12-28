@@ -33,7 +33,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-COST | the cost frontier: round-trip cost by order size | R20 |
 | H-PASS, H-PASS2 | passive entry (rest at our own side of the touch), then its tuned re-run | R21, R22 |
 | H-LEAD | lead-lag: does one name's move lead another's | R23 |
-| H-PAIRS2 | pairs trading, second look: ten other rules for its two books | R117 |
+| H-PAIRS2 | pairs trading, second look: ten other rules for its two books | R119 |
+| H-PAIRS3 | its VIX rule on the index as it was, without the 61 stocks it was found on | R120 |
 
 <!-- registry:start -->
 | ID | Date | Question | Data | Variants | Pre-reg | Verdict | Evidence | Script |
@@ -154,7 +155,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R114 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R115 | 2026-12-27 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R116 | 2026-12-27 | - | - | - | yes | FAIL | pre-registered locally | none |
-| R117 | 2026-12-28 | H-PAIRS2: a better rule for pairs_stat_arb? Ten candidates, four for its ETF pairs, six for its residual book, against the shipped rules | Yahoo daily bars, adjusted, 100 symbols; tune 2007-16, judge 2017-26 | 10 | yes | OPEN | rule in the script: the best of each book on tune must beat the shipped rule and 0; on the judge years net > 0 (Tiered), more than shipped, also at costs x 1.5 and without its best day, year and name, 60 trades | judges/pairs_judge.py |
+| R119 | 2026-12-28 | H-PAIRS2: a better rule for pairs_stat_arb? Ten candidates, four for its ETF pairs, six for its residual book, against the shipped rules | Yahoo daily bars, adjusted, 100 symbols; tune 2007-16, judge 2017-26 | 10 | yes | PASS | residual book, new sides only after a VIX close >= 20: net +$4,027 vs -$5,454 on 2017-26 (Tiered, $2,000 a stock), better than current: $+9481; no edge shown (t 0.68, the bar for 15 variants is 2.71; +$508 at Fixed; stocks picked in 2026). ETF pairs FAIL: the pick made +$63 vs +$24, under 0 at costs x 1.5. The judge ran twice: the first run printed nan for the shipped book (0 / 0 in a borrow line) | judges/pairs_judge.py |
+| R120 | 2026-12-28 | H-PAIRS3: does R119's VIX rule hold on the S&P 500 as it was, without R119's 61 stocks? | sp500px, sector_adj, vix; the 100 most traded members each quarter, 2008 to the last bar | 1 | yes | OPEN | with the rule net > 0 (Tiered, also at costs x 1.5 and without its best year), more than without it, and more gross per $ traded; FAIL = retire the book | judges/pairs_pit_judge.py |
 <!-- registry:end -->
 
 ## Variants tried per dataset
@@ -178,7 +180,7 @@ keeps its N.
 | Y0 (2024-11..2025-11) | about 10 | 10 |
 | 15-year daily (dm_long, adjusted) | 7 | 7 |
 | xasset 15 Y adjusted daily | 20 | 20 |
-| sp500px (point-in-time S&P 500) | 28 | 28 |
+| sp500px (point-in-time S&P 500) | 29: 28, then R120 | 29 |
 | vixdata | 26: 20, then the 6 sizings by the market's state (R106-R108) read it as their signal | 26 |
 | lc15 (39 large caps) | 10 | 10 |
 | book recordings 11-23..27 and quotes (the H-PASS family) | about 60 (H-PASS 1, H-PASS2 36, H-LEAD 16, exploration 20 overlapping) | 60 |
@@ -186,7 +188,7 @@ keeps its N.
 | Scan Recorder days 11-25..12-04 (1-min bars of the recorded names) | 4 (H-1MREV, R43) | 4 |
 | top trade rate journal 11-24..12-04 | 20 cells (H-MKCELL, R45) | 20 |
 | six-algo replays 2009-26 (the allocator) | 8: by state 6 (R106-R108), 2 weightings (R109) | 8 |
-| pairs daily (16 ETF pairs, 61 large stocks and their sector ETFs, 2007-26) | 15: at least 5 before (3 entry levels in al1, R09, the allocator's by-state test), then the 10 of R117 | 15 |
+| pairs daily (16 ETF pairs, 61 large stocks and their sector ETFs, 2007-26) | 15: at least 5 before (3 entry levels in al1, R09, the allocator's by-state test), then the 10 of R119 | 15 |
 <!-- variants:end -->
 
 ## Adding an experiment

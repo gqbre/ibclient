@@ -8,6 +8,7 @@ relative rule applies (research/README.md), with one condition on top: today's v
 
 DATA   Daily bars adjusted for dividends and splits, <DATA>/1day/SYMBOL.csv (the DataStore layout; an optional column
        `raw_close` = the price really traded, used for share counts, fees and spreads). VIX.csv for the state rule.
+       Read as plain CSV: made on 2026-12-28 from Yahoo's daily chart data (its close, its adjusted close, its split events).
 DAYS   tune 2007-01-01..2016-12-31, judge 2017-01-01..the last bar. The judge years were read before for the shipped
        rules (al1 to 2025-10; R09), never for these candidates' rules, though the allocator's test had sized this algo by
        VIX's state on them ("no better than chance"), so A4 and B4 aren't fully fresh. Signals may look back before the first day.
@@ -69,7 +70,8 @@ TUNE = ("2007-01-01", "2016-12-31")
 JUDGE = ("2017-01-01", "2099-12-31")
 PRIOR_VARIANTS = 5
 SHIPPED_PAIRS = ["XLK:VUG", "EWA:EWC"]
-POOL = SHIPPED_PAIRS + [
+POOL = [
+    *SHIPPED_PAIRS,
     "EWU:EWQ", "EWN:EWD", "EWP:EWI", "EWH:EWS", "EWY:EWT", "EWZ:EWW", "KBE:KRE", "XHB:ITB", "XOP:OIH", "IBB:XBI",
     "EEM:VWO", "VNQ:IYR", "GDX:GLD", "SLV:GLD",
 ]  # fmt: skip
@@ -406,7 +408,7 @@ def book_b6(px, days, plan, cost_x, delay=0, sig=None):
         led.mark(i)
         if (n - delay) % 5 or n < delay:
             continue
-        today = sig[i - delay] if i - delay in sig else {}
+        today = sig.get(i - delay, {})
         for etf, names in UNIVERSE.items():
             score = {s: float(today[s][2][-5:].sum() / today[s][2].std()) for s in names.split() if s in today}
             if len(score) < 4:

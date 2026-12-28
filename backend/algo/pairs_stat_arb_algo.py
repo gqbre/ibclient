@@ -28,6 +28,9 @@ cumulative residual X, AR(1) fit of X; usable only if it mean-reverts within
   * open long stock / short beta x ETF when s < -RES_ENTRY_S, short stock /
     long ETF when s > +RES_ENTRY_S; close a long when s > RES_EXIT_LONG, a
     short when s < RES_EXIT_SHORT, either when the fit becomes unusable
+  * new sides open only when VIX closed at RES_MIN_VIX (20) or more the session
+    before (Nagel 2012: buying what others must sell pays when fear is high);
+    exits and hedges run every day. No VIX bar = no new side that day
   * RES_LEG_NOTIONAL per stock; the ETF hedges are netted per ETF and
     re-sized daily from the stocks actually held (beta x stock dollars)
   * the book is the algo's own positions (ledger), so a restart resumes it
@@ -36,6 +39,10 @@ caps, 5 bp per unit turnover): the configuration is the pre-registered tune
 pick (2007-2016: net Sharpe +0.29, almost all of it 2008); it FAILED its
 judge (2017-2025-10: Sharpe -0.37, 4 of 9 years positive). It runs on paper
 at the user's request (2026-11-26) to be judged on real fills.
+The VIX rule (REGISTRY R119, research/judges/pairs_judge.py) was the best of six
+changes on 2007-2016 and beat the book without it on 2017-2026 (these 61 stocks,
+Tiered, $2,000 a stock): +$4,027 against -$5,454. Better than before, not a
+proven edge: t 0.68, about $0 at Fixed fees, and the 61 stocks were picked in 2026.
 
 Requirements: a margin account that can short the B-side ETFs (all defaults
 are easy borrows). Holds span days, so this algo does NOT flatten at the
@@ -69,6 +76,7 @@ from utils import (
     run_logger,
     session,
 )
+from utils.market_hours import sessions_before
 
 # Pairs as A:B, comma-separated. Same-industry / same-index ETFs whose spread
 # has a reason to mean-revert: XLK vs QQQ (tech sector vs Nasdaq-100), EWA vs
@@ -143,6 +151,8 @@ RES_UNIVERSE = parse_universe(os.environ.get("PAIR_RESIDUAL_UNIVERSE", RES_DEFAU
 RES_WINDOW = 60  # daily returns in each fit
 RES_KAPPA_MIN = 252 / 30  # must revert within ~30 sessions
 RES_ENTRY_S = float(os.environ.get("PAIR_RESIDUAL_ENTRY_S", "1.5"))  # tune pick of 1.0..2.0
+# Open only when VIX closed at this or more the session before; 0 = every day (as until 2026-12-28)
+RES_MIN_VIX = float(os.environ.get("PAIR_RESIDUAL_MIN_VIX", "20"))
 RES_EXIT_LONG = -0.5  # A-L's close levels
 RES_EXIT_SHORT = 0.75
 RES_LEG_NOTIONAL = float(os.environ.get("PAIR_RESIDUAL_NOTIONAL", "2000"))  # per stock
@@ -192,15 +202,18 @@ def residual_sscore(stock: list[float], etf: list[float]) -> tuple[float, float]
     return (xs[-1] - a / (1 - b)) / sigma_eq, beta
 
 
-def residual_side(held: int, s: float | None) -> int:
+def residual_side(held: int, s: float | None, may_open: bool = True) -> int:
     """The stock side to hold after today's s-score: +1 long, -1 short, 0 flat.
-    ``held`` is the side held now; None = the fit is unusable today."""
+    ``held`` is the side held now; None = the fit is unusable today; without
+    ``may_open`` (VIX too low) a side is kept or closed, never opened."""
     if s is None:
         return 0
     if held > 0 and s <= RES_EXIT_LONG:
         return 1
     if held < 0 and s >= RES_EXIT_SHORT:
         return -1
+    if not may_open:
+        return 0
     # flat, or just closed: the same day's score may open a new side (as backtested)
     return 1 if s < -RES_ENTRY_S else -1 if s > RES_ENTRY_S else 0
 
@@ -258,6 +271,7 @@ class PairsStatArbAlgo:
         self.res_closes_day: str | None = None
         self.res_decided_day: str | None = None
         self.res_betas: dict[str, float] = {}
+        self.res_vix: tuple[str, float] | None = None  # today, VIX's close the session before
 
     async def close(self) -> None:
         await self.backend.aclose()
@@ -502,6 +516,25 @@ class PairsStatArbAlgo:
         self.res_closes, self.res_closes_day = closes, today
         return True
 
+    async def _res_may_open(self) -> bool:
+        """Did VIX close at RES_MIN_VIX or more the session before? An unread bar is no: the
+        book then only closes and hedges."""
+        if RES_MIN_VIX <= 0:
+            return True
+        today = now_ny().date()
+        if not self.res_vix or self.res_vix[0] != str(today):
+            bars = await self.backend.history("VIX", "1 day", "1 M", use_rth=True, index="CBOE")
+            before = sessions_before(today, 1)[0]
+            close = next((b.get("close") for b in bars if str(b["date"])[:10] == before), None)
+            if not close:
+                log(f"residual: no VIX close for {before}: nothing new opens")
+                return False
+            self.res_vix = (str(today), float(close))
+        vix = self.res_vix[1]
+        if vix < RES_MIN_VIX:
+            log(f"residual: VIX closed at {vix:.2f}, under {RES_MIN_VIX:g}: nothing new opens")
+        return vix >= RES_MIN_VIX
+
     async def _res_price(self, symbol: str) -> float | None:
         """Today's price for the fit: the quote's mid, else its last."""
         quote = await self.backend.quote(symbol)
@@ -532,6 +565,7 @@ class PairsStatArbAlgo:
         owned = await self.backend.owned_positions()
         if owned is None:
             return  # unknown isn't flat: retried next cycle
+        may_open = await self._res_may_open()
         prices: dict[str, float | None] = {}
         # Stock shares held after today's orders, from the fills themselves:
         # IB's position list lags a fresh fill (seen in the 11-27 e2e: the
@@ -560,7 +594,7 @@ class PairsStatArbAlgo:
             s, beta = fit if fit else (None, None)
             if beta is not None:
                 self.res_betas[stock] = beta
-            side = residual_side(held, s)
+            side = residual_side(held, s, may_open)
             if side == held:
                 continue
             score = "unusable fit" if s is None else f"s={s:+.2f}"
@@ -812,7 +846,8 @@ class PairsStatArbAlgo:
             + (
                 f" | residual book: {len(RES_UNIVERSE)} stocks vs "
                 f"{','.join(sorted(set(RES_UNIVERSE.values())))} enter@|s|>{RES_ENTRY_S} "
-                f"exit long@s>{RES_EXIT_LONG} short@s<{RES_EXIT_SHORT} leg=${RES_LEG_NOTIONAL:.0f}"
+                f"exit long@s>{RES_EXIT_LONG} short@s<{RES_EXIT_SHORT} leg=${RES_LEG_NOTIONAL:.0f} "
+                f"opens@VIX>={RES_MIN_VIX:g}"
                 if RES_ENABLED
                 else " | residual book off"
             )

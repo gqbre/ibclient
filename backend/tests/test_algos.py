@@ -4359,6 +4359,15 @@ def test_pairs_residual_side_rules():
     assert ps.residual_side(-1, ps.RES_EXIT_SHORT - 0.01) == 0
     assert ps.residual_side(1, None) == 0  # fit no longer mean-reverting: close
     assert ps.residual_side(1, k + 0.01) == -1  # closed and opened short the same day
+    # VIX too low: kept or closed as ever, nothing new, not even the other side after a close
+    assert ps.residual_side(0, -k - 0.01, may_open=False) == 0
+    assert ps.residual_side(1, ps.RES_EXIT_LONG - 0.01, may_open=False) == 1
+    assert ps.residual_side(-1, ps.RES_EXIT_SHORT + 0.01, may_open=False) == -1
+    assert ps.residual_side(1, k + 0.01, may_open=False) == 0
+
+
+# VIX before Thursday 2026-07-02 and Monday 07-06 (Friday 07-03 is a holiday)
+VIX_HIGH = [{"date": "2026-07-01", "close": 24.0}, {"date": "2026-07-02", "close": 20.0}]
 
 
 def _residual_market(seed=3, n=61):
@@ -4387,6 +4396,7 @@ def test_pairs_residual_book_opens_hedged_and_closes_on_reversion(broker, monkey
     monkeypatch.setattr(ps, "PAIRS", [])
     monkeypatch.setattr(ps, "RES_UNIVERSE", {"AAA": "XLF"})
     stock, etf = _residual_market()
+    broker.history["VIX"] = VIX_HIGH
     broker.history["AAA"] = daily_bars(stock[:-1])
     broker.history["XLF"] = daily_bars(etf[:-1])
 
@@ -4454,6 +4464,7 @@ def test_pairs_residual_hedge_uses_the_fills_when_positions_lag(broker, monkeypa
     monkeypatch.setattr(ps, "PAIRS", [])
     monkeypatch.setattr(ps, "RES_UNIVERSE", {"AAA": "XLF"})
     stock, etf = _residual_market()
+    broker.history["VIX"] = VIX_HIGH
     broker.history["AAA"] = daily_bars(stock[:-1])
     broker.history["XLF"] = daily_bars(etf[:-1])
     cheap = stock[-1] * 0.97

@@ -490,7 +490,8 @@ EXPECTATIONS = {
     # Trades per day re-set 2026-12-18 (user OK; the per-trade and loss lines unchanged): 0-1 was written
     # 11-24 for the two ETF pairs alone. The residual book (61 stocks vs their sector ETFs, on since 11-26)
     # trades most days: its 20-year backtest (al1) made 562 round trips a year on 90 names, ~1.5 a day
-    # scaled to 61; paper 1.6 a day over 18 days to 12-17. 0-4 still flags a runaway.
+    # scaled to 61; paper 1.6 a day over 18 days to 12-17. 0-4 still flags a runaway. Since R119 its stocks open only after
+    # a VIX close of 20 or more: 0.63 a day over 2017-26, none for months when the market is calm.
     "pairs_stat_arb": Expectation(
         -1.5, 30.0, (0, 4), 75.0, 10, source=ALL_PAPER, run_env="651663f7"
     ),

@@ -759,6 +759,22 @@ algo's owned positions, so a restart resumes it. Evidence
 (k 1.5, 2007-2016 net Sharpe +0.29, mostly 2008) FAILED its 2017-2025 judge
 (Sharpe -0.37, 4 of 9 years positive); on paper at the user's request. The residual book shorts large-cap stocks too.
 
+A new stock side opens only when VIX closed at `PAIR_RESIDUAL_MIN_VIX` (20; 0 = every day) or more
+the session before, about one day in three; closes and hedges run every day, and without a VIX bar
+nothing new opens. It was the best of six changes on 2007-2016 (`research/judges/pairs_judge.py`,
+REGISTRY R119), then judged on 2017-2026 against the book without it, 61 stocks at $2,000 each:
+
+| 2017-2026, after costs | Every day | VIX 20 or more |
+|---|---|---|
+| Tiered fees | -$5,454 | +$4,027 |
+| Fixed fees | -$13,847 | +$508 |
+| Largest fall (Tiered) | $8,569 | $5,169 |
+| Trades | 3,795 | 1,581 |
+
+Better than before, not a proven edge: t 0.68 where 2.7 would be needed after 15 tries, on stocks picked in
+2026. `research/judges/pairs_pit_judge.py` (R120) asks the same on the index as it was. The ETF pairs
+made $24 in those ten years (Tiered; -$312 at Fixed), and none of four other rules for them held up.
+
 ### `order_flow_imbalance_algo.py` — with a day that turns against yesterday (RTH)
 
 `OFI_RULE=turn`, the default since 2026-12-28, on `OFI_SYMBOLS` (SOXX). Every 5 minutes from 10:30 to 15:00 (moved with an early close)
@@ -1066,6 +1082,7 @@ If you start/stop them manually:
 | `LCR_NOTIONAL`        | `2000` ($ per stock)        | low-close rebound |
 | `PAIR_SYMBOLS`        | `XLK:QQQ,EWA:EWC`           | pairs         |
 | `PAIR_NOTIONAL`       | `1000` (per leg)            | pairs         |
+| `PAIR_RESIDUAL_MIN_VIX` | `20` (VIX's last close to open a stock side; `0` = any) | pairs |
 | `OFI_RULE`            | `turn` (`book`: the old Level 2 scalper) | order flow    |
 | `OFI_SYMBOLS`         | `SOXX` (`SPY` with `OFI_RULE=book`) | order flow    |
 | `OFI_NOTIONAL`        | `5000`                      | order flow    |

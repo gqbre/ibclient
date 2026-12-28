@@ -200,7 +200,7 @@ availability and borrow fees, margin, IB rejections, regulatory fees, halts.
 |---|---|---|
 | `top_trade_rate`, `orb`, `vwap_reversion`, `gap_continuation`, `order_flow_imbalance` | one run per day, in parallel | 1-minute RTH bars (`gap_continuation` reads the previous days for its gap and ATR) |
 | `soxl_soxs` | one continuous run | SOXL, SOXS and QQQ 1-minute bars (`fetch --ext`: its stop works in extended hours) with `--hours 04:00-20:00`, plus QQQ `fetch --daily "1 M"` or more for the days before the first; its old rule: `--set env.SOXL_RULE=momentum` |
-| `pairs_stat_arb`, `etf_dual_momentum`, `rsi_pullback`, `month_end_treasury`, `low_close_rebound` | one continuous run | 1-minute bars plus `fetch --daily "2 Y"` for their lookbacks (`low_close_rebound`: also `fetch --daily "2 Y" --index VIX`) |
+| `pairs_stat_arb`, `etf_dual_momentum`, `rsi_pullback`, `month_end_treasury`, `low_close_rebound` | one continuous run | 1-minute bars plus `fetch --daily "2 Y"` for their lookbacks (`low_close_rebound`, `pairs_stat_arb`: also `fetch --daily "2 Y" --index VIX`) |
 
 Daily bars are IB TRADES bars, which leave dividends out (a T-bill ETF such
 as BIL looks flat, so a "beat T-bills" hurdle becomes "beat 0%"). `fetch
