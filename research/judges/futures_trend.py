@@ -161,7 +161,7 @@ def stats(res, label):
 
 def once():
     paths = [__file__, *(f"{BACKEND}/backtest/{n}.py" for n in ("futures_vendor", "futures_sim", "futures_data"))]
-    paths += [f"{BACKEND}/app/core/futures.py", *sorted(glob.glob(f"{VENDOR}/*"))]
+    paths += [f"{BACKEND}/app/core/futures.py", *sorted(filter(os.path.isfile, glob.glob(f"{VENDOR}/*")))]
     for p in paths:
         h = hashlib.sha256()
         with open(p, "rb") as f:
