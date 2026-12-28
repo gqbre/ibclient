@@ -225,7 +225,14 @@ test('the performance calendar: a month of days, its totals, a day opened, the m
   const next = await calendar.getByRole('button', { name: 'Next month' }).boundingBox()
   expect(next.x + next.width).toBeLessThan(390) // the header fits
   await page.setViewportSize({ width: 1600, height: 1000 })
-  await calendar.getByRole('button', { name: 'December 22: −$100.75, 2 trades' }).click()
+  const day22 = calendar.getByRole('button', { name: 'December 22: −$100.75, 2 trades' })
+  await expect(calendar.getByRole('tooltip')).toHaveCount(0)
+  await day22.hover() // its algos float over the calendar, without a click
+  await expect(calendar.getByRole('tooltip')).toContainText('Top Trade Rate2')
+  await expect(calendar.getByRole('tooltip')).toContainText('−$100.75')
+  await calendar.getByRole('heading', { name: 'Performance calendar' }).hover()
+  await expect(calendar.getByRole('tooltip')).toHaveCount(0)
+  await day22.click()
   await expect(calendar).toContainText('Tuesday, December 22')
   await expect(calendar.getByRole('listitem')).toHaveText('Top Trade Rate2 trades −$100.75')
   await expect(calendar).toContainText('TWS showed −$9.00 for the day at 17:07')

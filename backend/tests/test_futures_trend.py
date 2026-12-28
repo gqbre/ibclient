@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import futures_trend_algo as algo
+from backtest import columnar
 from backtest import futures_trend as ft
 
 
@@ -63,3 +64,66 @@ def test_its_data_folder_does_not_depend_on_where_it_was_started():
     assert os.path.isabs(base)
     assert base == os.path.join(algo.BACKEND_DIR, "backtest", "data", "futures")
     assert os.path.basename(algo.BACKEND_DIR) == "backend"
+
+
+def test_the_markets_have_the_contracts_own_multipliers():
+    """Dollars per point, as IB's contract details give them (contracts.json)."""
+    assert {m.root: m.multiplier for m in ft.MARKETS} == {
+        "MES": 5, "M2K": 5, "10Y": 1000, "MGC": 10, "SIL": 1000, "MCL": 100, "M6E": 12500, "M6A": 10000,
+    }  # fmt: skip
+    assert ft.IDM == 1.5 and ft.CAPITAL == 170_000
+
+
+def _shadow(monkeypatch, tmp_path, rows, problems):
+    """The nightly job over ``rows`` for MES alone: no other market has a saved series."""
+    lines: list[str] = []
+    monkeypatch.setattr(algo, "log", lines.append)
+    monkeypatch.setattr(algo.futures_data, "fetch", lambda *a, **k: list(problems))
+    base = str(tmp_path / "futures")
+    os.makedirs(os.path.join(base, "MES"))
+    columnar.write_rows(
+        os.path.join(base, "MES", "continuous.csv"),
+        algo.futures_data.SERIES_COLUMNS,
+        [{k: 0 for k in algo.futures_data.SERIES_COLUMNS} | r | {"contract": "A"} for r in rows],
+    )
+    return algo.FuturesTrendShadow(base), lines
+
+
+def test_the_days_decision_is_written_once_and_missing_markets_dont_stop_it(monkeypatch, tmp_path):
+    rows = _rows(300, 1.0)
+    cutoff = date.fromisoformat(rows[-1]["date"])
+    shadow, lines = _shadow(monkeypatch, tmp_path, rows, [])
+    assert shadow.work(cutoff) is True
+    assert "error [M2K] no bars" in lines and lines[0].startswith("[MES] holds")
+    path = str(tmp_path / "futures_shadow" / f"{cutoff}.csv")
+    first = list(columnar.dict_rows(path))
+    assert [(r["market"], r["date"]) for r in first] == [("MES", cutoff.isoformat())]
+    # a restart, with the past revised: the record of the day stays
+    revised = algo.FuturesTrendShadow(shadow.base)
+    monkeypatch.setattr(algo, "CAPITAL", 10 * ft.CAPITAL)
+    assert revised.work(cutoff) is True
+    assert list(columnar.dict_rows(path)) == first
+
+
+def test_incomplete_data_is_asked_again_a_few_times_then_taken_as_it_is(monkeypatch, tmp_path):
+    rows = _rows(300, 1.0)
+    cutoff = date.fromisoformat(rows[-1]["date"])
+    shadow, lines = _shadow(monkeypatch, tmp_path, rows, ["MES: roll A -> B: no shared day"])
+    path = str(tmp_path / "futures_shadow" / f"{cutoff}.csv")
+    assert [shadow.work(cutoff) for _ in range(algo.TRIES - 1)] == [False] * (algo.TRIES - 1)
+    assert not columnar.exists(path)
+    assert shadow.work(cutoff) is True and columnar.exists(path)
+    assert "error fetching MES: roll A -> B: no shared day" in lines
+
+
+def test_a_day_whose_bar_is_not_there_yet_is_asked_again_before_it_is_recorded(
+    monkeypatch, tmp_path
+):
+    rows = _rows(300, 1.0)
+    cutoff = date.fromisoformat(rows[-1]["date"]) + timedelta(days=1)  # IB has no bar for it yet
+    shadow, lines = _shadow(monkeypatch, tmp_path, rows, [])
+    path = str(tmp_path / "futures_shadow" / f"{cutoff}.csv")
+    assert [shadow.work(cutoff) for _ in range(algo.TRIES - 1)] == [False] * (algo.TRIES - 1)
+    assert not columnar.exists(path)
+    assert f"no {cutoff} bar yet: MES" in lines
+    assert shadow.work(cutoff) is True and columnar.exists(path)  # a holiday: taken as it is

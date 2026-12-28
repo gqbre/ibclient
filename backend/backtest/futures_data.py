@@ -37,6 +37,7 @@ from . import columnar
 
 FUTURES_DIR = "backtest/data/futures"
 BAR_COLUMNS = ["date", "open", "high", "low", "close", "volume"]
+FINAL_WITHIN = 7  # days: an expired contract whose bars end sooner before its expiry has them all
 SERIES_COLUMNS = [
     "date",
     "contract",
@@ -88,9 +89,11 @@ def load_bars(base: str, root: str, local: str) -> dict[str, dict]:
 
 
 def load_continuous(base: str, root: str) -> list[dict]:
-    """The stitched series as saved by ``fetch`` / ``rebuild`` (prices as floats)."""
+    """The stitched series as saved by ``fetch`` / ``rebuild`` (prices as floats); [] if none."""
     path = os.path.join(_folder(base, root), "continuous.csv")
-    out = []
+    out: list[dict] = []
+    if not columnar.exists(path):
+        return out
     for r in columnar.dict_rows(path):
         row: dict = {k: float(r[k]) for k in SERIES_COLUMNS if k not in ("date", "contract")}
         row["date"], row["contract"] = r["date"], r["contract"]
@@ -297,8 +300,17 @@ def fetch(
                     columnar.write_rows(bars_path, BAR_COLUMNS, merged)
                     got += 1
                 if c.expiry < today:
-                    known[c.local_symbol]["final"] = True
-                    _save_contracts(path, known)
+                    # an empty or short answer is also what IB gives while it refuses history
+                    # (another login), and IB drops the contract after ~2 years: ask again
+                    last = max(load_bars(base, root, c.local_symbol), default=None)
+                    if last and (c.expiry - date.fromisoformat(last)).days <= FINAL_WITHIN:
+                        known[c.local_symbol]["final"] = True
+                        _save_contracts(path, known)
+                    else:
+                        incomplete.append(
+                            f"{root} {c.local_symbol}: expired {c.expiry}, bars end "
+                            f"{last or 'nowhere'}: asked again next time"
+                        )
             out = rebuild(base, root)
             first = out.rows[0]["date"] if out.rows else "-"
             last = out.rows[-1]["date"] if out.rows else "-"

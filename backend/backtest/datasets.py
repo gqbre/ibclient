@@ -69,6 +69,10 @@ CATALOG: list[Dataset] = [
     # --- recordings: gone for good if lost -------------------------------------------------
     _rec("ticks", "tick-by-tick SPY / QQQ quotes and trades (tick_recorder)"),
     _rec(
+        "futures_shadow",
+        "what the futures trend shadow decided each day, as it decided it (algo/futures_trend_algo.py)",
+    ),
+    _rec(
         "agent_desk",
         "the agents' runs, what their model calls cost and what became of their forecasts (agents/journal.py)",
         sensitive=True,
@@ -222,9 +226,13 @@ CATALOG: list[Dataset] = [
     _mkt(
         "futures",
         "futures daily bars per contract + each market's back-adjusted series (futures_data.py); IB "
-        "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched; databento/ = "
-        "bought history (futures_vendor.py), licensed to its buyer: never publish it",
+        "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched",
         "python -m backtest fetch --futures MES,M2K,10Y,2YY,MGC,SIL,MCL,M6E,M6A",
+    ),
+    _mkt(
+        "futures_databento",
+        "bought CME history (futures_vendor.py), licensed to its buyer: never publish it",
+        "python -m backtest.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A (spends Databento credit)",
     ),
     # --- derived ---------------------------------------------------------------------------
     Dataset(

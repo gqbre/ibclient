@@ -172,7 +172,7 @@ python -m backtest spreads --data backtest/data/ext  # simulated vs recorded quo
 python -m backtest daily tsmom --data backtest/data/xasset --split 2019-07-01   # daily-close strategy vs SPY and 60/40
 python -m backtest fetch --data backtest/data/vix --daily "20 Y" --index VIX,VIX3M,VIX9D   # CBOE index closes as signals
 python -m backtest fetch --futures MES,MGC,10Y   # futures: every contract's daily bars IB still has (expired ones ~2 years back), each market's back-adjusted series (backtest/futures_data.py, backtest/data/futures/<ROOT>/)
-python -m backtest.futures_vendor download ES,GC   # spends Databento credit (DATABENTO_API_KEY): CME full-size history from 2010-06 into backtest/data/futures/databento/ (never commit it); futures_sim.py runs a daily multi-market rule on it
+python -m backtest.futures_vendor download ES,GC   # spends Databento credit (DATABENTO_API_KEY): CME full-size history from 2010-06 into backtest/data/futures_databento/ (never commit it); futures_sim.py runs a daily multi-market rule on it
 python -m backtest fetch --scans 2026-11-24 --ext   # bars for every name the Scan Recorder saved that day
 python -m backtest fetch --news AAPL,NVDA,TSLA       # add headlines to backtest/data/news/<SYM>.jsonl (IB keeps ~6 months: run at least monthly)
 python -m backtest daily vix_term --data backtest/data/vix --schedule daily --split 2019-07-01   # VIX/VIX3M timing of SPY
@@ -632,7 +632,8 @@ contents (PR #88 wiped the backtest data this way).
   no scanner history, so a scanner-picked universe is backtestable only from
   recordings. Trading-time scans (TOP_TRADE_RATE) return nothing outside
   their session; gap scans show the last session's gaps until the open
-- News: providers (`GET /news/providers`), headlines (`GET /news/headlines/{symbol}`,
+- News (a headline request TWS doesn't answer is asked for one more next time and the answer cut: TWS
+  left those lost in an outage hanging for hours, `news_service`): providers (`GET /news/providers`), headlines (`GET /news/headlines/{symbol}`,
   newest first, `time` in UTC with its offset — IB stamps them in UTC —
   optional `provider_codes` / `total_results` (≤ 300), and `start` =
   `YYYY-MM-DD HH:MM:SS.0` UTC, an exclusive "before" cursor for paging back;
@@ -772,7 +773,7 @@ contents (PR #88 wiped the backtest data this way).
   decisions with reasons, orders and cost; Studied / Trades / All (with the routine ones)
 - Performance calendar card (`CalendarCard.jsx`, above the scorecard): a month of days with the net result of the trades
   closed that day (`GET /backtests/calendar`, `scorecard.calendar`: the scorecard's totals for every saved day), week and
-  month totals; a click shows the day's algos and TWS's figure
+  month totals; pointing at a day floats its algos (trades, fees, net) over the calendar, a click shows them below with TWS's figure
 - Paper scorecard card (`ScorecardCard.jsx`, below the algo cards): every
   algo's real paper trades after commissions per saved day and so far, net
   per trade vs its expectation and the check badges (and per algo the e2e
@@ -1322,7 +1323,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   (`order_tags.paper_only`); tests over whole simulated days in `tests/test_agent_desk_algo.py`.
 - `futures_trend_algo.py` (key `futures_trend`) — SHADOW, places no orders: after CME's close (17:30 ET) it fetches the eight
   markets' contracts (`futures_data.fetch`), runs `backtest/futures_trend.py` (long/short trend over 63 / 126 / 252 sessions, USD
-  170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file. The rule
+  170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file; each
+  day's decision is written once to `backtest/data/futures_shadow/<day>.csv`, the forward record. The rule
   FAILED its 2011-2026 test (t 0.60, needed 2.13); there is no futures order code yet.
 
 - `release_reader_algo.py` (key `agent_releases`) — Claude reads results 8-Ks (item 2.02) of stocks that moved 1.5+ daily ranges

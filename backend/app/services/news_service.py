@@ -2,6 +2,7 @@ import re
 from datetime import UTC, datetime
 
 from app.core.contracts import contracts
+from app.core.errors import UpstreamTimeoutError
 from app.core.ib_connection import ib_connection, ib_request
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
@@ -24,7 +25,16 @@ class NewsService:
     the free ``BRFG``/``BRFUPDN`` etc.). The heavy lifting — sentiment scoring —
     lives in the algos; this service only surfaces the raw feed so the backend
     keeps sole ownership of the IB session.
+
+    A headline request TWS lost in an outage stays unanswered in TWS: every
+    repeat of it times out, also from a new API session (2026-12-28, three
+    hours), while one asking for another count is answered. So a request that
+    timed out is asked for one more from then on, and the answer cut.
     """
+
+    def __init__(self) -> None:
+        # (conId, start, count) TWS didn't answer
+        self._unanswered: set[tuple[int, str, int]] = set()
 
     async def get_providers(self) -> list[dict]:
         """News providers the connected account is subscribed to."""
@@ -56,10 +66,17 @@ class NewsService:
         if not provider_codes:
             return []
 
-        headlines = await ib_request(
-            ib.reqHistoricalNewsAsync(con_id, provider_codes, start, end, total_results),
-            f"news headlines for {symbol}",
-        )
+        count = total_results
+        while (con_id, start, count) in self._unanswered:
+            count += 1
+        try:
+            headlines = await ib_request(
+                ib.reqHistoricalNewsAsync(con_id, provider_codes, start, end, count),
+                f"news headlines for {symbol}",
+            )
+        except UpstreamTimeoutError:
+            self._unanswered.add((con_id, start, count))
+            raise
         items = [
             {
                 "time": _utc(h.time),
@@ -72,7 +89,7 @@ class NewsService:
         # IBKR returns oldest-first; hand back newest-first so clients can act on
         # the freshest catalyst without re-sorting.
         items.sort(key=lambda x: x["time"], reverse=True)
-        return items
+        return items[:total_results]
 
     async def get_article(self, provider_code: str, article_id: str) -> dict:
         """Full article body for a headline's (providerCode, articleId)."""
