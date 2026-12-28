@@ -1,0 +1,123 @@
+"""Futures trend, in shadow: each evening, what the trend rule would hold. It places NO orders.
+
+The rule (``backtest/futures_trend.py``) is daily long/short trend on eight CME micro futures with
+USD 170k. It FAILED its test on 2011-2026 history (t 0.60, needed 2.13); this follows it forward on
+days nobody had seen. After CME's daily close it fetches each market's contracts from the backend
+(``backtest/futures_data.py``, into ``backtest/data/futures``), runs the rule over them and logs the
+position of each market, the trades it would make at the next open and its P&L since
+``FTREND_START``. No state file: the whole book is worked out again each time from the bars, so a
+restart changes nothing.
+
+Run (backend must be up):
+    python backend/algo/futures_trend_algo.py
+"""
+
+import asyncio
+import os
+import sys
+from datetime import date, time, timedelta
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # backend/
+
+from backtest import futures_data, futures_trend
+
+from utils import BACKEND_URL, make_logger, now_ny, run_algo
+
+OWNER = "futures_trend"
+START = os.environ.get("FTREND_START", "2026-12-28")  # the first day the forward P&L counts
+CAPITAL = float(os.environ.get("FTREND_CAPITAL", str(futures_trend.CAPITAL)))
+RUN_AT = time(17, 30)  # after CME's 17:00 ET close: the day's bar is final
+RETRY_SECONDS = 1800.0
+CYCLE_SECONDS = 60.0
+
+log = make_logger(OWNER, time_fmt="%m-%d %H:%M:%S")
+
+
+def last_finished(now) -> date:
+    """The latest weekday whose daily futures bar is complete."""
+    day = now.date() if now.time() >= RUN_AT else now.date() - timedelta(days=1)
+    while day.weekday() >= 5:
+        day -= timedelta(days=1)
+    return day
+
+
+def report(series: dict, bars: dict, cutoff: date, start: str = START, capital: float = CAPITAL):
+    """The lines to log for the book as of ``cutoff``'s close; later, unfinished bars are left out."""
+    end = cutoff.isoformat()
+    series = {k: [r for r in rows if r["date"] <= end] for k, rows in series.items()}
+    result = futures_trend.book(series, bars, capital)
+    lines = []
+    for m in futures_trend.MARKETS:
+        rows = series.get(m.root)
+        if not rows:
+            lines.append(f"error [{m.root}] no bars")
+            continue
+        held = result.positions.get(m.root, 0)
+        target = result.pending.get(m.root, held)
+        trade = f", at the next open {target - held:+d} -> {target:+d}" if target != held else ""
+        stale = f" (bars end {rows[-1]['date']})" if rows[-1]["date"] < end else ""
+        warmup = f" (only {len(rows)} days)" if len(rows) < 253 else ""
+        lines.append(f"[{m.root}] holds {held:+d}{trade}{stale}{warmup}")
+    forward = [p for d, p in zip(result.days, result.pnl, strict=True) if d >= start]
+    day = result.pnl[-1] if result.days and result.days[-1] == end else 0.0
+    lines.append(
+        f"shadow P&L after costs: {end} ${day:+,.0f}; since {start} ${sum(forward):+,.0f} "
+        f"over {len(forward)} day(s). No orders are placed."
+    )
+    return lines
+
+
+class FuturesTrendShadow:
+    def __init__(self, base: str = futures_data.FUTURES_DIR) -> None:
+        self.base = base
+        self.done: date | None = None
+
+    def work(self, cutoff: date) -> bool:
+        """Fetch, then log the book; False when a market's data is incomplete."""
+        roots = [m.root for m in futures_trend.MARKETS]
+        problems = futures_data.fetch(BACKEND_URL, roots, self.base, say=lambda *_: None)
+        for p in problems:
+            log(f"error fetching {p}")
+        series = {r: futures_data.load_continuous(self.base, r) for r in roots}
+        bars = {
+            r: {
+                c.local_symbol: futures_data.load_bars(self.base, r, c.local_symbol)
+                for c in futures_data.load_contracts(self.base, r)
+            }
+            for r in roots
+        }
+        for line in report(series, bars, cutoff):
+            log(line)
+        return not problems
+
+    async def run(self) -> None:
+        log(
+            f"Futures trend SHADOW: {len(futures_trend.MARKETS)} markets, ${CAPITAL:,.0f}, no orders"
+        )
+        while True:
+            cutoff = last_finished(now_ny())
+            wait = CYCLE_SECONDS
+            if cutoff != self.done:
+                try:
+                    if await asyncio.to_thread(self.work, cutoff):
+                        self.done = cutoff
+                    else:
+                        wait = RETRY_SECONDS
+                except Exception as e:
+                    log(f"error: {type(e).__name__}: {e}")
+                    wait = RETRY_SECONDS
+            await asyncio.sleep(wait)
+
+    async def flatten_owned(self) -> None:
+        log("nothing to close: the shadow holds no positions at the broker")
+
+    async def close(self) -> None:
+        pass
+
+
+def main() -> None:
+    run_algo(FuturesTrendShadow(), log)
+
+
+if __name__ == "__main__":
+    main()

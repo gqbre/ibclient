@@ -1319,6 +1319,11 @@ stop is live the instant the entry fills; the stop is priced off the limit
   a minute later. Closes sell its own shares only (`fill_limit`). Without access to Claude it only watches what it holds
   (nothing held: it doesn't start). Stage `idea`: `preflight.py` doesn't expect it to run. Paper only
   (`order_tags.paper_only`); tests over whole simulated days in `tests/test_agent_desk_algo.py`.
+- `futures_trend_algo.py` (key `futures_trend`) — SHADOW, places no orders: after CME's close (17:30 ET) it fetches the eight
+  markets' contracts (`futures_data.fetch`), runs `backtest/futures_trend.py` (long/short trend over 63 / 126 / 252 sessions, USD
+  170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file. The rule
+  FAILED its 2011-2026 test (t 0.60, needed 2.13); there is no futures order code yet.
+
 - `release_reader_algo.py` (key `agent_releases`) — Claude reads results 8-Ks (item 2.02) of stocks that moved 1.5+ daily ranges
   (`agents/release.py`; 16:05-19:50, 6:00-9:20, 9:35-11:00) and takes a side until the next close; a side of 54%+ is traded
   (`config.RELEASE_LIMITS`: $1,000, stop 3 ranges, no cap on positions, paper only). Outside RTH `Account.enter` sends a limit
@@ -1352,6 +1357,7 @@ python backend/algo/low_close_rebound_algo.py
 python backend/algo/order_flow_imbalance_algo.py
 python backend/algo/option_regime_algo.py
 python backend/algo/agent_desk_algo.py          # Claude decides; paper only, needs requirements-agents.txt
+python backend/algo/futures_trend_algo.py       # shadow: what the futures trend rule would hold; no orders
 python backend/algo/release_reader_algo.py      # Claude reads results releases; paper only, up to $1 a day of Claude
 python backend/algo/utils/book_recorder.py      # no trading: records Level 2 books (see Backtesting)
 python backend/algo/utils/quote_recorder.py     # no trading: records quotes in every session, and 1-s quotes of what ttr holds (see Backtesting)

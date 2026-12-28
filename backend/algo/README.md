@@ -972,6 +972,15 @@ A day is converted (and then copied to S3) once its New York date is over and it
 not the session hours, so it holds when trading hours change (the 23-hour sessions planned from
 December 2026 would put ticks into the late evening and overnight files; nothing here needs to change).
 
+### `futures_trend_algo.py` — futures trend, in shadow (no orders)
+
+Each evening after CME's close (17:30 ET) it works out what daily long/short trend on eight micro
+futures (MES, M2K, 10Y, MGC, SIL, MCL, M6E, M6A) would hold with USD 170k, and logs it: contracts
+held, trades at the next open, and P&L after costs since 2026-12-28 (`FTREND_START`;
+`FTREND_CAPITAL`). **It places no orders.** The rule failed its test on 2011-2026 full-size history
+(+0.44% a year, t 0.60 against 2.13); several markets' contracts are too big for this capital and
+mostly round to zero. 10Y is quoted in yield, so "long 10Y" means the note falling.
+
 ## When to turn algos on and off
 
 The algos gate themselves by session, so the simplest operation is to **leave

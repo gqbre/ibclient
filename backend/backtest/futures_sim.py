@@ -56,6 +56,8 @@ class Result:
     trades: int = 0  # contracts traded, rolls included
     by_market: dict[str, float] = field(default_factory=dict)
     held: dict[str, int] = field(default_factory=dict)  # days with a position
+    positions: dict[str, int] = field(default_factory=dict)  # contracts after the last day
+    pending: dict[str, int] = field(default_factory=dict)  # targets for each market's next open
 
 
 def simulate(
@@ -137,6 +139,7 @@ def simulate(
         for root, want in raw.items():
             if abs(want - qty[root]) >= sizing.buffer:
                 pending[root] = round(want)
+    out.positions, out.pending = dict(qty), dict(pending)
     return out
 
 

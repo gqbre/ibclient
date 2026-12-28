@@ -32,6 +32,10 @@ PREVIEW_DAYS = 20  # from here on the dashboard shows what it would be
 _YOUNG = "not tested: too few stressed days in its real trades so far"
 DECIDED: dict[str, dict[str, str | None]] = {
     "low_close_rebound": {"by_state": None, "by_risk": None},
+    "futures_trend": {
+        "by_state": "places no orders: a shadow",
+        "by_risk": "places no orders: a shadow",
+    },
     "rsi_pullback": {"by_state": None, "by_risk": None},
     "vwap_reversion": {
         "by_state": "tested: good on 2015-26, not on 2009-14",

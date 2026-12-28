@@ -402,6 +402,10 @@ series with a day's close = the settlement, and `futures_sim.simulate` runs a fo
 markets in whole contracts, volatility-sized, with per-contract costs and rolls. The files are
 licensed to their buyer: they stay in the git-ignored data folder.
 
+`futures_trend.py` is the trend rule on eight micro markets, and `algo/futures_trend_algo.py` its
+shadow: it works out the book each evening and places no orders. Its one test (2011-2026, USD 170k)
+failed: +0.44% a year after costs, t 0.60 against 2.13.
+
 ## Simulated vs real fills
 
 **Fees in the checks.** Every real trade carries `pnl` / `fees` as IB charged them and
