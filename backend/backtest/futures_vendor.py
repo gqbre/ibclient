@@ -1,7 +1,7 @@
 """Long futures history from a vendor (Databento, dataset GLBX.MDP3): download and build series.
 
 IB keeps about two years of expired contracts (``futures_data.py``); Databento has CME's feed from
-2010-06. Files, in ``backtest/data/futures/databento/`` (the vendor's data is licensed to its buyer:
+2010-06. Files, in ``backtest/data/futures_databento/`` (the vendor's data is licensed to its buyer:
 never commit it)::
 
     ohlcv-1d.csv.zst     every contract's and spread's daily bar (UTC days)
@@ -36,9 +36,11 @@ import httpx
 from app.core import futures as fut
 
 from . import columnar
-from .futures_data import FUTURES_DIR, Stitched, stitch
+from .futures_data import Stitched, stitch
 
-VENDOR_DIR = os.path.join(FUTURES_DIR, "databento")
+# Not under FUTURES_DIR: the backup packs a folder into one archive, rebuilt on any change, and the
+# futures shadow changes that one every weekday
+VENDOR_DIR = "backtest/data/futures_databento"
 API = "https://hist.databento.com/v0/"
 DATASET = "GLBX.MDP3"
 START = date(2010, 6, 6)  # the dataset's first day

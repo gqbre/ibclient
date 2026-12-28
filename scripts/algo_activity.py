@@ -114,7 +114,7 @@ def report(day: str, logs: str, idle_days: int | None = None) -> str:
     out = [f"algo activity {day} (run-log lines dated that day; IDLE = no fill in {rule})"]
     idle = []
     for a in ALGOS:
-        if not a.get("trades", True):
+        if not a.get("trades", True) or not a.get("orders", True):  # tools and shadows
             continue
         key = a["key"]
         act = activity(key, day, logs)
