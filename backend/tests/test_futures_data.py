@@ -169,6 +169,26 @@ def test_fetch_saves_bars_drops_ibs_padding_and_stitches(tmp_path):
     assert [p for p, _ in backend.asked] == ["/futures/chain/MES", "/futures/history/3"]
 
 
+def test_a_contract_saved_while_live_gets_its_last_bars_after_it_expires(tmp_path):
+    days = _weekdays(date(2027, 3, 1), date(2027, 6, 30))
+    m7 = _ib_bars([d for d in days if d <= date(2027, 6, 18)], 110.0)
+    bars = {1: _ib_bars(days[:15], 100.0), 2: m7[:20], 3: _ib_bars(days, 130.0)}
+    backend = Backend([_row(H7), _row(M7), _row(U7)], bars)
+    kw = dict(say=lambda *_: None, transport=httpx.MockTransport(backend.handler))
+    fd.fetch("http://x", ["MES"], str(tmp_path), today=date(2027, 3, 29), **kw)
+    early = fd.load_bars(str(tmp_path), "MES", "MESM7")
+    bars[2] = m7[30:]  # after expiry IB serves a span that starts later than the first one
+    backend.asked.clear()
+    fd.fetch("http://x", ["MES"], str(tmp_path), today=date(2027, 7, 1), **kw)
+    assert "/futures/history/2" in [p for p, _ in backend.asked]
+    final = fd.load_bars(str(tmp_path), "MES", "MESM7")
+    assert max(final) == "2027-06-17"  # 06-18 is a holiday
+    assert set(early) <= set(final)
+    backend.asked.clear()
+    fd.fetch("http://x", ["MES"], str(tmp_path), today=date(2027, 7, 1), **kw)
+    assert "/futures/history/2" not in [p for p, _ in backend.asked]  # final now
+
+
 def test_fetch_keeps_contracts_ib_stopped_listing(tmp_path):
     days = _weekdays(date(2027, 3, 1), date(2027, 6, 30))
     bars = {1: _ib_bars(days[:15], 100.0), 2: _ib_bars(days, 110.0), 3: _ib_bars(days, 130.0)}
