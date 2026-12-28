@@ -49,8 +49,9 @@ SCHEMAS = ("ohlcv-1d", "statistics")
 
 
 def outright(symbol: str, roots: Iterable[str]) -> str | None:
-    """The root of a single contract's symbol (ESM0 -> ES); None for spreads and other roots."""
-    m = re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d", symbol)
+    """The root of a single contract's symbol (ESM0 -> ES); None for spreads and other roots.
+    A contract listed while its one-digit symbol was still in use carries two (NGN25)."""
+    m = re.fullmatch(r"(.+)[FGHJKMNQUVXZ]\d\d?", symbol)
     return m[1] if m and m[1] in set(roots) else None
 
 
@@ -112,7 +113,8 @@ def contract_bars(
         expiry = expiry_of(expiries, symbol, d)
         if d.weekday() >= 5 or expiry is None:
             continue
-        local = f"{expiry.year}:{symbol}"
+        # one digit of year, so that NGN25 reads as an N contract like any other (month_code)
+        local = f"{expiry.year}:{symbol[: len(root) + 1]}{symbol[-1]}"
         if local not in chain:
             chain[local] = fut.FutureContract(
                 len(chain) + 1, root, local, expiry, 1.0, 0.0, "", root

@@ -286,3 +286,14 @@ def test_newey_west_t():
     mean_over_se = 2.0 / (1.0 / 20) ** 0.5
     assert sim.newey_west_t(x, lags=0) == pytest.approx(mean_over_se)
     assert sim.newey_west_t(x, lags=1) > mean_over_se  # alternating days: less noise in the mean
+
+
+def test_a_contract_listed_with_two_year_digits_is_kept():
+    # NGN25 was listed while NGN5 (2015) still traded; dropping it left no July 2025 contract
+    assert fv.outright("NGN25", ("NG",)) == "NG"
+    day = {"open": "3", "high": "3", "low": "3", "close": "3", "volume": "9"}
+    rows = [{"symbol": "NGN25", "ts_event": "2025-05-01", **day}]
+    chain, bars, _ = fv.contract_bars(rows, {}, {"NGN25": [date(2025, 6, 26)]}, "NG")
+    assert [c.local_symbol for c in chain] == ["2025:NGN5"]
+    assert chain[0].month_code == "N"
+    assert list(bars["2025:NGN5"]) == ["2025-05-01"]
