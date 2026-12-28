@@ -112,3 +112,29 @@ def test_the_second_judge_uses_the_index_of_the_day_without_the_61(tmp_path, cap
     result = pit.judge(str(tmp_path), days[300])
     assert set(result["checks"].values()) <= {True, False}
     assert "PASS" in capsys.readouterr().out or not all(result["checks"].values())
+
+
+def test_the_second_judge_pays_fees_on_the_price_really_traded(tmp_path, monkeypatch):
+    """R120 took them from split-adjusted prices: about $47 an order for NVDA in 2008 instead of about $1."""
+    days = [str(date(2008, 1, 1) + timedelta(days=i)) for i in range(20)]
+    for e in pit.ETFS:
+        _save(tmp_path / "sector_adj" / "1day" / f"{e}.csv", days, np.full(20, 50.0))
+    _save(tmp_path / "sp500px" / "1day" / "AAA.csv", days, np.full(20, 0.5))
+    _save(tmp_path / "vix" / "1day" / "VIX.csv", days, np.full(20, 25.0))
+    (tmp_path / "sp500").mkdir()
+    (tmp_path / "sp500" / "components.csv").write_text("date,tickers\n2006-01-01,AAA\n")
+    splits = tmp_path / "splits.json"
+    splits.write_text(f'{{"AAA": [["{days[10]}", 4.0], ["2024-06-10", 10.0]]}}')
+    monkeypatch.setattr(pit, "SPLITS", str(splits))
+
+    def cost(m, i):
+        led = judge.Ledger(m, "tiered", 1.0)
+        led.trade(i, "AAA", "AAA", 2000.0)
+        return led.costs
+
+    m, old = pit.Market(str(tmp_path)), pit.Market(str(tmp_path), adjusted_fees=True)
+    assert (
+        m.raw["AAA"][9] == 20.0 and m.raw["AAA"][10] == 5.0
+    )  # from the ex-date on, one split fewer
+    assert m.raw["XLK"][0] == 50.0 and list(m.close["AAA"]) == list(old.close["AAA"])
+    assert cost(m, 9) < 1.5 and cost(old, 9) > 40

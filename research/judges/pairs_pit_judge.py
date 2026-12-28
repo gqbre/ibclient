@@ -11,9 +11,7 @@ UNIVERSE  on the first session of each quarter, the 100 members with the highest
        sessions that aren't among R119's 61. A stock's ETF is the sector ETF its last 250 daily returns correlate with
        most (nothing in the data says the sector of that day); it keeps it while a position is open. A stock that leaves
        the list opens nothing new; one whose bars end is closed at its last price, and counted.
-RULES  the shipped residual book as in pairs_judge.py, with and without the VIX rule. $2,000 a stock, the same costs, but
-       share counts from adjusted prices (the store has no others), which overstates the fees of old years a little for
-       both books alike. A bar that jumps by half or more and is undone the next day is a bad print: left out.
+RULES  the shipped residual book as in pairs_judge.py, with and without the VIX rule. $2,000 a stock, the same costs. A bar that jumps by half or more and is undone the next day is a bad print: left out.
 DAYS   2008-01-01 to the last bar, read once: nothing is chosen on this data.
 PASS   all of: the book with the VIX rule nets > 0 and more than the book without it (Tiered); > 0 with costs x 1.5; > 0
        without its best year; and its gross result per dollar traded is higher. One variant. PASS keeps the rule and says
@@ -21,10 +19,19 @@ PASS   all of: the book with the VIX rule nets > 0 and more than the book withou
 WHAT IT CAN'T SHOW  IB has no history for most delisted names, so failed companies are missing here too: the share of the
        index with a bar is printed. The market's own years are those of R119, so this is a test of the stocks, not of time.
 
-Usage (from the repo root, project venv): python research/judges/pairs_pit_judge.py
+CORRECTED after R120's run (2026-12-28, R129). R120 took share counts, fees and spreads from the store's adjusted prices,
+and this docstring said that overstates the fees "a little". It doesn't: a price adjusted for later splits is tiny in old
+years (NVDA about $0.50 in 2008, traded at about $20), so half a cent a share and the fees per share came to about $47 on
+a $2,000 order instead of about $1. Both books paid it. Prices are now multiplied by the splits that came later
+(pairs_pit_splits.json, from Yahoo on 2026-12-28); dividends stay in, so old fees are still slightly high. Nothing else
+changed, and R120 keeps its verdict: `--adjusted-fees` repeats it. A run of the corrected script on the IB data is a new
+test of days already read, with its own registry row.
+
+Usage (from the repo root, project venv): python research/judges/pairs_pit_judge.py [DATA] [--adjusted-fees]
 """
 
 import csv
+import json
 import math
 import os
 import sys
@@ -38,6 +45,7 @@ sys.path.insert(1, os.path.join(os.path.dirname(os.path.dirname(HERE)), "backend
 import pairs_judge as base  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(HERE)), "backend", "backtest", "data")
+SPLITS = os.path.join(HERE, "pairs_pit_splits.json")  # {symbol: [[ex-date, new shares per old], ...]}
 ETFS = ["XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]
 START = "2008-01-01"
 SIZE, VOLUME_DAYS, CORR_DAYS = 100, 60, 250
@@ -60,7 +68,7 @@ def names(folder: str) -> list[str]:
 class Market:
     """What pairs_judge.Ledger needs (close, last, raw) plus dollar volumes and membership."""
 
-    def __init__(self, data: str) -> None:
+    def __init__(self, data: str, adjusted_fees: bool = False) -> None:
         bars = {e: rows(os.path.join(data, "sector_adj", "1day", f"{e}.csv")) for e in ETFS}
         self.days = sorted({r["date"][:10] for r in bars["XLF"]})
         at = {d: i for i, d in enumerate(self.days)}
@@ -89,7 +97,7 @@ class Market:
             self.close[sym], self.volume[sym] = c, v
             self.last[sym] = c[np.maximum.accumulate(seen)]
             self.final[sym] = int(seen.max())
-        self.raw = self.last
+        self.raw = self.last if adjusted_fees else self._traded()
         self.ret = {}
         for s, c in self.close.items():
             self.ret[s] = np.full(len(c), math.nan)
@@ -99,6 +107,18 @@ class Market:
         for i in range(1, len(self.vix)):
             if math.isnan(self.vix[i]):
                 self.vix[i] = self.vix[i - 1]
+
+    def _traded(self) -> dict[str, np.ndarray]:
+        """The closes without the splits that came later: about what a share cost that day."""
+        with open(SPLITS) as f:
+            splits = json.load(f)
+        days, out = np.array(self.days), {}
+        for sym, closes in self.last.items():
+            factor = np.ones(len(days))
+            for day, ratio in splits.get(sym, []):
+                factor[days < day] *= ratio
+            out[sym] = closes * factor
+        return out
 
     def members(self, i: int) -> set[str]:
         k = bisect_right(self._from, self.days[i]) - 1
@@ -183,8 +203,8 @@ def book(m: Market, days: range, lists: dict[int, dict[str, str]], least_vix: fl
     return led, trades, ended
 
 
-def judge(data: str, start: str = START) -> dict:
-    m = Market(data)
+def judge(data: str, start: str = START, adjusted_fees: bool = False) -> dict:
+    m = Market(data, adjusted_fees)
     first = next(i for i, d in enumerate(m.days) if d >= start)
     if first <= CORR_DAYS:
         raise SystemExit(f"NOT READY: {m.days[0]} is too late for {CORR_DAYS} sessions before {start}")
@@ -220,4 +240,5 @@ def judge(data: str, start: str = START) -> dict:
 
 
 if __name__ == "__main__":
-    judge(sys.argv[1] if len(sys.argv) > 1 else DATA)
+    given = [a for a in sys.argv[1:] if a != "--adjusted-fees"]
+    judge(given[0] if given else DATA, adjusted_fees="--adjusted-fees" in sys.argv)
