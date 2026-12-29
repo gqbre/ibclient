@@ -3,11 +3,11 @@ that show when it wasn't."""
 
 import csv
 import json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from backtest import columnar, report
-from backtest.data import FIELDS, DataStore
+from backtest.data import FAULTS, FIELDS, DataStore
 
 from app.core.market_calendar import NY
 
@@ -98,3 +98,16 @@ def test_saving_more_bars_never_writes_rescaled_prices(tmp_path):
     assert [float(r["close"]) for r in saved] == [800, 872]
     assert [b.close for b in store.bars("SOXS")] == [4, 4.36]
     assert len(store.between("SOXS", 0, 9e12)) == 2
+
+
+@pytest.mark.parametrize("symbol", sorted(FAULTS))
+def test_a_split_ib_got_wrong_is_repaired_once(tmp_path, symbol):
+    """The saved bars step by the fault's ratio on its day; read through the store they don't, and bars that
+    are already right (a later, corrected download) are left alone."""
+    day, factor = FAULTS[symbol]
+    before = str(date.fromisoformat(day) - timedelta(days=1))
+    for folder, old in (("wrong", 100 / factor), ("right", 100.0)):
+        rows = [[before, old, old, old, old, 10], [day, 101, 101, 101, 101, 10]]
+        _write(tmp_path / folder, "1day", symbol, rows)
+        got = DataStore(str(tmp_path / folder)).bars(symbol, "1day")
+        assert [round(b.close, 2) for b in got] == [100.0, 101.0]

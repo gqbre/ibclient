@@ -82,6 +82,8 @@ class Market:
         for sym in names(folder):
             if sym in ever and sym not in ETFS:
                 bars[sym] = rows(os.path.join(folder, f"{sym}.csv"))
+        from backtest.data import repair  # the splits IB's bars get wrong
+
         self.close, self.last, self.volume, self.final, self.dropped = {}, {}, {}, {}, 0
         for sym, got in bars.items():
             c, v = np.full(len(self.days), math.nan), np.zeros(len(self.days))
@@ -89,6 +91,9 @@ class Market:
                 i = at.get(r["date"][:10])
                 if i is not None and float(r["close"]) > 0:
                     c[i], v[i] = float(r["close"]), float(r["close"]) * float(r["volume"] or 0)
+            have = np.flatnonzero(~np.isnan(c))
+            k, factor = repair(sym, [self.days[i] for i in have], c[have])
+            c[have[:k]] *= factor  # dollar volume is unchanged by a split
             for i in range(1, len(c) - 1):
                 jump = c[i] / c[i - 1]
                 if (jump < 0.67 or jump > 1.5) and 0.85 <= c[i + 1] / c[i - 1] <= 1.18:
