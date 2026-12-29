@@ -125,16 +125,45 @@ def test_the_first_break_is_bought_and_nothing_moves_its_stop(desk):
     assert desk.at(9, 35, 100.55) is None and not desk.algo.traded_today, "still in the range"
     pos = desk.at(9, 36, 100.70)
     limit = round(100.71 * (1 + orb.QUOTE_BUFFER_PCT), 2)
-    assert pos.stop_price == 100.51  # 0.20 under the ask
-    assert pos.shares == min(int(15 / (limit - 100.51)), int(1500 / limit)) == 14
-    (stop,) = desk.broker.orders_of("stop")
-    assert stop["stop_price"] == 100.51 and SYM in desk.algo.traded_today
+    assert (
+        pos.shares == min(int(15 / (limit - 100.51)), int(1500 / limit)) == 14
+    )  # sized off the ask's stop
+    bracket, stop = desk.broker.orders_of(
+        "stop"
+    )  # filled at the limit, above the ask: the stop follows
+    assert bracket["stop_price"] == 100.51 and len(desk.broker.cancelled) == 1
+    assert pos.entry_price == limit and stop["stop_price"] == pos.stop_price == round(
+        limit - 0.20, 2
+    )
+    assert SYM in desk.algo.traded_today
     for minute, price in ((40, 101.5), (50, 104.0), (55, 101.0)):  # far past +1R and +2R, and back
         assert desk.at(9, minute, price) is pos
-    assert desk.broker.orders_of("stop") == [stop] and not desk.broker.orders_of("trailing-stop")
-    assert not desk.broker.cancelled
+    assert desk.broker.orders_of("stop") == [bracket, stop] and not desk.broker.orders_of(
+        "trailing-stop"
+    )
+    assert len(desk.broker.cancelled) == 1
     desk.at(15, 55, 103.0)
     assert not desk.algo.active and not desk.broker.positions, "out before the close"
+
+
+def test_a_fill_at_the_ask_keeps_the_brackets_stop(desk, monkeypatch):
+    monkeypatch.setattr(orb, "QUOTE_BUFFER_PCT", 0.0)
+    pos = desk.at(9, 36, 100.70)
+    assert pos.entry_price == 100.71 and pos.stop_price == 100.51
+    assert len(desk.broker.orders_of("stop")) == 1 and not desk.broker.cancelled
+
+
+def test_a_refused_new_stop_puts_the_old_one_back(desk, monkeypatch):
+    real, asked = desk.algo.backend.place_stop, []
+
+    async def place_stop(symbol, shares, price, *args, **kwargs):
+        asked.append(price)
+        return None if len(asked) == 1 else await real(symbol, shares, price, *args, **kwargs)
+
+    monkeypatch.setattr(desk.algo.backend, "place_stop", place_stop)
+    pos = desk.at(9, 36, 100.70)
+    assert asked == [100.61, 100.51] and pos.stop_price == 100.51 and pos.hard_stop_id is not None
+    assert any("re-armed @ 100.51" in line for line in desk.lines)
 
 
 @pytest.mark.parametrize(
@@ -182,7 +211,9 @@ def test_back_under_the_high_waits_for_a_minute_and_no_longer(desk):
     desk.at(9, 40, 100.5, high=100.7)  # traded above it, now under it
     assert not desk.broker.orders and SYM not in desk.algo.traded_today
     assert desk.at(9, 41, 100.65)
-    assert len(desk.broker.orders_of("stop")) == 1
+    assert (
+        len(desk.broker.orders_of("stop")) == 2
+    )  # one purchase: the bracket's stop and the moved one
 
 
 def test_between_two_reads_of_the_bars_the_last_price_tells(desk):

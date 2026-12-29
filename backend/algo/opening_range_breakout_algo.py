@@ -3,7 +3,8 @@
 ``ORB_RULE=first5`` (default since 2026-12-29; after Zarattini/Barbon/Aziz 2024): the first five minutes are the
 range. A symbol is traded only if those minutes had at least the volume they had on average over the last 14 sessions
 and closed above their open. The first break of their high is bought, until 11:30; a break found more than a minute
-late is left alone. The stop is a tenth of the 14-day average true range under the purchase, and nothing moves it: a
+late is left alone. The stop is a tenth of the 14-day average true range under the fill (the entry's bracket puts it under the ask, and it is
+moved once, right after a fill elsewhere), and then nothing moves it: a
 trade ends there (five times in six) or at 15:55. No edge: it is the best of 16 versions and still loses, on a year
 not looked at before about as much as the old rule (research/REGISTRY.md, R128).
 
@@ -388,6 +389,10 @@ class OpeningRangeBreakoutAlgo:
             last_market_price=fill_price,
             hard_stop_id=stop_id,
         )
+        await self._after_fill(self.active[symbol])
+
+    async def _after_fill(self, pos: ActivePosition) -> None:
+        """The bracket's stop stands."""
 
     # --- position management ---
 
@@ -874,8 +879,27 @@ class FirstFiveAlgo(OpeningRangeBreakoutAlgo):
     def _initial_stop(self, symbol: str, rng: OpeningRange, price: float) -> float:
         return round(price - FIRST_STOP_ATR * self.before[symbol].atr, 2)
 
+    async def _after_fill(self, pos: ActivePosition) -> None:
+        """The tested stop is under the fill; the bracket's was under the ask, before the fill was known."""
+        distance = FIRST_STOP_ATR * self.before[pos.symbol].atr
+        level = round(pos.entry_price - distance, 2)
+        if abs(level - pos.stop_price) <= max(0.01, 0.1 * distance):
+            return
+        bid = (await self.backend.quote(pos.symbol) or {}).get("bid")
+        if bid and level >= bid:
+            return  # a sell stop there would go off at once: the bracket's stays
+        if not await self._cancel_for_replace(pos, pos.hard_stop_id):
+            return
+        new_id = await self.backend.place_stop(pos.symbol, pos.shares, level)
+        if new_id is None:
+            pos.hard_stop_id = await self.backend.place_stop(pos.symbol, pos.shares, pos.stop_price)
+            log(f"[{pos.symbol}] stop not moved to the fill's; re-armed @ {pos.stop_price:.2f}")
+            return
+        pos.hard_stop_id, pos.stop_price = new_id, level
+        log(f"[{pos.symbol}] stop moved to {level:.2f}, {distance:.2f} under the fill")
+
     async def _manage(self, pos: ActivePosition, r_multiple: float) -> None:
-        """Nothing moves the stop."""
+        """Nothing moves the stop once it is under the fill."""
 
     def _pause(self) -> float:
         return FIRST_POLL_SECONDS if self._entry_window() else CYCLE_SECONDS

@@ -435,8 +435,12 @@ traded only if those five minutes had at least the volume they had on average ov
 open, and span 0.15%–3%. The first break of their high is bought until 11:30: the algo looks at the last price every 2 s and at
 the bars every 10 s (the stop is so near that seconds count: with a look every 10 s it bought 6 bp too high and lost about $0.50
 a day more), and a break it finds more than a minute late (a late start, three positions open) uses up the day's attempt. The
-stop goes in with the purchase, a tenth of the 14-day average true range under the ask, and nothing moves it; what isn't stopped
-out is sold at 15:55. Most trades lose a little (about five of six are stopped out), a few win a lot.
+stop goes in with the purchase, a tenth of the 14-day average true range under the ask; when the fill is elsewhere it is moved
+once, to that distance under the fill (as tested; it stays if the price is already there). Nothing else moves it; what isn't
+stopped out is sold at 15:55. Most trades lose a little (about five of six are stopped out), a few win a lot.
+
+The dollar cap ($1,500) binds before the $15 of risk: with a stop this near, the expensive names get 2-3 shares and risk
+$2-5 a trade, against about $2 of commissions a round trip on the paper account's Fixed plan.
 
 It is not an edge. It was the best of 16 versions on ten large stocks, 2024-09..2025-08, and its test on the year after, not
 looked at before, failed: better than the old rule by $1.15 a day at Tiered (t 0.85), but worse in one half of that year
