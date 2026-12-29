@@ -77,7 +77,7 @@ function DayPeek({ row, titles, show, side }) {
     <div
       role="tooltip"
       className={clsx(
-        'pointer-events-none absolute z-20 w-[23rem] max-w-[85vw] rounded-lg border border-line bg-surface/85 p-3 text-left text-[13px] shadow-xl backdrop-blur-md',
+        'pointer-events-none absolute z-20 w-max min-w-[23rem] max-w-[85vw] rounded-lg border border-line bg-surface/85 p-3 text-left text-[13px] shadow-xl backdrop-blur-md',
         side,
       )}
     >
