@@ -95,7 +95,7 @@ backend/
   │                    #   llm.py (every Claude call: price, daily cap `AGENT_DAILY_USD`, saved replies, simulated time),
   │                    #   journal.py, score.py (did its forecasts come true: price shown -> close of the last day, dividends in, less SPY), sec.py (8-K, 6-K and Schedule 13D filings as text; `SEC_USER_AGENT`, sent to www.sec.gov only), inbox.py (news still to be looked at), config.py (`TRADE_LIMITS`: paper only). A `Desk` decides once for all its accounts;
   │                    #   the model is never told which kind of account it trades (a test reads all it is shown). Needs
-  │                    #   requirements-agents.txt; the backend never imports it (the Docker image lacks the SDK)
+  │                    #   requirements-agents.txt; the backend imports it only inside the news second look (the Docker image lacks the SDK)
   ├── backtest/        # Backtester: runs the algos on a simulated backend (README.md)
   ├── tests/           # pytest suite (no IBKR needed)
   ├── main.py          # FastAPI entry point (lifespan, error handlers, middleware, routers)
@@ -641,6 +641,12 @@ contents (PR #88 wiped the backtest data this way).
   late 2023), and article
   bodies (`GET /news/article/{provider_code}/{article_id}`); needs IBKR
   news-feed subscriptions. Sentiment scoring lives in the algos
+- News analysis (`POST /news/tone`, `POST /news/second-look`, `services/news_analysis_service.py`; algos:
+  `BackendClient.news_tones` / `news_second_look`), one for every algo: FinBERT (`app/core/finbert.py`, optional
+  `requirements-news.txt`, loaded once on first use, scored in a thread; without it a 503) and Claude's buy / skip
+  (through `agents/llm.py`, imported only when asked; asked on a paper account only, whoever asks; capped at
+  `NEWS_CLAUDE_USD`, $0.25 a day for all algos, apart from the agents'; a refusal, the cap or no access = skip).
+  The simulator serves the tone and answers every second look with a skip
 - Algo control: `GET /algos/` lists every algo with its lifecycle stage (`stage`: idea / backtest / paper /
   running / retired / tool, and a one-line `verdict`, kept in
   `algo_service.ALGOS` in step with the research register; the card shows a
@@ -1195,14 +1201,11 @@ stop is live the instant the entry fills; the stop is priced off the limit
   partly fills keeps the remainder tracked and retries every tick. Its exit line logs
   `pnl=` at the closing fills, also for a close by the broker trail or by hand (`fills.exit_fill`;
   the last price seen, `est.`, only before they arrive), which `scripts/pnl_check.py` reads. Runs RTH,
-  extended, and overnight. `NEWS_FINBERT=1` also logs FinBERT's score of every fresh headline (`utils/sentiment.py`,
-  optional `requirements-news.txt`); `NEWS_REQUIRE_FINBERT=1` (on in its `run_env`) makes the quick rule buy only when
-  FinBERT scores the headline 0.5 or higher too (R134: it lost less than the word list alone, -$2.42 against -$2.60 a
-  trade on 596 stocks, still a loss; on the 148 it watches on paper about one trade a day, -$1.75 each).
-  `NEWS_SECOND_LOOK=1` (on in `run_env`, untested on past data) puts a bullish headline FinBERT doubts to Claude at
-  purchase time (buy / skip, about 3 a day; `utils/second_look.py`, its own cap `NEWS_CLAUDE_USD` $0.25, never in a
-  backtest, any failure is a skip). Paper only: the algo asks only when `/health` says `paper_trading`, though its key
-  doesn't start with `agent_`, so the backend's own paper-only guard doesn't cover it. Opt-in filters (off by default): `NEWS_SESSIONS`
+  extended, and overnight. The models are the backend's, shared by every algo (below, News
+  analysis): `NEWS_FINBERT=1` logs FinBERT's score of every fresh headline; `NEWS_REQUIRE_FINBERT=1` (on in its
+  `run_env`) makes the quick rule buy only when FinBERT scores the headline 0.5 or higher too (R134: -$2.42 against
+  -$2.60 a trade on 596 stocks, still a loss); `NEWS_SECOND_LOOK=1` (on in `run_env`, untested on past data) puts a
+  bullish headline FinBERT doubts to Claude at purchase time (about 3 a day). The words are `utils/news_words.py`. Opt-in filters (off by default): `NEWS_SESSIONS`
   (entry sessions), `REQUIRE_NAME` (the headline must name the company: IB
   files peer stories under a symbol) and `DEDUPE_JACCARD` (skip retellings of
   a story scored in the last 24 h). **No edge** (2026-11-23; kept running on

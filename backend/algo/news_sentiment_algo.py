@@ -55,6 +55,16 @@ from utils import (
     run_algo,
 )
 from utils import session as market_session
+from utils.news_words import (
+    ALIASES,
+    company_name,
+    has_word,
+    jaccard,
+    names_company,
+    quick_score,
+    score_sentiment,
+    word_set,
+)
 
 # NEWS_RULE: "quick" (default since 2026-12-29, QuickNewsAlgo) or "trail" (the rule until then, the base class).
 RULE = os.environ.get("NEWS_RULE", "quick").strip().lower() or "quick"
@@ -75,61 +85,9 @@ ENTRY_SESSIONS = {
     if s.strip()
 }
 
-# Relevance: IB files peer and market stories under a symbol ("HPE Stock
-# Rises 9.2%" under MSFT). With REQUIRE_NAME a headline counts only if it
-# names the company: its ticker or an alias, whole word, any case.
+# Relevance: IB files peer and market stories under a symbol ("HPE Stock Rises 9.2%" under MSFT). With
+# REQUIRE_NAME a headline counts only if it names the company (utils/news_words.ALIASES, whole word, any case).
 REQUIRE_NAME = False
-ALIASES = {
-    "AAPL": ("Apple",),
-    "MSFT": ("Microsoft",),
-    "NVDA": ("Nvidia",),
-    "AMZN": ("Amazon",),
-    "META": ("Meta", "Facebook", "Instagram"),
-    "TSLA": ("Tesla",),
-    "GOOGL": ("Google", "Alphabet"),
-    "GOOG": ("Google", "Alphabet"),
-    "AMD": ("Advanced Micro",),
-    "JPM": ("JPMorgan", "JP Morgan"),
-    "LLY": ("Eli Lilly", "Lilly"),
-    "UNH": ("UnitedHealth",),
-    "WMT": ("Walmart",),
-    "XOM": ("Exxon", "ExxonMobil", "Exxon Mobil"),
-    "COST": ("Costco",),
-    "HD": ("Home Depot",),
-    "PFE": ("Pfizer",),
-    # the rest of the 100 stocks the quick rule was tested on, where headlines use another form
-    "APO": ("Apollo",),
-    "CASY": ("Casey's",),
-    "SPCX": ("SpaceX",),
-    "QSR": ("Restaurant Brands",),
-    "CW": ("Curtiss-Wright",),
-    "ANF": ("Abercrombie",),
-    "MRSH": ("Marsh",),
-    "ZION": ("Zions",),
-    "VFC": ("VF Corp",),
-    "PH": ("Parker-Hannifin",),
-    "HIG": ("Hartford",),
-    "FLUT": ("Flutter",),
-    "KEY": ("KeyBank",),
-    "NWSA": ("News Corp",),
-    "IFF": ("International Flavors",),
-    "LYB": ("LyondellBasell",),
-    "SMCI": (
-        "Super Micro",
-        "Supermicro",
-    ),
-    "MKC": ("McCormick",),
-    "CDNS": ("Cadence",),
-    "EL": ("Estee Lauder",),
-    "CMG": ("Chipotle",),
-    "AWK": ("American Water",),
-    "TROW": ("T. Rowe Price",),
-    "DPZ": ("Domino's",),
-    "ULTA": ("Ulta",),
-    "CDW": ("CDW",),
-    "KNX": ("Knight-Swift",),
-    "KEYS": ("Keysight",),
-}
 # Story dedupe: a headline sharing at least this share of its words (Jaccard)
 # with one already scored for the symbol in the last DEDUPE_HOURS is a rewrite
 # of the same story ("Marvell Stock Soars 24%..." then "...Soars 21%...") and
@@ -165,214 +123,19 @@ QUICK_DELAY_MINUTES = 15  # bought this long after the headline's stamp
 QUICK_LAST_ENTRY = time(15, 30)  # no purchase from here, and
 QUICK_EXIT = time(15, 55)  # out from here (both move with an early close)
 QUICK_DEDUPE = 0.6
-QUICK_DROPPED = {"surges", "soars", "jumps", "rallies", "plunges", "slumps", "tumbles", "sinks"}
-BANK_DROPPED = {"upgrade", "upgraded", "downgrade", "downgraded", "outperform"}
-# cut from the end of IB's longName to get the name headlines use
-NAME_SUFFIXES = frozenset(
-    {
-        *("INC", "CORP", "CO", "LTD", "PLC", "NV", "SA", "AG", "SE", "LP", "LLC", "HOLDINGS"),
-        *("HOLDING", "HLDGS", "HLDG", "GROUP", "CL", "CLASS", "A", "B", "C", "THE", "COMPANY"),
-        *("CORPORATION", "INCORPORATED", "LIMITED", "ADR", "SPON", "COM", "NEW", "TECHNOLOGIES"),
-        *("TECHNOLOGY", "INTERNATIONAL", "INTL", "ENTERPRISES", "ENTERPRISE", "&"),
-    }
-)
-
-# Sessions (US Eastern)
-
-# --- earnings-aware sentiment lexicon --------------------------------------
-# Weighted phrases. Report-related terms bump a headline's weight because
-# earnings/guidance are the catalysts worth trading.
-BULLISH = {
-    "beats": 2,
-    "beat estimates": 3,
-    "tops estimates": 3,
-    "tops expectations": 3,
-    "better-than-expected": 3,
-    "better than expected": 3,
-    "exceeds": 2,
-    "exceeded": 2,
-    "raises guidance": 3,
-    "raises outlook": 3,
-    "raises forecast": 3,
-    "boosts outlook": 3,
-    "lifts guidance": 3,
-    "record revenue": 3,
-    "record profit": 3,
-    "record quarter": 3,
-    "blowout": 3,
-    "surges": 2,
-    "soars": 2,
-    "jumps": 2,
-    "rallies": 1,
-    "upgrade": 2,
-    "upgraded": 2,
-    "buyback": 2,
-    "share repurchase": 2,
-    "dividend increase": 2,
-    "raises dividend": 2,
-    "strong demand": 2,
-    "outperform": 2,
-    "profit rises": 2,
-    "revenue jumps": 2,
-}
-BEARISH = {
-    "misses": -2,
-    "missed estimates": -3,
-    "falls short": -3,
-    "below estimates": -3,
-    "worse-than-expected": -3,
-    "worse than expected": -3,
-    "cuts guidance": -3,
-    "lowers guidance": -3,
-    "cuts outlook": -3,
-    "lowers outlook": -3,
-    "slashes forecast": -3,
-    "profit warning": -3,
-    "warns": -2,
-    "downgrade": -2,
-    "downgraded": -2,
-    "plunges": -2,
-    "slumps": -2,
-    "tumbles": -2,
-    "sinks": -2,
-    "disappointing": -2,
-    "weak demand": -2,
-    "layoffs": -2,
-    "recall": -2,
-    "investigation": -2,
-    "sec probe": -3,
-    "lawsuit": -1,
-    "fraud": -3,
-    "revenue falls": -2,
-    "profit falls": -2,
-    "guidance cut": -3,
-}
-REPORT_TERMS = (
-    "earnings",
-    "quarterly",
-    "quarter",
-    "q1",
-    "q2",
-    "q3",
-    "q4",
-    "results",
-    "revenue",
-    "eps",
-    "guidance",
-    "outlook",
-    "forecast",
-)
-
-
-def names_company(symbol: str, headline: str) -> bool:
-    """Whether ``headline`` names ``symbol``'s company (ticker or alias)."""
-    names = (symbol, *ALIASES.get(symbol, ()))
-    pattern = r"\b(" + "|".join(re.escape(n) for n in names) + r")\b"
-    return re.search(pattern, headline, re.IGNORECASE) is not None
-
-
-def company_name(long_name: str) -> str:
-    """IB's longName without its legal suffixes: "DOMINO'S PIZZA INC" -> "DOMINO'S PIZZA"."""
-    words = [
-        w for w in re.split(r"[^A-Z0-9&'.]+", (long_name or "").upper().replace("-", " ")) if w
-    ]
-    while words and words[-1].strip(".") in NAME_SUFFIXES:
-        words.pop()
-    while words and words[0] == "THE":
-        words.pop(0)
-    name = " ".join(words)
-    return name if len(name) > 2 and name != "NEWS" else ""  # News Corp: see ALIASES
-
-
-def has_word(phrase: str, text: str) -> bool:
-    return re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", text) is not None
-
-
-def quick_score(headline: str, bank: bool) -> tuple[int, bool]:
-    """``score_sentiment`` by whole words, without the words that only report a price move (nor, for a
-    bank, the ratings it gives to others)."""
-    text = headline.lower()
-    drop = QUICK_DROPPED | (BANK_DROPPED if bank else set())
-    score = sum(
-        weight
-        for table in (BULLISH, BEARISH)
-        for phrase, weight in table.items()
-        if phrase not in drop and has_word(phrase, text)
-    )
-    report = any(has_word(term, text) for term in REPORT_TERMS)
-    if report and score:
-        score = int(score * 1.5) if score > 0 else -int(-score * 1.5)
-    return score, report
-
-
-def word_set(headline: str) -> frozenset[str]:
-    """Lower-cased words of a headline, numbers dropped (rewrites change them)."""
-    return frozenset(w for w in re.findall(r"[a-z][a-z']*", headline.lower()))
-
-
-def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
-    return len(a & b) / len(a | b) if a or b else 0.0
-
-
-# utils/sentiment.py. NEWS_FINBERT: FinBERT's score of every fresh headline goes to the log beside the word list's.
-# NEWS_REQUIRE_FINBERT (quick rule): a headline the word list calls bullish is bought only if FinBERT agrees; bearish
-# news stays the word list's. Where the model can't run, the record is lost and nothing is bought.
+# The backend's models (app/services/news_analysis_service.py). NEWS_FINBERT: FinBERT's score of every fresh headline
+# goes to the log. NEWS_REQUIRE_FINBERT (quick rule): a headline the word list calls bullish is bought only if FinBERT
+# agrees; bearish news stays the word list's. NEWS_SECOND_LOOK (with the latter): one FinBERT doubts is put to Claude
+# when its purchase falls due (paper accounts only, the backend's rule).
 FINBERT = os.environ.get("NEWS_FINBERT", "0") == "1"
 REQUIRE_FINBERT = os.environ.get("NEWS_REQUIRE_FINBERT", "0") == "1"
 FINBERT_MIN = float(os.environ.get("NEWS_FINBERT_MIN", "0.5"))  # P(positive) - P(negative)
-# NEWS_SECOND_LOOK (with NEWS_REQUIRE_FINBERT, paper accounts only): a headline FinBERT doesn't agree with is put to
-# Claude when its purchase falls due (utils/second_look.py; its own daily cap, NEWS_CLAUDE_USD).
 SECOND_LOOK = os.environ.get("NEWS_SECOND_LOOK", "0") == "1"
-
-
-def load_finbert():
-    """The model, or None (logged) where it can't run: the algo trades the same either way."""
-    if not (FINBERT or REQUIRE_FINBERT):
-        return None
-    try:
-        from utils.sentiment import FinBert
-
-        return FinBert()
-    except Exception as e:
-        effect = "no news is bought" if REQUIRE_FINBERT else "trading without its record"
-        log(f"error: FinBERT unavailable, {effect}: {type(e).__name__}: {e}")
-        return None
-
-
-def load_second_look():
-    """Claude, or None (logged): then what FinBERT doubts is not bought, as without it."""
-    if not (SECOND_LOOK and REQUIRE_FINBERT):
-        return None
-    try:
-        from utils.second_look import SecondLook
-
-        return SecondLook()
-    except Exception as e:
-        log(f"error: second look unavailable: {type(e).__name__}: {e}")
-        return None
-
-
-def score_sentiment(headline: str) -> tuple[int, bool]:
-    """Return (net_score, is_report_related) for a headline.
-
-    Report-related headlines have their net score amplified (×1.5, rounded away
-    from zero) so an earnings beat outranks a generic "shares rally" blurb.
-    """
-    text = headline.lower()
-    score = 0
-    for phrase, weight in BULLISH.items():
-        if phrase in text:
-            score += weight
-    for phrase, weight in BEARISH.items():
-        if phrase in text:
-            score += weight
-    report = any(term in text for term in REPORT_TERMS)
-    if report and score:
-        score = int(score * 1.5) if score > 0 else -int(-score * 1.5)
-    return score, report
-
+# what Claude is told the purchase is for
+HOLDING = "sells it at 15:55 the same day"
 
 log = make_logger("news_sentiment", time_fmt="%m-%d %H:%M:%S")
+
 ORDER_REF = algo_ref("news_sentiment")  # BackendClient(owner="news_sentiment") tags our orders
 
 
@@ -401,7 +164,6 @@ class NewsSentimentAlgo:
     dedupe = None  # None: DEDUPE_JACCARD
 
     def __init__(self) -> None:
-        self.finbert = load_finbert()
         self.stamps: dict[str, datetime | None] = {}  # the strongest fresh headline's time
         self.backend = BackendClient(log=log, owner="news_sentiment")
         self.active: dict[str, ActivePosition] = {}
@@ -443,15 +205,17 @@ class NewsSentimentAlgo:
             if headlines:
                 log(f"[{symbol}] baseline: {len(headlines)} existing headline(s) marked seen")
 
-    def _shadow_score(self, symbol: str, headline: str) -> None:
-        if self.finbert is None:
-            return
-        try:
-            tone = self.finbert.score([headline])[0]
-            words = score_sentiment(headline)[0]
-            log(f"[{symbol}] finbert {tone:+.2f} (words {words:+d}): {headline[:110]}")
-        except Exception as e:
-            log(f"error: FinBERT: {type(e).__name__}: {e}")
+    async def _tone(self, symbol: str, headline: str) -> float | None:
+        """FinBERT's score from the backend, in the log beside the word list's; None where it can't be had."""
+        if not (FINBERT or REQUIRE_FINBERT):
+            return None
+        tones = await self.backend.news_tones([headline])
+        if not tones:
+            return None
+        log(
+            f"[{symbol}] finbert {tones[0]:+.2f} (words {score_sentiment(headline)[0]:+d}): {headline[:110]}"
+        )
+        return tones[0]
 
     async def _poll_symbol_news(self, symbol: str) -> int:
         """Return the strongest fresh net score among a symbol's headlines.
@@ -468,10 +232,11 @@ class NewsSentimentAlgo:
             self.seen[symbol].add(article_id)
             if not self._is_fresh(h):
                 continue
-            self._shadow_score(symbol, headline)
+            tone = await self._tone(symbol, headline)
             if REQUIRE_NAME and not names_company(symbol, headline):
                 continue
             score, report = self._score(symbol, headline)
+            score = self._agreed(symbol, headline, score, tone)
             if score == 0:
                 continue
             if self._is_rewrite(symbol, headline):
@@ -488,6 +253,10 @@ class NewsSentimentAlgo:
 
     def _score(self, symbol: str, headline: str) -> tuple[int, bool]:
         return score_sentiment(headline)
+
+    def _agreed(self, symbol: str, headline: str, score: int, tone: float | None) -> int:
+        """The word score after the models' say; the trail rule asks them nothing."""
+        return score
 
     def _is_rewrite(self, symbol: str, headline: str) -> bool:
         """With DEDUPE_JACCARD on, whether ``headline`` retells a story scored
@@ -880,7 +649,6 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         super().__init__()
         self.facts: dict[str, tuple[list[str], bool]] = {}  # symbol -> (names, is a bank)
         self.waiting: dict[str, tuple[datetime, int]] = {}  # symbol -> (buy from, score)
-        self.second_look = load_second_look()
         self.doubted: dict[
             str, tuple[str, float]
         ] = {}  # symbol -> (headline, FinBERT's score), for Claude
@@ -915,50 +683,39 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         ticker = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"  # in capitals
         if not (re.search(ticker, headline) or any(has_word(n, headline.lower()) for n in names)):
             return 0, False
-        score, report = quick_score(headline, bank)
+        return quick_score(headline, bank)
+
+    def _agreed(self, symbol: str, headline: str, score: int, tone: float | None) -> int:
+        """A bullish score stands when FinBERT agrees, or is kept for Claude; else 0."""
         if score >= ENTER_SCORE and REQUIRE_FINBERT:
-            tone = self._tone(symbol, headline)
             if tone is not None and tone >= FINBERT_MIN:
                 self.agreed.add(symbol)
             else:
-                ask = tone is not None and self.second_look is not None
+                ask = tone is not None and SECOND_LOOK
                 log(
                     f"[{symbol}] {'for Claude' if ask else 'not bought'}, FinBERT "
                     f"{'unknown' if tone is None else f'{tone:+.2f}'} < {FINBERT_MIN:g}: {headline[:110]}"
                 )
                 if not ask:
-                    return 0, report
+                    return 0
                 self.doubted[symbol] = (headline, tone)
-        return score, report
-
-    def _tone(self, symbol: str, headline: str) -> float | None:
-        """FinBERT's score; None when it can't be had."""
-        if self.finbert is None:
-            return None
-        try:
-            return self.finbert.score([headline])[0]
-        except Exception as e:
-            log(f"error: FinBERT: {type(e).__name__}: {e}")
-            return None
+        return score
 
     async def _claude_buys(self, symbol: str) -> bool:
-        """Claude's verdict on a doubted headline. Never on a live account: a model deciding a trade is paper only."""
+        """Claude's verdict on a doubted headline; any failure is a no."""
         headline, tone = self.doubted.pop(symbol)
-        health = await self.backend.get("/health")
-        if not health or health.get("mode") != "paper_trading":
-            log(f"[{symbol}] not bought: Claude decides on paper accounts only")
-            return False
         today = now_ny().date().isoformat()
         bars = await self.backend.history(symbol, "1 day", "5 D") or []
         closes = [b["close"] for b in bars if str(b.get("date"))[:10] < today]
-        buy, why = await self.second_look.ask(
-            symbol,
-            (self.facts[symbol][0] or [symbol])[0],
-            headline,
-            tone,
-            await self.backend.price(symbol),
-            self.read_at.pop(symbol, None),
-            closes[-1] if closes else None,
+        buy, why = await self.backend.news_second_look(
+            symbol=symbol,
+            company=(self.facts[symbol][0] or [symbol])[0],
+            headline=headline,
+            tone=tone,
+            holding=HOLDING,
+            price=await self.backend.price(symbol),
+            price_then=self.read_at.pop(symbol, None),
+            prev_close=closes[-1] if closes else None,
         )
         log(f"[{symbol}] Claude: {'buy' if buy else 'skip'} - {why}")
         return buy

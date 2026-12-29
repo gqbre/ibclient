@@ -36,6 +36,8 @@ Every response is `{"success": true, "data": ...}`; errors are `{"success": fals
 | GET  | `/futures/positions` | Futures positions (read only: no futures orders yet) |
 | POST | `/options/positions/close/{conId}` | Close one option position with a limit order (400 while a working combo order includes the leg) |
 | GET  | `/news/providers`, `/news/headlines/{symbol}`, `/news/article/{provider}/{id}` | News |
+| POST | `/news/tone` | FinBERT's score of up to 64 headlines, -1 bad .. +1 good (503 without `requirements-news.txt`) |
+| POST | `/news/second-look` | Claude's buy / skip on a headline FinBERT doubts (paper accounts only; `NEWS_CLAUDE_USD` a day) |
 | GET  | `/watchlist/`, `/watchlist/{name}`, `/watchlist/most-active`, `/watchlist/top-trade-rate` | Watchlists and scanners |
 | GET  | `/algos/`, `/algos/{key}/log` | Algo status, owned symbols, log tail |
 | GET  | `/agents/decisions?day=` | What the trading agents read that day, what they decided and why, what it cost, how their forecasts ended |

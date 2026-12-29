@@ -1104,8 +1104,8 @@ If you start/stop them manually:
 | `NEWS_FINBERT`        | `0` (`1`: log FinBERT's score of every fresh headline, a record only; needs `requirements-news.txt`, about 1 GB and ~1 GB of memory) | news sentiment |
 | `NEWS_REQUIRE_FINBERT` | `0` (`1`, the paper run: the quick rule buys only when FinBERT also scores the headline `NEWS_FINBERT_MIN` or higher; no model, no buys) | news sentiment |
 | `NEWS_FINBERT_MIN`    | `0.5` | news sentiment |
-| `NEWS_SECOND_LOOK`    | `0` (`1`, the paper run: what the word list calls good and FinBERT doesn't is put to Claude; paper accounts only; needs `requirements-agents.txt` and Claude access) | news sentiment |
-| `NEWS_CLAUDE_USD`     | `0.25` ($ of Claude a day for that, apart from the agents') | news sentiment |
+| `NEWS_SECOND_LOOK`    | `0` (`1`, the paper run: what the word list calls good and FinBERT doesn't is put to Claude; paper accounts only; needs `requirements-agents.txt` and Claude access in the backend) | news sentiment |
+| `NEWS_CLAUDE_USD`     | `0.25` ($ of Claude a day for that, all algos, apart from the agents'; read by the backend) | news sentiment |
 | `NEWS_RULE`           | `quick` (bought 15 min after a headline naming the company, -3% stop, out 15:55; no edge) or `trail` (the rule before) | news sentiment |
 | `NEWS_SESSIONS`       | `RTH,EXT,OVERNIGHT` (sessions it may enter in) | news sentiment |
 | `SOXL_RULE`           | `after_fall` (`momentum`: the regime switch it replaced) | SOXL/SOXS |

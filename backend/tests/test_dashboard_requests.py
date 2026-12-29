@@ -28,6 +28,8 @@ NOT_ON_THE_DASHBOARD = {
     "POST /options/strategy": "the dashboard previews, then sends the previewed legs (/options/order)",
     "POST /orders/on-close": "gap_continuation's closing-auction exits",
     "POST /watchlist/reload": "re-reads the watchlist files",
+    "POST /news/tone": "the news algo (FinBERT's score of headlines)",
+    "POST /news/second-look": "the news algo (Claude's buy / skip)",
 }
 # Routes that only read and that the page doesn't use: who does ("by hand": nothing here calls it but
 # scripts/smoke.py; the MCP server calls the services, not the routes).

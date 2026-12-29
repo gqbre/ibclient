@@ -76,6 +76,8 @@ NOT_CALLED = {
     "POST /options/strategy": "an option order: by hand, after a preview",
     "POST /options/positions/close/{con_id}": "needs an option position",
     "POST /allocator/settings": "changes the algos' sizes",
+    "POST /news/tone": "needs requirements-news.txt and loads a 440 MB model",
+    "POST /news/second-look": "a paid Claude call",
     "GET /allocator/size/{key}": "records the size as given to the algo",
     "POST /orders/bracket": "an order: by hand (dashboard ticket)",
     "POST /orders/cancel-all": "kill switch: cancels the algos' stops too",
