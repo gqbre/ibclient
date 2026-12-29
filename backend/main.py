@@ -33,6 +33,7 @@ from app.core.ib_connection import ib_connection
 from app.core.idempotency import IdempotentPosts
 from app.core.order_tags import ORDER_REF, clean
 from app.services import day_loss_watch
+from app.services.news_feed_service import news_feed_service
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ibclient")
@@ -43,11 +44,15 @@ async def lifespan(app: FastAPI):
     log.info("Starting up - connecting to IBKR...")
     conn_events.enable()  # the backend's connection history (the MCP servers don't write it)
     await ib_connection.start()
-    watching = asyncio.create_task(day_loss_watch.run())
+    background = [
+        asyncio.create_task(day_loss_watch.run()),
+        asyncio.create_task(news_feed_service.run()),
+    ]
     yield
-    watching.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await watching
+    for task in background:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
     log.info("Shutting down - disconnecting from IBKR...")
     await ib_connection.disconnect()
 

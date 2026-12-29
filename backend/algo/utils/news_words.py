@@ -5,6 +5,10 @@ shared by every algo that reads news; the models (FinBERT, Claude) are the backe
 
 import re
 
+# shared with the backend's news feed
+from app.core.news_feed import jaccard as jaccard
+from app.core.news_feed import word_set as word_set
+
 ALIASES = {
     "AAPL": ("Apple",),
     "MSFT": ("Microsoft",),
@@ -193,15 +197,6 @@ def quick_score(headline: str, bank: bool) -> tuple[int, bool]:
     if report and score:
         score = int(score * 1.5) if score > 0 else -int(-score * 1.5)
     return score, report
-
-
-def word_set(headline: str) -> frozenset[str]:
-    """Lower-cased words of a headline, numbers dropped (rewrites change them)."""
-    return frozenset(w for w in re.findall(r"[a-z][a-z']*", headline.lower()))
-
-
-def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
-    return len(a & b) / len(a | b) if a or b else 0.0
 
 
 def score_sentiment(headline: str) -> tuple[int, bool]:

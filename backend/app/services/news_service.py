@@ -6,6 +6,7 @@ from app.core import clock
 from app.core.contracts import contracts
 from app.core.errors import UpstreamTimeoutError
 from app.core.ib_connection import ib_connection, ib_request
+from app.services.news_feed_service import news_feed_service
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
 _HEADLINE_META = re.compile(r"^\{[^}]*\}\s*")
@@ -123,7 +124,9 @@ class NewsService:
         # IBKR returns oldest-first; hand back newest-first so clients can act on
         # the freshest catalyst without re-sorting.
         items.sort(key=lambda x: x["time"], reverse=True)
-        return items[:total_results]
+        items = items[:total_results]
+        news_feed_service.note_headlines(symbol, items)
+        return items
 
     async def get_article(self, provider_code: str, article_id: str) -> dict:
         """Full article body for a headline's (providerCode, articleId)."""
