@@ -1175,7 +1175,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   that answered shows it flat (booked only then); nothing is sent while CLOSED.
 - `news_sentiment_algo.py` — `NEWS_RULE=quick` (`QuickNewsAlgo`, default since 2026-12-29, research R125): a
   headline must name the company (ticker in capitals or IB's longName without suffixes), words are matched whole,
-  price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; bought 15 min
+  price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; on paper it
+  watches its first eight and the 100 random liquid stocks of that test (`algo_service.NEWS_UNIVERSE`), the latter
+  shared with the scanner algos (`SHARED_SYMBOLS`: first come, first served, each passes over a held stock); bought 15 min
   after the headline, -3% software stop, no trail, out at 15:55, regular session only. No edge: it loses less than
   the rule before. `make_algo` picks the class, for the backtester too. What follows is the old rule
   (`NEWS_RULE=trail`): trades fresh, materially bullish news
