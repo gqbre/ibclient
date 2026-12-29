@@ -43,6 +43,23 @@ class NewsFeed:
         self.seq = 0
         self._seen: set[tuple[str, str, str]] = set()  # (symbol, source, id)
 
+    def restore(self, days: int = 2) -> int:
+        """Reload the last ``days`` recorded files, so a restart forgets nothing and the numbering goes on."""
+        loaded = 0
+        for path in sorted(DIR.glob("*.jsonl"))[-days:] if DIR.is_dir() else []:
+            for line in path.read_text().splitlines():
+                try:
+                    item = json.loads(line)
+                    key = (item["symbol"], item["source"], item["id"])
+                except ValueError, KeyError:  # a line cut off by a crash
+                    continue
+                if key not in self._seen:
+                    self._seen.add(key)
+                    self.items.append(item)
+                    self.seq = max(self.seq, item["seq"])
+                    loaded += 1
+        return loaded
+
     def add(
         self, symbol: str, source: str, item_id: str, title: str, time: datetime, **more
     ) -> dict | None:

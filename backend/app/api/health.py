@@ -4,6 +4,7 @@ from app.core import day_loss
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import now_ny, session
 from app.services import data_feed, position_service
+from app.services.news_feed_service import news_feed_service
 
 router = APIRouter(tags=["health"])
 
@@ -42,4 +43,6 @@ async def health():
         "portfolio": position_service.portfolio_status(),
         # The most the account may lose today, the day so far, and whether new positions are refused.
         "day_loss": day_loss.status(ib_connection.mode),
+        # The news feed's sources, and those not read for a while (``down``: seconds).
+        "news_feed": news_feed_service.health(),
     }

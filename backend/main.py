@@ -34,6 +34,7 @@ from app.core.idempotency import IdempotentPosts
 from app.core.order_tags import ORDER_REF, clean
 from app.services import day_loss_watch
 from app.services.news_feed_service import news_feed_service
+from app.services.news_service import news_service
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ibclient")
@@ -47,6 +48,7 @@ async def lifespan(app: FastAPI):
     background = [
         asyncio.create_task(day_loss_watch.run()),
         asyncio.create_task(news_feed_service.run()),
+        asyncio.create_task(news_feed_service.collect_ib(news_service.get_headlines)),
     ]
     yield
     for task in background:

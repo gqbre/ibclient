@@ -87,3 +87,89 @@ def test_the_route_serves_what_came_after_an_item_for_the_symbols_asked():
     data = api_request("GET", "/news/feed?since=1&symbols=acme").json()["data"]
     assert [i["id"] for i in data["items"]] == ["3"] and data["seq"] == 3
     assert data["sec"]["on"] is False
+
+
+def test_a_restart_keeps_the_items_and_the_numbering():
+    first = news_feed.NewsFeed()
+    first.add("ACME", "DJ-N", "1", "Acme wins an order", NOW)
+    first.add("ACME", "DJ-N", "2", "Acme names a chief", NOW)
+    with open(next(news_feed.DIR.iterdir()), "a") as f:
+        f.write('{"seq": 3, "sym')  # cut off by a crash
+    second = news_feed.NewsFeed()
+    assert second.restore() == 2 and second.seq == 2
+    assert second.add("ACME", "DJ-N", "1", "Acme wins an order", NOW) is None  # known
+    assert second.add("ACME", "DJ-N", "3", "Acme buys a rival", NOW)["seq"] == 3
+
+
+def test_watched_stocks_are_read_when_due_and_dropped_when_nobody_asks(monkeypatch):
+    at = [1000.0]
+    monkeypatch.setattr(module.clock, "monotonic", lambda: at[0])
+    read = []
+
+    async def headlines(symbol, total_results):
+        read.append(symbol)
+        service.note_headlines(symbol, [])
+
+    service = module.NewsFeedService()
+    service.watch({"BETA", "ACME"})
+    asyncio.run(service.read_watched(headlines))
+    asyncio.run(service.read_watched(headlines))  # not due yet
+    assert read == ["ACME", "BETA"]
+    at[0] += module.IB_EVERY_S
+    service.note_headlines(
+        "ACME", []
+    )  # someone else just read it: ours would cost a request for nothing
+    asyncio.run(service.read_watched(headlines))
+    assert read == ["ACME", "BETA", "BETA"]
+    at[0] += module.WATCH_S
+    asyncio.run(service.read_watched(headlines))
+    assert len(read) == 3 and service.health()["ib"]["watched"] == 0
+
+
+def test_a_source_failing_for_a_while_is_reported_until_it_answers(monkeypatch):
+    at = [1000.0]
+    monkeypatch.setattr(module.clock, "monotonic", lambda: at[0])
+    fails = [True]
+
+    async def headlines(symbol, total_results):
+        if fails[0]:
+            raise RuntimeError("no connection")
+
+    service = module.NewsFeedService()
+
+    def round_():
+        service.watch({"ACME"})
+        asyncio.run(service.read_watched(headlines))
+
+    round_()
+    assert service.health()["down"] == {}  # one failure is nothing to report
+    at[0] += module.DOWN_S
+    round_()
+    assert service.health()["down"] == {"IB": module.DOWN_S}
+    assert "no connection" in service.health()["ib"]["error"]
+    fails[0] = False
+    at[0] += module.IB_EVERY_S
+    round_()
+    assert service.health()["down"] == {} and service.health()["ib"]["error"] is None
+
+
+def test_the_notifier_and_preflight_report_a_source_that_is_down(monkeypatch):
+    import sys
+    from pathlib import Path
+
+    from utils import discord_notifier
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import preflight
+
+    health = {
+        "ib_connected": True,
+        "news_feed": {"sec": {"on": True, "error": "ConnectTimeout"}, "down": {"SEC": 420}},
+    }
+    alerts = discord_notifier.health_alerts(health, NOW)
+    assert alerts["news_sec"] == "🟠 News feed: SEC not read for 7 min (ConnectTimeout)"
+    lines = [x for x in preflight.check_health(health) if "news feed" in x[1]]
+    assert lines == [(preflight.WARN, "news feed: SEC not read for 7 min")]
+    health["news_feed"] = {"sec": {"on": True}, "down": {}}
+    assert "news_sec" not in discord_notifier.health_alerts(health, NOW)
+    assert next(x for x in preflight.check_health(health) if "news feed" in x[1])[0] == preflight.OK

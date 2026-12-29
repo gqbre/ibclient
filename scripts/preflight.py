@@ -145,6 +145,22 @@ def check_health(h: dict) -> list[tuple[str, str]]:
                 f"{pf.get('missing_s')} s: /positions answers 503 (restart the backend)",
             )
         )
+    feed = h.get("news_feed")
+    if feed is not None:
+        down = feed.get("down") or {}
+        sec = (feed.get("sec") or {}).get("on")
+        out.append(
+            (OK, "news feed: SEC filings and IB headlines")
+            if sec and not down
+            else (
+                WARN,
+                "news feed: "
+                + "; ".join(
+                    [f"{s} not read for {n / 60:.0f} min" for s, n in down.items()]
+                    + ([] if sec else ["SEC filings are off (SEC_USER_AGENT)"])
+                ),
+            )
+        )
     md = h.get("market_data") or {}
     lines = md.get("lines") or {}
     out.append(
