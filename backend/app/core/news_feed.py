@@ -1,7 +1,7 @@
 """The one stream of new company news, from every source, in the order it reached us.
 
 An item is {seq, symbol, time (the source's stamp), arrived (when this backend got it), source, id, title, same_as
-(the seq of an earlier item of the symbol telling the same story), tone (FinBERT, None until scored or for a filing)}.
+(the seq of an earlier item of the symbol telling the same story), kind and importance (``core/news_kinds.py``), tone (FinBERT, None until scored or for a filing)}.
 Kept in memory (the last KEEP) and appended to ``backtest/data/news_feed/<day>.jsonl`` as it arrives, so sources can
 be compared later: who had a story first.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 
 from app.core import clock
 from app.core.market_calendar import NY, now_ny
+from app.core.news_kinds import classify
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +83,10 @@ class NewsFeed:
             None,
         )
         self.seq += 1
+        kind, importance = classify(source, title)
         item = {
+            "kind": kind,
+            "importance": importance,
             "seq": self.seq,
             "symbol": symbol,
             "time": time.astimezone(NY).isoformat(),
