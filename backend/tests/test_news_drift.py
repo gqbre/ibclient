@@ -76,10 +76,12 @@ class Backend:
 
     owned_positions_answered = owned_positions
 
-    async def enter_with_stop(self, symbol, action, shares, limit, stop, overnight=False):
-        self.entries.append((symbol, action, shares, limit, stop, overnight))
+    async def fill_limit(self, symbol, action, shares, limit, **flags):
+        self.entries.append(
+            (symbol, action, shares, limit, flags["outside_rth"], flags["exchange"])
+        )
         self.held[symbol] = self.account[symbol] = shares
-        return {"filled": shares, "avgFillPrice": limit, "stopOrderId": 7}
+        return {"filled": shares, "avgFillPrice": limit}
 
     async def open_orders(self):
         return []
@@ -88,11 +90,11 @@ class Backend:
         return None
 
     async def protect(self, symbol, shares, level, action="SELL", **kwargs):
-        self.protected.append((symbol, shares, level, kwargs.get("tif")))
+        self.protected.append((symbol, shares, level, kwargs))
         return "stop"
 
     async def stop_failed(self, symbol, side, level, price):
-        return False
+        return price < level
 
     async def exited(self, symbol, shares, *ids):
         return False
@@ -148,18 +150,69 @@ def desk(monkeypatch):
     return Desk(monkeypatch)
 
 
-def test_results_before_the_open_are_bought_at_945_with_a_stop_that_stays(desk):
-    desk.news()
-    assert desk.at(9, 44) is None
-    pos = desk.at(9, 45)
+def stop_of(limit):
+    return round(limit * 0.9, 2)
+
+
+def test_a_purchase_outside_hours_gets_a_stop_that_works_there(desk):
+    desk.news(at=TODAY.replace(hour=4))
+    assert desk.at(4, 14) is None
+    pos = desk.at(4, 15)
     assert pos and pos["shares"] == int(1000 // round(104.01 * 1.001, 2))
-    ((_, action, _, limit, stop, overnight),) = desk.backend.entries
-    assert (action, stop, overnight) == ("BUY", round(limit * 0.9, 2), True)
+    ((_, action, _, limit, outside, _),) = desk.backend.entries
+    assert (action, outside) == ("BUY", True)
+    ((_, _, level, kwargs),) = desk.backend.protected
+    assert level == stop_of(limit)
+    assert kwargs == {"tif": "GTC", "limit_price": round(level * 0.98, 2), "outside_rth": True}
+
+
+@pytest.mark.parametrize(
+    ("hour", "outside"), [(8, True), (11, False), (17, True), (22, True), (2, True)]
+)
+def test_news_is_bought_fifteen_minutes_later_in_every_session(desk, hour, outside):
+    desk.news(at=TODAY.replace(hour=hour))
+    assert desk.at(hour, 14) is None
+    assert desk.at(hour, 15)
+    assert desk.backend.entries[0][4] is outside
+
+
+def test_news_on_a_shut_market_waits_for_it_to_open():
+    saturday = datetime(2026, 7, 11, 12, 0, tzinfo=NY)
+    due = ns.first_open(saturday)
+    assert ns.market_session(due) != "CLOSED" and due.date() == datetime(2026, 7, 12).date()
+    assert ns.first_open(TODAY.replace(hour=2)) == TODAY.replace(hour=2)
+
+
+def test_a_purchase_in_the_evening_belongs_to_the_next_day(desk):
+    desk.news(at=TODAY.replace(hour=22))
+    assert desk.at(22, 15)["day"] == DAYS[3].date().isoformat()
+
+
+def test_overnight_the_price_is_watched_where_no_broker_stop_works(desk):
+    desk.news(at=TODAY.replace(hour=22))
+    desk.at(22, 15)
+    desk.backend.prices["ACME"] = 80.0
+    desk.at(23, 0)
+    assert desk.backend.closes == [("ACME", 9)]
+
+
+def test_no_stop_is_put_beside_a_resting_sale(desk):
+    desk.news(at=TODAY.replace(hour=17))
+    desk.at(17, 15)
+    desk.backend.protected.clear()
+
+    async def resting():
+        return [{"symbol": "ACME", "action": "SELL", "orderType": "LMT", "orderRef": ns.ORDER_REF}]
+
+    desk.backend.open_orders = resting
+    desk.algo._protected = float("-inf")
+    desk.at(17, 30)
+    assert desk.backend.protected == []
 
 
 def test_sold_at_1555_on_the_third_session_after_and_not_before(desk):
-    desk.news()
-    desk.at(9, 45)
+    desk.news(at=TODAY.replace(hour=10))
+    desk.at(10, 15)
     for day in DAYS[3:5]:
         assert desk.at(15, 56, day)
     assert desk.at(15, 54, DAYS[5])
@@ -168,13 +221,13 @@ def test_sold_at_1555_on_the_third_session_after_and_not_before(desk):
 
 
 def test_a_restart_keeps_the_position_its_day_and_its_stop(desk):
-    desk.news()
-    desk.at(9, 45)
+    desk.news(at=TODAY.replace(hour=10))
+    desk.at(10, 15)
     desk.backend.protected.clear()
     desk.algo = desk.start()
     pos = desk.algo.active["ACME"]
     assert pos["day"] == TODAY.date().isoformat()
-    assert desk.backend.protected == [("ACME", 9, pos["stop"], "GTC")]
+    assert [p[:3] for p in desk.backend.protected] == [("ACME", 9, pos["stop"])]
 
 
 @pytest.mark.parametrize(
@@ -187,9 +240,9 @@ def test_a_restart_keeps_the_position_its_day_and_its_stop(desk):
     ],
 )
 def test_not_bought(desk, change):
-    desk.news()
+    desk.news(at=TODAY.replace(hour=10))
     change(desk)
-    assert desk.at(9, 45) is None and not desk.backend.entries
+    assert desk.at(10, 15) is None and not desk.backend.entries
 
 
 def test_which_news_counts(desk):

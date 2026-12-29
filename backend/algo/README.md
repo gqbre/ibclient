@@ -932,16 +932,16 @@ how to test it: [agents/README.md](../agents/README.md).
   so a restart finds them again.
 - Exit lines log `realized=`, IB's P&L after both commissions.
 
-### `news_sentiment_algo.py` — results or guidance the market likes (RTH, held three sessions)
+### `news_sentiment_algo.py` — results or guidance the market likes (every session, held three sessions)
 
 What paper runs (`NEWS_RULE=drift`, pinned in its `run_env`). It reads the backend's news feed: a results filing
-(SEC 8-K) of **any** listed company, or a results / guidance headline of a watched name. 15 minutes later (news from
-before the open: 9:45), if the stock has risen against SPY by a quarter of its usual daily range since before the
+(SEC 8-K) of **any** listed company, or a results / guidance headline of a watched name. 15 minutes later, overnight included (news on a shut market: 15 minutes after it opens), if the stock has risen against SPY by a quarter of its usual daily range since before the
 news, it buys about $1,000. Long only; $5+ and $20M a day traded; at most 25 positions; never a stock another algo is
-pinned to or one already held. A stop 10% under the entry rests at the broker (GTC, regular session), and the shares
-are sold at 15:55 on the third session after. Positions and their entry day are in `logs/news_sentiment.open.json`.
+pinned to or one already held. A stop 10% under the entry rests at the broker (a GTC stop-limit, 2% of room, which IB works 4:00-20:00; overnight the price is
+watched while the algo runs), and the shares
+are sold at 15:55 on the third session after. Outside 9:30-16:00 it enters and sells with marketable limits. Positions and their entry day are in `logs/news_sentiment.open.json`.
 
-**No edge.** On an unseen year (2025-07..2026-07, 150 stocks, results filings) it lost $2,438 on 261 trades
+**No edge.** Buying outside 9:30-16:00 has no test behind it. On an unseen year (2025-07..2026-07, 150 stocks, results filings) it lost $2,438 on 261 trades
 (-$9.34 each) where the rule before made $3 on 50 trades. It runs on paper to be improved. The backtester has no
 news feed, so it can't run this rule; `NEWS_RULE=quick` or `trail` run the earlier ones.
 

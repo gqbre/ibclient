@@ -1195,8 +1195,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
 - `news_sentiment_algo.py` — paper runs `NEWS_RULE=drift` (`DriftNewsAlgo`, pinned in `run_env` since 2026-12-29, at the
   user's request although it FAILED its test, research R137: -$9.34 a trade on an unseen year): reads `/news/feed`, so a
   results filing of any listed company counts, plus results / guidance headlines of `NEWS_SYMBOLS`; 15 min after it
-  (before the open: 9:45), if the stock less SPY rose >= 0.25 of its mean daily range since before the news, buys ~$1,000
-  (long only, $5+, $20M a day, at most 25, never `NEWS_EXCLUDE` or a held stock), GTC broker stop 10% under, sold 15:55 the
+  (every session, overnight too; a shut market: 15 min after it opens), if the stock less SPY rose >= 0.25 of its mean daily range since before the news, buys ~$1,000
+  (long only, $5+, $20M a day, at most 25, never `NEWS_EXCLUDE` or a held stock), GTC broker stop-limit 10% under (IB works it 4:00-20:00; overnight `stop_failed` watches), sold 15:55 the
   third session after; state in `logs/news_sentiment.open.json`. The backtester serves no news feed (it can't run drift).
   The script's default stays `NEWS_RULE=quick` (`QuickNewsAlgo`, research R125): a
   headline must name the company (ticker in capitals or IB's longName without suffixes), words are matched whole,
