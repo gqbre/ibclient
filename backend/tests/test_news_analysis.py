@@ -164,7 +164,8 @@ def test_the_algo_asks_the_backend_and_records_the_score(monkeypatch):
 def test_a_long_round_of_headlines_still_watches_the_positions(monkeypatch):
     monkeypatch.setattr(algo, "SYMBOLS", [f"S{i}" for i in range(60)])
     monkeypatch.setattr(algo, "market_session", lambda _now: "RTH")
-    looks = []
+    looks, at = [], [100.0]
+    monkeypatch.setattr(algo.clock, "monotonic", lambda: at[0])
 
     class Backend:
         async def positions_or_none(self):
@@ -172,17 +173,20 @@ def test_a_long_round_of_headlines_still_watches_the_positions(monkeypatch):
 
     async def monitor():
         looks.append(len(polled))
+        one._monitored = at[0]
 
     async def poll(symbol):
         polled.append(symbol)
+        at[0] += 1  # a second a stock
         return 0
 
     polled: list[str] = []
     one = algo.NewsSentimentAlgo.__new__(algo.NewsSentimentAlgo)
     one.backend, one.active, one._last_news_poll = Backend(), {}, None
+    one._monitored = float("-inf")
     one._monitor, one._poll_symbol_news = monitor, poll
     asyncio.run(one._cycle())
-    assert looks == [0, 25, 50]
+    assert looks == [0, algo.CYCLE_SECONDS, 2 * algo.CYCLE_SECONDS]  # by time
 
 
 def test_the_routes_pass_the_question_and_the_askers_tag_to_the_service(monkeypatch):

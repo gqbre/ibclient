@@ -116,3 +116,41 @@ def test_the_switch(monkeypatch):
     assert type(ns.make_algo()) is ns.NewsSentimentAlgo
     monkeypatch.setattr(ns, "RULE", "quick")
     assert type(ns.make_algo()) is ns.QuickNewsAlgo
+
+
+def test_opposite_news_is_not_the_same_story(desk):
+    algo = ns.QuickNewsAlgo()
+    s = ns.SYMBOLS[0]
+    assert not algo._is_rewrite(s, "Nvidia raises full year guidance", 2)
+    assert algo._is_rewrite(s, "Nvidia raises full year guidance again", 2)
+    assert not algo._is_rewrite(s, "Nvidia cuts full year guidance", -2)
+
+
+def test_news_first_seen_long_after_its_stamp_is_not_bought(desk):
+    algo = ns.QuickNewsAlgo()
+    now = ns.now_ny()
+    algo.stamps = {"NVDA": now - timedelta(minutes=45), "AAPL": now - timedelta(minutes=5)}
+    for symbol in ("NVDA", "AAPL"):
+        algo._may_buy = lambda session: True
+        asyncio.run(algo._signal(symbol, "RTH", 2))
+    assert list(algo.waiting) == ["AAPL"]
+
+
+def test_the_stops_are_looked_at_by_time_not_by_stocks_polled(desk, monkeypatch):
+    algo = ns.QuickNewsAlgo()
+    at, looks = [100.0], []
+    monkeypatch.setattr(ns.clock, "monotonic", lambda: at[0])
+
+    async def monitor():
+        looks.append(at[0])
+        algo._monitored = at[0]
+
+    algo._monitor = monitor
+
+    async def slow_reads():
+        for _ in range(6):
+            await algo._monitor_if_due()
+            at[0] += 15  # a hung TWS: each read waits for its timeout
+
+    asyncio.run(slow_reads())
+    assert looks == [100.0, 130.0, 160.0]

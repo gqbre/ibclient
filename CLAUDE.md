@@ -1197,7 +1197,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; on paper it
   watches its first eight and the 100 random liquid stocks of that test (`algo_service.NEWS_UNIVERSE`), the latter
   shared with the scanner algos (`SHARED_SYMBOLS`: first come, first served, each passes over a held stock); bought 15 min
-  after the headline, -3% software stop, no trail, out at 15:55, regular session only. No edge: it loses less than
+  after the headline (never one first seen 20 min or more after it), -3% software stop, no trail, out at 15:55, regular session only. No edge: it loses less than
   the rule before. `make_algo` picks the class, for the backtester too. What follows is the old rule
   (`NEWS_RULE=trail`): trades fresh, materially bullish news
   (`NEWS_SYMBOLS`, default AAPL/MSFT/NVDA/AMZN/META/TSLA/GOOGL/AMD) off the IBKR
