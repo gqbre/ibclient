@@ -112,6 +112,10 @@ instead of $3-$53), so whole-share sizes, per-share fees and tick-sized spreads
 are wrong. Put the splits in the data folder's `splits.json` (ex-date, new
 shares per old share):
 
+**Splits IB got wrong.** Daily bars of GOOG, IJR, OKE, SCHX and VFC carry one split left out or applied twice
+(`backtest.data.FAULTS`, found 2026-12-28). It is repaired on read, only while the data still has the jump; the files
+keep IB's prices. `daily` and `fetch` report other split-sized jumps: check them before trusting a result.
+
 ```json
 {"SOXS": [["2026-03-05", 0.05], ["2026-07-15", 0.1]]}
 ```

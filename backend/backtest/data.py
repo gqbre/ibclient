@@ -25,6 +25,7 @@ import json
 import math
 import os
 from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import NamedTuple
 
@@ -88,6 +89,30 @@ def ny_date(ts: float) -> date:
     return datetime.fromtimestamp(ts, NY).date()
 
 
+# Splits IB's own adjusted bars get wrong (found 2026-12-28, each against the company's or fund's announcement):
+# symbol -> (the first day on the right scale, what every price before it must be multiplied by). Under 1 = IB left
+# the split out; over 1 = IB applied it twice.
+FAULTS = {
+    "GOOG": ("2014-04-03", 2.0),  # class C shares, 2-for-1
+    "IJR": ("2017-01-18", 2.0),  # 2-for-1
+    "OKE": ("2012-06-04", 2.0),  # 2-for-1
+    "SCHX": ("2022-02-11", 0.5),  # the 2-for-1 of March 2022
+    "VFC": ("2013-12-23", 0.25),  # 4-for-1
+}
+
+
+def repair(symbol: str, days: Sequence[str], closes: Sequence[float]) -> tuple[int, float]:
+    """(how many leading bars to fix, the factor for their prices); (0, 1) when the symbol has no known fault or
+    this data hasn't got it: a fixed download must not be repaired a second time."""
+    if symbol not in FAULTS:
+        return 0, 1.0
+    day, factor = FAULTS[symbol]
+    k = bisect_left(days, day)
+    if not 0 < k < len(days) or not 0.75 < closes[k] / (closes[k - 1] * factor) < 1.33:
+        return 0, 1.0
+    return k, factor
+
+
 class DataStore:
     def __init__(self, root: str) -> None:
         self.root = root
@@ -120,7 +145,10 @@ class DataStore:
         """The symbol's bars on the scale it traded at (see ``splits.json``)."""
         key = (symbol, kind)
         if key not in self._bars:
-            self._bars[key] = self._unsplit(symbol, self.raw(symbol, kind))
+            bars = self._unsplit(symbol, self.raw(symbol, kind))
+            if kind == "1day":
+                bars = self._repaired(symbol, bars)
+            self._bars[key] = bars
             self._ts[key] = [b.ts for b in self._bars[key]]
         return self._bars[key]
 
@@ -147,6 +175,17 @@ class DataStore:
             Bar(b.ts, *(round(p * factor, 4) for p in b[1:5]), round(b.volume / factor, 2))
             for b in bars
         ]
+
+    def _repaired(self, symbol: str, bars: list[Bar]) -> list[Bar]:
+        days = [str(ny_date(b.ts)) for b in bars] if symbol in FAULTS else []
+        k, factor = repair(symbol, days, [b.close for b in bars] if days else [])
+        if not k:
+            return bars
+        old = [
+            Bar(b.ts, *(round(p * factor, 4) for p in b[1:5]), round(b.volume / factor, 2))
+            for b in bars[:k]
+        ]
+        return old + bars[k:]
 
     def between(self, symbol: str, start: float, end: float, kind: str = "1min") -> list[Bar]:
         """Bars with start <= ts < end."""
