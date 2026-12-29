@@ -251,6 +251,15 @@ class RsiPullbackAlgo:
             done &= await self._buy(symbol, reads[symbol])
         if done:
             self._decided_day = now.date()
+            # one line a day, or a day with nothing to do looks like a run that never looked
+            low = sorted(
+                (r["rsi"], s) for s, r in reads.items() if r["uptrend"] and r["rsi"] < ENTRY_RSI
+            )
+            log(
+                f"decided: {len(reads)} of {len(SYMBOLS)} read, {len(low)} under RSI {ENTRY_RSI:g} "
+                f"in an uptrend{': ' if low else ''}{', '.join(f'{s} {v:.1f}' for v, s in low)}; "
+                f"holding {len(self.held)}{': ' if self.held else ''}{', '.join(sorted(self.held))}"
+            )
             for symbol in self.held:
                 self.held[symbol] += 1  # one more session held at tomorrow's decision
 
