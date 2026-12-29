@@ -58,12 +58,16 @@ async def second_look(req: SecondLookRequest):
 async def get_feed(
     since: int = Query(0, ge=0), symbols: str = "", limit: int = Query(200, ge=1, le=5000)
 ):
-    """New news from every source in the order it arrived, after item ``since``."""
+    """New news from every source in the order it arrived, after item ``since``. Asking for ``symbols``
+    keeps their IB headlines collected for ten minutes."""
     wanted = {s.strip().upper() for s in symbols.split(",") if s.strip()}
+    news_feed_service.watch(wanted)
+    items, seq, dropped = feed.since(since, wanted, limit)
     return ok(
         {
-            "items": feed.since(since, wanted, limit),
-            "seq": feed.seq,
+            "items": items,
+            "seq": seq,  # ask with ``since`` = this next time
+            "dropped": dropped,
             "sec": news_feed_service.status(),
         }
     )

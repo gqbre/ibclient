@@ -332,9 +332,11 @@ def no_run_log_files(monkeypatch):
 def isolated_news_feed(tmp_path, monkeypatch):
     """The news feed records to a per-test folder, and starts empty."""
     from app.core import news_feed
+    from app.services.news_feed_service import news_feed_service
 
     monkeypatch.setattr(news_feed, "DIR", tmp_path / "news_feed")
     news_feed.feed.clear()
+    news_feed_service.__init__()
 
 
 @pytest.fixture(autouse=True)

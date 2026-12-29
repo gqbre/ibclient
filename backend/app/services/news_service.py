@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from datetime import UTC, datetime
 
@@ -10,6 +11,8 @@ from app.services.news_feed_service import news_feed_service
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
 _HEADLINE_META = re.compile(r"^\{[^}]*\}\s*")
+
+log = logging.getLogger(__name__)
 
 
 PROVIDERS_TTL = 600.0  # the subscribed providers, asked again after this
@@ -125,7 +128,10 @@ class NewsService:
         # the freshest catalyst without re-sorting.
         items.sort(key=lambda x: x["time"], reverse=True)
         items = items[:total_results]
-        news_feed_service.note_headlines(symbol, items)
+        try:
+            news_feed_service.note_headlines(symbol, items)
+        except Exception:  # the feed must never fail the headline read
+            log.warning("news feed: headlines of %s not taken", symbol, exc_info=True)
         return items
 
     async def get_article(self, provider_code: str, article_id: str) -> dict:

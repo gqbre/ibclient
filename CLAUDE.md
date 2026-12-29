@@ -644,10 +644,14 @@ contents (PR #88 wiped the backtest data this way).
   bodies (`GET /news/article/{provider_code}/{article_id}`); needs IBKR
   news-feed subscriptions. Sentiment scoring lives in the algos
 - News feed (`GET /news/feed`, `core/news_feed.py`, `services/news_feed_service.py`): one stream of new news from
-  every source, in the order it reached the backend, retellings marked (`same_as`), FinBERT scored; recorded in
+  every source, in the order it reached the backend, retellings marked (`same_as`), FinBERT scored, tagged with a
+  `kind` and `importance` (`core/news_kinds.py`: earnings / guidance high, management change / share sale medium,
+  else low; how far such news usually moves a stock, not which way); recorded in
   `backtest/data/news_feed/<day>.jsonl` (compares who had a story first). IB headlines join from the reads made anyway
   (no extra request; stamped within 10 min); SEC 8-K / 6-K / 13D are polled every 30 s (`agents/sec.py`; needs
-  `SEC_USER_AGENT`, `NEWS_FEED_SEC=0` = off). No algo trades on it yet
+  `SEC_USER_AGENT`, `NEWS_FEED_SEC=0` = off). The last two days' files are reloaded at a restart; `?symbols=` keeps
+  those stocks' IB headlines collected (every 60 s, for 10 min after the last ask); a source failing 5 min is in
+  `/health` `news_feed.down` (Discord alert, preflight warns). No algo trades on it yet
 - News analysis (`POST /news/tone`, `POST /news/second-look`, `services/news_analysis_service.py`; algos:
   `BackendClient.news_tones` / `news_second_look`), one for every algo: FinBERT (`app/core/finbert.py`, optional
   `requirements-news.txt`, loaded once on first use, scored in a thread; without it a 503) and Claude's buy / skip
