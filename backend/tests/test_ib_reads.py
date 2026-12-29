@@ -137,6 +137,8 @@ def test_the_provider_list_is_asked_once_in_a_while(ib, monkeypatch):
     """Asked with every headline request, a news round of 148 stocks held IB's requests back (12-29)."""
     now = [1000.0]
     monkeypatch.setattr(news_service_module.clock, "monotonic", lambda: now[0])
+    monkeypatch.setattr(news_service_module, "HEADLINE_GAP_S", 0.0)  # the clock stands still here
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
     ib.answers |= {"reqNewsProvidersAsync": [BZ], "reqHistoricalNewsAsync": []}
     news = NewsService()
 
@@ -152,6 +154,40 @@ def test_the_provider_list_is_asked_once_in_a_while(ib, monkeypatch):
     monkeypatch.setattr(ib_connection, "ib", second)
     asyncio.run(news.get_headlines("AAPL"))
     assert second.asked[0][0] == "reqNewsProvidersAsync"
+
+
+def test_headline_requests_are_spaced_and_wait_after_an_order(ib, monkeypatch):
+    now, sent = [1000.0], []
+
+    async def sleep(seconds):
+        now[0] += seconds
+
+    def ask(*_args):
+        sent.append(round(now[0], 2))
+        return []
+
+    monkeypatch.setattr(news_service_module.clock, "monotonic", lambda: now[0])
+    monkeypatch.setattr(news_service_module.asyncio, "sleep", sleep)
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
+    ib.answers |= {"reqNewsProvidersAsync": [BZ], "reqHistoricalNewsAsync": ask}
+    news = NewsService()
+
+    async def round_of(count):
+        await asyncio.gather(*(news.get_headlines("AAPL") for _ in range(count)))
+
+    asyncio.run(round_of(3))
+    assert sent == [1000.0, 1000.2, 1000.4]
+    monkeypatch.setattr(ib_connection, "last_order", now[0])  # an order goes out
+    asyncio.run(round_of(1))
+    assert sent[-1] == 1001.4
+
+
+def test_a_new_order_is_noted_for_what_can_wait(ib, monkeypatch):
+    monkeypatch.setattr(ib_connection, "server_connected", True)
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
+    before = news_service_module.clock.monotonic()
+    ib_connection.order_ib()
+    assert ib_connection.last_order >= before
 
 
 def test_providers_and_an_article(ib):

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from ib_async import IB, OrderStatus, TradeLogEntry
 
-from app.core import conn_events
+from app.core import clock, conn_events
 from app.core.config import get_connection_settings
 from app.core.errors import NotConnectedError, PaperOnlyError, UpstreamTimeoutError
 from app.core.market_calendar import NY
@@ -142,6 +142,7 @@ class IBConnection:
     """
 
     def __init__(self):
+        self.last_order = float("-inf")  # clock.monotonic() of the last new order
         self.ib: IB | None = None
         self.connected_at: float | None = None  # epoch s of the current IB session
         self.scanner_cancels = 0
@@ -583,6 +584,7 @@ class IBConnection:
             raise NotConnectedError(
                 "TWS has no connection to IBKR's servers: new orders are refused until it is back"
             )
+        self.last_order = clock.monotonic()  # what can wait (news) keeps off the line just after
         return ib
 
     def history_ib(self) -> IB:

@@ -634,7 +634,8 @@ contents (PR #88 wiped the backtest data this way).
   their session; gap scans show the last session's gaps until the open
 - News (a headline request TWS doesn't answer is asked for one more next time and the answer cut: TWS
   left those lost in an outage hanging for hours, `news_service`; the subscribed providers are asked once in 10 min, not
-  with every headline request, which held IB's requests back): providers (`GET /news/providers`), headlines (`GET /news/headlines/{symbol}`,
+  with every headline request; headline requests are asked one at a time, 0.2 s apart and not within 1 s of a new
+  order, so news never queues ahead of an order): providers (`GET /news/providers`), headlines (`GET /news/headlines/{symbol}`,
   newest first, `time` in UTC with its offset — IB stamps them in UTC —
   optional `provider_codes` / `total_results` (≤ 300), and `start` =
   `YYYY-MM-DD HH:MM:SS.0` UTC, an exclusive "before" cursor for paging back;
