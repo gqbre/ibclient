@@ -1,5 +1,7 @@
 """FinBERT headline scores: the sum made of the model's output, and that the news algo only records them."""
 
+import asyncio
+
 import news_sentiment_algo as algo
 import pytest
 
@@ -62,3 +64,27 @@ def test_the_quick_rule_buys_only_what_finbert_agrees_with(monkeypatch, tone, fa
     assert holder._score("AAPL", "Apple cuts guidance")[0] <= -2  # bad news stays the word list's
     monkeypatch.setattr(algo, "REQUIRE_FINBERT", False)
     assert holder._score("AAPL", "Apple raises guidance")[0] == 4
+
+
+def test_a_long_round_of_headlines_still_watches_the_positions(monkeypatch):
+    monkeypatch.setattr(algo, "SYMBOLS", [f"S{i}" for i in range(60)])
+    monkeypatch.setattr(algo, "market_session", lambda _now: "RTH")
+    looks = []
+
+    class Backend:
+        async def positions_or_none(self):
+            return {}
+
+    async def monitor():
+        looks.append(len(polled))
+
+    async def poll(symbol):
+        polled.append(symbol)
+        return 0
+
+    polled: list[str] = []
+    holder = algo.NewsSentimentAlgo.__new__(algo.NewsSentimentAlgo)
+    holder.backend, holder.active, holder._last_news_poll = Backend(), {}, None
+    holder._monitor, holder._poll_symbol_news = monitor, poll
+    asyncio.run(holder._cycle())
+    assert looks == [0, 25, 50]

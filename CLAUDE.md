@@ -1175,7 +1175,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   that answered shows it flat (booked only then); nothing is sent while CLOSED.
 - `news_sentiment_algo.py` — `NEWS_RULE=quick` (`QuickNewsAlgo`, default since 2026-12-29, research R125): a
   headline must name the company (ticker in capitals or IB's longName without suffixes), words are matched whole,
-  price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; bought 15 min
+  price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; on paper it
+  watches its first eight and the 100 random liquid stocks of that test (`algo_service.NEWS_UNIVERSE`), the latter
+  shared with the scanner algos (`SHARED_SYMBOLS`: first come, first served, each passes over a held stock); bought 15 min
   after the headline, -3% software stop, no trail, out at 15:55, regular session only. No edge: it loses less than
   the rule before. `make_algo` picks the class, for the backtester too. What follows is the old rule
   (`NEWS_RULE=trail`): trades fresh, materially bullish news
@@ -1196,7 +1198,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   extended, and overnight. `NEWS_FINBERT=1` also logs FinBERT's score of every fresh headline (`utils/sentiment.py`,
   optional `requirements-news.txt`); `NEWS_REQUIRE_FINBERT=1` (on in its `run_env`) makes the quick rule buy only when
   FinBERT scores the headline 0.5 or higher too (R134: it lost less than the word list alone, -$2.42 against -$2.60 a
-  trade on 596 stocks, still a loss; on the eight it is about one trade a month). Opt-in filters (off by default): `NEWS_SESSIONS`
+  trade on 596 stocks, still a loss; on the 148 it watches on paper about one trade a day, -$1.75 each). Opt-in filters (off by default): `NEWS_SESSIONS`
   (entry sessions), `REQUIRE_NAME` (the headline must name the company: IB
   files peer stories under a symbol) and `DEDUPE_JACCARD` (skip retellings of
   a story scored in the last 24 h). **No edge** (2026-11-23; kept running on

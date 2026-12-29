@@ -97,6 +97,38 @@ ALIASES = {
     "COST": ("Costco",),
     "HD": ("Home Depot",),
     "PFE": ("Pfizer",),
+    # the rest of the 100 stocks the quick rule was tested on, where headlines use another form
+    "APO": ("Apollo",),
+    "CASY": ("Casey's",),
+    "SPCX": ("SpaceX",),
+    "QSR": ("Restaurant Brands",),
+    "CW": ("Curtiss-Wright",),
+    "ANF": ("Abercrombie",),
+    "MRSH": ("Marsh",),
+    "ZION": ("Zions",),
+    "VFC": ("VF Corp",),
+    "PH": ("Parker-Hannifin",),
+    "HIG": ("Hartford",),
+    "FLUT": ("Flutter",),
+    "KEY": ("KeyBank",),
+    "NWSA": ("News Corp",),
+    "IFF": ("International Flavors",),
+    "LYB": ("LyondellBasell",),
+    "SMCI": (
+        "Super Micro",
+        "Supermicro",
+    ),
+    "MKC": ("McCormick",),
+    "CDNS": ("Cadence",),
+    "EL": ("Estee Lauder",),
+    "CMG": ("Chipotle",),
+    "AWK": ("American Water",),
+    "TROW": ("T. Rowe Price",),
+    "DPZ": ("Domino's",),
+    "ULTA": ("Ulta",),
+    "CDW": ("CDW",),
+    "KNX": ("Knight-Swift",),
+    "KEYS": ("Keysight",),
 }
 # Story dedupe: a headline sharing at least this share of its words (Jaccard)
 # with one already scored for the symbol in the last DEDUPE_HOURS is a rewrite
@@ -109,6 +141,7 @@ DEDUPE_HOURS = 24
 CYCLE_SECONDS = 20  # position monitoring / trailing runs every cycle
 NEWS_POLL_SECONDS = 60  # headlines are heavier; poll them less often
 HEADLINES_PER_SYMBOL = 10
+MONITOR_EVERY = 25  # symbols polled between two looks at the open positions
 LOOKBACK_MINUTES = 180  # ignore headlines older than this (best-effort time gate)
 
 # Signal thresholds (see score_sentiment)
@@ -248,7 +281,7 @@ def company_name(long_name: str) -> str:
     while words and words[0] == "THE":
         words.pop(0)
     name = " ".join(words)
-    return name if len(name) > 2 else ""
+    return name if len(name) > 2 and name != "NEWS" else ""  # News Corp: see ALIASES
 
 
 def has_word(phrase: str, text: str) -> bool:
@@ -753,7 +786,11 @@ class NewsSentimentAlgo:
         self._last_news_poll = now
 
         held = {s for s, p in positions.items() if (p.get("position") or 0) != 0}
-        for symbol in SYMBOLS:
+        for i, symbol in enumerate(SYMBOLS):
+            if i and i % MONITOR_EVERY == 0:
+                await (
+                    self._monitor()
+                )  # a round of many stocks takes ~20 s: the stops don't wait for it
             try:
                 score = await self._poll_symbol_news(symbol)
             except Exception as e:
