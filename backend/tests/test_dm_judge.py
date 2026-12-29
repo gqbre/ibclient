@@ -149,3 +149,18 @@ def test_the_pass_rule_needs_every_condition():
     assert not got["ahead at 1.5 x costs"] and not got["Sharpe up on most pairs"]
     t, df = judge.monthly_t(new, old)
     assert t > 2 and df == 2
+
+
+def test_ib_bars_are_read_with_the_split_repaired(monkeypatch):
+    """IB leaves SCHX's 2022 split out of the bars before it; only those days are divided."""
+    days = [date(2022, 2, 10), date(2022, 2, 11)]
+
+    def rows(path):
+        closes = [32.0, 16.4] if path.endswith("SCHX.csv") else [100.0, 101.0]
+        return [{"date": d.isoformat(), "close": c} for d, c in zip(days, closes, strict=True)]
+
+    monkeypatch.setattr(judge.columnar, "dict_rows", rows)
+    got, prices = judge.ib_panel("x")
+    assert got == days
+    assert prices["SCHX"] == prices["raw:SCHX"] == [16.0, 16.4]
+    assert prices["SPY"] == [100.0, 101.0]

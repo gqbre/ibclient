@@ -47,6 +47,15 @@ dividends out, so BIL's score is about 0 and "beats T-bills" reads "above zero".
 is clearly better: without them the mean Sharpe is 0.567 against 0.603 in 2003-16 (better on 2 of 8 pairs) and 0.313
 against 0.233 in 2017-26 (7 of 8; SCHX / EFA 9.2% against 7.9% a year).
 
+IB'S OWN BARS (--stage ib, 2026-12-28; a check of the same rules on the live algo's data source, over days judge B had
+read, so it confirms the numbers and is no new evidence). IB has IEF from 2017-08, so 2018-08-06..2026-12-28, a year
+after costs (max drawdown), SCHX / EFA: shipped 7.0% (26%), SAFE+MONTHLY 6.5% (36%), shipped without dividends in
+its score (as live) 8.5% (26%), holding SCHX 13.7% (34%). SPY / EFA: 5.0% (33%), 7.5% (35%), 6.3% (32%), 13.8% (34%).
+So the pick is behind on the traded pair and ahead on SPY / EFA, at a deeper drawdown.
+FAULT in IB's bars: SCHX halves on 2022-02-11 (a split not applied to the days before), in adjusted and TRADES bars
+alike. Unrepaired it reads as a 50% fall (max drawdown 61%); this stage repairs it. Other SCHX studies on IB daily
+bars that cross that day (backtest/data/dm_adj) have it too. The live algo only looks a year back: not affected.
+
 The scripts that ran the tune and the judge were joined into this file afterwards; it gives the same numbers.
 
 Usage (repo root; --data defaults to backend/backtest/data/dm_judge):
@@ -54,6 +63,9 @@ Usage (repo root; --data defaults to backend/backtest/data/dm_judge):
   python research/judges/dm_judge.py --stage tune        shipped and the seven candidates, the pick
   python research/judges/dm_judge.py --stage judge       the pick against shipped, judge A and B
   python research/judges/dm_judge.py --stage dividends   shipped with and without dividends in its score
+  python research/judges/dm_judge.py --stage ib          the same rules on IB's daily bars (--ib-data), fetched first
+      with the backend up, from backend/ (again without --adjusted into <dir>/raw):
+      python -m backtest fetch --data backtest/data/dm_ib/adj --symbols SPY,SCHX,EFA,IEF,BIL --days 1 --daily "20 Y" --adjusted
 """
 
 import argparse
@@ -72,7 +84,7 @@ DATA = os.path.join(ROOT, "backend", "backtest", "data", "dm_judge")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import multiplicity  # noqa: E402
-from backtest import daily  # noqa: E402
+from backtest import columnar, daily  # noqa: E402
 
 FUNDS = ["SPY", "QQQ", "IWM", "DIA", "MDY", "SCHX", "EFA", "EWJ", "EZU", "EEM", "IEF", "BIL",
          "VFINX", "VWIGX", "FOSFX", "PRITX", "VEURX", "VPACX"]  # fmt: skip
@@ -188,6 +200,27 @@ def panel(folder: str) -> tuple[list[date], dict[str, list[float | None]]]:
     flat = prices["raw:BIL"]  # before BIL there was no price to rise: T-bills without their interest
     prices["raw:BIL"] = splice(flat, [1.0] * len(days))
     prices["raw:IEF"] = prices["IEF"]  # never scored by the shipped rule
+    return days, prices
+
+
+IB_DATA = os.path.join(ROOT, "backend", "backtest", "data", "dm_ib")
+IB_FUNDS = ["SPY", "SCHX", "EFA", "IEF", "BIL"]
+# symbol -> (last day IB leaves unadjusted, split ratio): see FAULT above
+IB_SPLITS = {"SCHX": (date(2022, 2, 10), 2.0)}
+
+
+def ib_panel(folder: str) -> tuple[list[date], dict[str, list[float]]]:
+    """``panel`` from IB's daily bars: <folder>/adj (with dividends) and <folder>/raw (TRADES, as the algo reads)."""
+    series = {}
+    for kind, prefix in (("adj", ""), ("raw", "raw:")):
+        for s in IB_FUNDS:
+            until, ratio = IB_SPLITS.get(s, (date.min, 1.0))
+            rows = columnar.dict_rows(os.path.join(folder, kind, "1day", s + ".csv"))
+            bars = {date.fromisoformat(str(r["date"])[:10]): float(r["close"]) for r in rows}
+            series[prefix + s] = {d: c / ratio if d <= until else c for d, c in bars.items()}
+    days = sorted(set.intersection(*(set(x) for x in series.values())))
+    prices = {s: [x[d] for d in days] for s, x in series.items()}
+    prices[TBILLS] = prices["BIL"]
     return days, prices
 
 
@@ -373,11 +406,25 @@ def dividends(folder: str) -> None:
               f" {sum(j > i for i, j in zip(x, y, strict=True))}")  # fmt: skip
 
 
+def ib(folder: str) -> None:
+    days, prices = ib_panel(folder)
+    first, last = days[253].isoformat(), days[-1].isoformat()  # a year of history before the first decision
+    for pair in (("SCHX", "EFA"), ("SPY", "EFA")):
+        print(f"\n{first}..{last} {pair[0]} / {pair[1]}")
+        for name in ("shipped", "no dividends", PICK, "hold"):
+            s = run(days, prices, name, pair, first, last).stats()
+            print(f"  {name:13} {s['cagr']:6.1%} a year  Sharpe {s['sharpe']:.2f}  max drawdown {s['max_dd']:.1%}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--stage", choices=["fetch", "tune", "judge", "dividends"], required=True)
+    ap.add_argument("--stage", choices=["fetch", "tune", "judge", "dividends", "ib"], required=True)
     ap.add_argument("--data", default=DATA)
+    ap.add_argument("--ib-data", default=IB_DATA)
     args = ap.parse_args()
+    if args.stage == "ib":
+        ib(args.ib_data)
+        return 0
     {"fetch": fetch, "tune": tune, "judge": judge, "dividends": dividends}[args.stage](args.data)
     return 0
 
