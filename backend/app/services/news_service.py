@@ -45,9 +45,9 @@ class NewsService:
     async def _all_codes(self, ib) -> str:
         """Every subscribed provider, asked once in a while: an algo polling many stocks would
         otherwise double its requests to IB and run into the pacing limit, which also holds orders."""
-        if self._codes and self._codes[0] is ib:
-            if clock.monotonic() - self._codes[1] < PROVIDERS_TTL:
-                return self._codes[2]
+        kept = self._codes
+        if kept and kept[0] is ib and clock.monotonic() - kept[1] < PROVIDERS_TTL:
+            return kept[2]
         providers = await ib_request(ib.reqNewsProvidersAsync(), "news providers")
         codes = "+".join(p.code for p in providers)
         if codes:  # none may be a moment's answer: asked again next time
