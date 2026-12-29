@@ -183,4 +183,4 @@ def test_news_sentiment_backtests_on_the_archive(tmp_path):
     trips = result["trades"] + result["open"]
     assert len(trips) == 1, trips
     entry = datetime.fromisoformat(trips[0]["entry_time"]).astimezone(NY)
-    assert at(11, 1) <= entry < at(11, 5)  # after news_delay, on the algo's next poll
+    assert at(11, 15) <= entry < at(11, 17)  # the quick rule: 15 minutes after the headline

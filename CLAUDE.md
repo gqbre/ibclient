@@ -1173,7 +1173,12 @@ stop is live the instant the entry fills; the stop is priced off the limit
   2 min after the close. Any position held after the close (a failed 15:55 close
   included) has its close resent every cycle, overnight too, until a positions read
   that answered shows it flat (booked only then); nothing is sent while CLOSED.
-- `news_sentiment_algo.py` — trades fresh, materially bullish news
+- `news_sentiment_algo.py` — `NEWS_RULE=quick` (`QuickNewsAlgo`, default since 2026-12-29, research R125): a
+  headline must name the company (ticker in capitals or IB's longName without suffixes), words are matched whole,
+  price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; bought 15 min
+  after the headline, -3% software stop, no trail, out at 15:55, regular session only. No edge: it loses less than
+  the rule before. `make_algo` picks the class, for the backtester too. What follows is the old rule
+  (`NEWS_RULE=trail`): trades fresh, materially bullish news
   (`NEWS_SYMBOLS`, default AAPL/MSFT/NVDA/AMZN/META/TSLA/GOOGL/AMD) off the IBKR
   news feed. Polls `/news/headlines`, scores each with an earnings-aware
   lexicon (`score_sentiment`, report wording weighted heavier), and opens a

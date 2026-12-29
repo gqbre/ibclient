@@ -471,8 +471,17 @@ EXPECTATIONS = {
         since="2026-12-28",
         run_env="589f8283",
     ),
+    # Re-set 2026-12-29 with the quick rule, before its first trade: R125's judge days on 100 stocks, 57 trades,
+    # -$3.06 each at Fixed, sd $16, worst -$33. On the 8 traded it buys about one every six days.
     "news_sentiment": Expectation(
-        -2.0, 15.0, (0, 3), 45.0, 20, source=ALL_PAPER, run_env="026ce72e"
+        -3.1,
+        16.0,
+        (0, 2),
+        45.0,
+        20,
+        source="quick rule, 100 stocks 2026-10-19..12-24",
+        since="2026-12-29",
+        run_env="0f259f99",  # 2026-12-29: NEWS_FINBERT added, a log record; the rule is the same
     ),
     # Re-set 2026-12-26 for the rule after a falling day, before its first trade: SOXL's 30-minute bars
     # 2019-01..2024-10, days not looked at while the rule was found: 186 trades (0.13 a day), $8.2 each at Fixed,

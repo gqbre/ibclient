@@ -11,7 +11,7 @@ import main
 ROOT = Path(__file__).resolve().parents[2]
 METHODS = {"GET", "POST", "PUT", "DELETE"}
 # Set by the operating system, or by a tool for the processes it starts: nothing a user would set.
-NOT_SETTINGS = {"HOME", "PATH"}
+NOT_SETTINGS = {"HOME", "PATH", "HF_HUB_DISABLE_TELEMETRY"}  # the last: the model library's, set for it
 
 
 def same(path: str) -> str:
