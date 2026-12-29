@@ -85,6 +85,7 @@ function DayPeek({ row, titles, show, side }) {
         <span className="font-semibold text-ink">{label(row.day, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         <span className={clsx('num font-semibold', tone(row.net))}>{show(row.net)}</span>
       </p>
+      {row.live && <p className="text-[11px] text-warn">Live: closed trades so far{row.open > 0 && <>, {show(row.open_net)} open</>}.</p>}
       {row.algos.length > 0 ? (
         <table className="mt-2 w-full">
           <thead className="text-[11px] text-ink-3">
@@ -93,6 +94,7 @@ function DayPeek({ row, titles, show, side }) {
               <th className="py-1 pl-2 text-right font-normal">Trades</th>
               <th className="py-1 pl-2 text-right font-normal">Fees</th>
               <th className="py-1 pl-2 text-right font-normal">Net</th>
+              {row.live && <th className="py-1 pl-2 text-right font-normal">Open</th>}
             </tr>
           </thead>
           <tbody>
@@ -102,6 +104,7 @@ function DayPeek({ row, titles, show, side }) {
                 <td className="num whitespace-nowrap py-0.5 pl-2 text-right text-ink-2">{a.trades}</td>
                 <td className="num whitespace-nowrap py-0.5 pl-2 text-right text-ink-3">{money(a.fees)}</td>
                 <td className={clsx('num whitespace-nowrap py-0.5 pl-2 text-right', tone(a.net))}>{show(a.net)}</td>
+                {row.live && <td className={clsx('num whitespace-nowrap py-0.5 pl-2 text-right', tone(a.open_net))}>{a.open ? show(a.open_net) : '—'}</td>}
               </tr>
             ))}
           </tbody>
@@ -111,6 +114,7 @@ function DayPeek({ row, titles, show, side }) {
               <td className="num whitespace-nowrap py-1 pl-2 text-right text-ink-2">{row.trades}</td>
               <td className="num whitespace-nowrap py-1 pl-2 text-right text-ink-3">{money(row.fees)}</td>
               <td className={clsx('num whitespace-nowrap py-1 pl-2 text-right font-semibold', tone(row.net))}>{show(row.net)}</td>
+              {row.live && <td className={clsx('num whitespace-nowrap py-1 pl-2 text-right', tone(row.open_net))}>{show(row.open_net)}</td>}
             </tr>
           </tfoot>
         </table>
@@ -125,7 +129,12 @@ function DayPeek({ row, titles, show, side }) {
 /** One day; the fill is stronger the larger the result is next to the month's largest. */
 function Day({ day, row, holiday, largest, selected, onSelect, share, show, titles, side }) {
   const [peek, setPeek] = useState(false)
-  const date = <span className={clsx('text-[11px]', row ? 'text-ink-2' : 'text-ink-3')}>{+day.slice(8)}</span>
+  const date = (
+    <span className={clsx('flex justify-between text-[11px]', row ? 'text-ink-2' : 'text-ink-3')}>
+      {+day.slice(8)}
+      {row?.live && <span className="font-semibold text-warn">live</span>}
+    </span>
+  )
   const box = 'flex h-16 min-w-0 flex-col justify-between rounded-md p-1 text-left sm:h-20 sm:p-2'
   if (!row)
     return (
@@ -146,12 +155,12 @@ function Day({ day, row, holiday, largest, selected, onSelect, share, show, titl
       onFocus={(e) => e.target.matches(':focus-visible') && setPeek(true)}
       onBlur={() => setPeek(false)}
       onClick={onSelect}
-      className={clsx(box, 'w-full transition hover:brightness-110', selected && 'outline-2 outline-accent')}
+      className={clsx(box, 'w-full transition hover:brightness-110', row.live && 'border border-dashed border-warn', selected && 'outline-2 outline-accent')}
       style={{ background: `color-mix(in srgb, var(${row.net < 0 ? '--loss' : '--gain'}) ${strength}%, var(--surface-2))` }}
     >
       {date}
       <span className="min-w-0">
-        <span className="num block truncate text-[11px] font-semibold text-ink sm:text-sm">{row.trades ? <Short value={row.net} share={share} /> : '—'}</span>
+        <span className="num block truncate text-[11px] font-semibold text-ink sm:text-sm">{row.trades || row.live ? <Short value={row.net} share={share} /> : '—'}</span>
         <span className="hidden truncate text-[11px] text-ink-2 sm:block">{row.trades ? plural(row.trades, 'trade') : 'no trades'}</span>
       </span>
     </button>
@@ -168,6 +177,11 @@ function DayDetail({ row, titles, show }) {
         <span className="text-ink-2">
           <span className={clsx('num font-semibold', tone(row.net))}>{show(row.net)}</span> · {plural(row.trades, 'trade')} · fees{' '}
           <span className="num">{money(row.fees)}</span>
+          {row.live && (
+            <>
+              {' '}· open <span className={clsx('num font-semibold', tone(row.open_net))}>{show(row.open_net)}</span>
+            </>
+          )}
         </span>
       </div>
       {row.algos.length > 0 ? (
@@ -177,6 +191,11 @@ function DayDetail({ row, titles, show }) {
               <span className="min-w-0 truncate text-ink">{titles[a.algo] ?? a.algo}</span>
               <span className="whitespace-nowrap text-ink-3">
                 {plural(a.trades, 'trade')} <span className={clsx('num ml-2', tone(a.net))}>{show(a.net)}</span>
+                {a.open > 0 && (
+                  <>
+                    {' '}· {a.open} open <span className={clsx('num', tone(a.open_net))}>{show(a.open_net)}</span>
+                  </>
+                )}
               </span>
             </li>
           ))}
@@ -201,6 +220,9 @@ export default function CalendarCard({ titles = {}, mode, accountUsd = null, usd
   const [first, last] = [days[0]?.day.slice(0, 7), days.at(-1)?.day.slice(0, 7)]
   const month = picked.month ?? last
   const rows = days.filter((d) => d.day.startsWith(month))
+  // Today stays open below until another day is picked, or it is clicked shut.
+  const today = days.find((d) => d.live)?.day
+  const opened = picked.day === undefined || (picked.day === null && !picked.shut) ? today : picked.day
   const byDay = Object.fromEntries(rows.map((d) => [d.day, d]))
   const holidays = new Set(query.data?.holidays)
   const traded = rows.filter((d) => d.trades)
@@ -282,8 +304,8 @@ export default function CalendarCard({ titles = {}, mode, accountUsd = null, usd
                         largest={largest}
                         share={byDay[week[i]] && shareOf(byDay[week[i]].net, week[i])}
                         show={(net) => show(net, week[i])}
-                        selected={picked.day === week[i]}
-                        onSelect={() => setPicked({ month, day: picked.day === week[i] ? null : week[i] })}
+                        selected={opened === week[i]}
+                        onSelect={() => setPicked({ month, day: opened === week[i] ? null : week[i], shut: true })}
                         titles={titles}
                         side={clsx(w * 2 < all.length ? 'top-full mt-1' : 'bottom-full mb-1', col * 2 < shown.length ? 'left-0' : 'right-0')}
                       />
@@ -297,10 +319,10 @@ export default function CalendarCard({ titles = {}, mode, accountUsd = null, usd
                 ]
               })}
           </div>
-          {byDay[picked.day] && <DayDetail row={byDay[picked.day]} titles={titles} show={(net) => show(net, picked.day)} />}
+          {byDay[opened] && <DayDetail row={byDay[opened]} titles={titles} show={(net) => show(net, opened)} />}
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
-            USD after commissions, trades counted on the day they closed. Point at a day for its algos; click it to keep them below. A day appears once its fills are saved after the
-            close.
+            USD after commissions, trades counted on the day they closed. Point at a day for its algos; click it to keep them below. Today is live and moves until the close: open is
+            what the algos still hold: its gain or loss since it was bought or sold short, at the account's prices and before the closing fees.
             {unit === '%' &&
               (paper
                 ? ` Percent of ${PAPER_START.toLocaleString('en-US')} in the paper account's currency, at today's exchange rate.`

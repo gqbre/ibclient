@@ -272,6 +272,77 @@ def test_calendar_has_the_scorecards_total_for_every_saved_day(service, monkeypa
     assert [d["incomplete"] for d in days] == [True, False]
 
 
+def test_calendar_shows_today_as_it_stands(service, monkeypatch):
+    """Today from the IB session: closed trades per algo, and what each still holds, only as far as
+    the account holds it, at the account's price."""
+    from backtest import scorecard
+
+    folder = service.data_dir + "/executions"
+    scorecard.save(folder, [
+        _fill(1, "pairs_stat_arb", "XLK", "BOT", 10, 100.0, "2026-12-28T15:00:00+00:00"),
+    ])  # fmt: skip
+    live = {
+        "day": "2026-12-29",
+        "fills": [
+            _fill(2, "orb", "AAA", "BOT", 10, 100.0, "2026-12-29T15:00:00+00:00"),
+            _fill(3, "orb", "AAA", "SLD", 10, 101.0, "2026-12-29T15:30:00+00:00"),
+            _fill(4, "gap_continuation", "CCC", "SLD", 3, 20.0, "2026-12-29T15:00:00+00:00"),
+            _fill(5, "orb", "DDD", "BOT", 5, 50.0, "2026-12-29T15:00:00+00:00"),  # no longer held
+        ],
+        "positions": [
+            {"symbol": "XLK", "secType": "STK", "position": 4.0, "marketPrice": 102.0},
+            {"symbol": "CCC", "secType": "STK", "position": -3.0, "marketPrice": 18.0},
+            {"symbol": "DDD", "secType": "OPT", "position": 5.0, "marketPrice": 9.0},
+        ],
+        "account": None,
+    }
+    before, today = service.calendar(live)["days"]
+    assert before["day"] == "2026-12-28" and "live" not in before
+    assert (today["day"], today["live"], today["trades"], today["net"]) == (
+        "2026-12-29",
+        True,
+        1,
+        8.0,
+    )
+    assert (today["open"], today["open_net"]) == (2, 14.0)  # XLK 4 x +2, CCC 3 x +2
+    assert {
+        r["algo"]: (r["trades"], r["net"], r["open"], r["open_net"]) for r in today["algos"]
+    } == {
+        "orb": (1, 8.0, 0, 0.0),
+        "gap_continuation": (0, 0, 1, 6.0),
+        "pairs_stat_arb": (0, 0, 1, 8.0),
+    }
+    assert scorecard.saved_days(folder, "9999") == ["2026-12-28"]  # today is saved nowhere
+
+
+def test_today_is_read_from_the_ib_session(service, monkeypatch):
+    import asyncio
+
+    from app.core.errors import NotConnectedError
+    from app.services import backtest_service as module
+
+    now = [datetime(2026, 12, 29, 11, 0, tzinfo=module.NY)]
+    fills = [_fill(1, "orb", "AAA", "BOT", 1, 1.0, "2026-12-29T15:00:00+00:00")]
+
+    async def answer(value):
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    monkeypatch.setattr(module, "now_ny", lambda: now[0])
+    monkeypatch.setattr(module.order_service, "get_executions", lambda: answer(fills))
+    monkeypatch.setattr(module, "settled_portfolio_items", lambda: answer([]))
+    monkeypatch.setattr(module.account_service, "get_pnl", lambda: answer(NotConnectedError("x")))
+    live = asyncio.run(service.today())
+    assert (live["day"], live["fills"], live["account"]) == ("2026-12-29", fills, None)
+    now[0] = datetime(2026, 12, 26, 11, 0, tzinfo=module.NY)  # a Saturday without fills
+    assert asyncio.run(service.today()) is None
+    monkeypatch.setattr(
+        module.order_service, "get_executions", lambda: answer(NotConnectedError("x"))
+    )
+    assert asyncio.run(service.today()) is None
+
+
 def test_research_folders_in_results_are_not_runs(service):
     """11-27: after_close, ttr_r456 ... showed as 34 'failed' runs."""
     import os
