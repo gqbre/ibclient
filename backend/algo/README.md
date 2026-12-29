@@ -633,6 +633,21 @@ daily closes both `21,63,126` at 0.5% and `42,126,252` at 1% beat the 12-month
 rule on the pair traded here (Sharpe 0.54 → 0.61 / 0.68; 40 → 80 / 31 switches
 in 8 years), the first by trading about twice as often; **holding the first
 fund beats them in nearly every pair**.
+Seven more changes were tested on 2026-12-28 (`research/judges/dm_judge.py`, R126). The best on 2003-16, deciding
+monthly and holding T-bills when bonds are weak, failed on both stretches kept aside:
+
+| A year after costs (max drawdown) | 1989-2002, mutual funds | 2017-26, SCHX / EFA |
+|---|---|---|
+| as shipped | 15.2% (22%) | 7.9% (26%) |
+| monthly, T-bills when bonds are weak | 12.8% (20%) | 7.8% (36%) |
+| holding the US fund | 11.1% (48%) | 14.4% (34%) |
+
+**The live score leaves dividends out** (IB's TRADES bars), where these tests have them in: BIL's score is about 0,
+so "beats T-bills" really asks for a gain above zero, and the two can hold different funds. Neither is clearly
+better (R127: without dividends worse in 2003-16, better in 2017-26), so it is left as it is.
+The same rules on IB's own daily bars (`--stage ib`, 2018-08..2026-12, IB has IEF no earlier; days already read)
+agree: SCHX / EFA 7.0% a year as tested, 8.5% as live (no dividends), 6.5% for the pick. IB's SCHX bars halve on
+2022-02-11 (an unadjusted split): repair it in any study that crosses that day, `data/dm_adj` included.
 **No stop by design** — the absolute-momentum filter is the risk control, and
 holds span months. This algo holds through sessions; do not flatten it at the
 close.

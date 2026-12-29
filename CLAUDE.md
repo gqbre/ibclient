@@ -1214,7 +1214,10 @@ stop is live the instant the entry fills; the stop is priced off the limit
   far, `42,126,252` (2 / 6 / 12 months) and 1% (`backtest/results/dm_cadence`:
   beat the 12-month / 0.5% rule in the 2008-16 tune and on 7 of 10 unseen
   pairs in the 2017-26 judge); `DM_LOOKBACKS=` (empty) with `DM_MARGIN=0.005`
-  is the classic 12-month rule.
+  is the classic 12-month rule. Seven more changes were tried on 12-28 (monthly decision, T-bills when bonds are
+  weak, ...; R126, `research/judges/dm_judge.py`): the best of them failed on 1989-2002 and 2017-26, so the rule
+  stays. Its live score reads TRADES bars, without dividends (BIL about 0%), where the tests have them in; neither
+  is clearly better (R127), so it is left as it is.
 - `rsi_pullback_algo.py` — Connors RSI(2) mean reversion on index ETFs
   (`RSI_SYMBOLS`, default SPY/QQQ/IWM/XLK/EFA/EWA/EWC): in 15:50–15:57, buys
   ~$2k of a symbol above its 200-day average whose 2-day RSI (today's price

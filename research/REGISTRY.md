@@ -36,6 +36,7 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | H-OPTREG2 | option_regime again after R13: its picks, premium gate and exits | R117, R118 |
 | H-PAIRS2 | pairs trading, second look: ten other rules for its two books | R119 |
 | H-PAIRS3 | its VIX rule on the index as it was, without the 61 stocks it was found on | R120 |
+| H-DM2 | dual momentum again after R11: seven changes to its rule | R126, R127 |
 | H-ORB5 | opening-range breakout again after R01: the first five minutes, on a day with volume | R128 |
 
 <!-- registry:start -->
@@ -166,6 +167,8 @@ git-ignored results folder of the machine that ran it (not reproducible from a c
 | R123 | 2026-12-28 | - | - | - | yes | FAIL | pre-registered locally | none |
 | R124 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
 | R125 | 2026-12-28 | - | - | - | yes | OPEN | pre-registered locally | none |
+| R126 | 2026-12-28 | H-DM2: a better etf_dual_momentum (7 candidates: monthly decision, T-bills when bonds are weak, both, US-only test, no foreign fund, 2% margin, split windows) than shipped? | Yahoo daily closes with dividends; tune 2003-16 (8 ETF pairs), judge 1989-2002 (mutual funds) and 2017..2026-12-24 (SCHX / EFA) | 7 | yes | FAIL | the tune's pick (monthly + T-bills: mean Sharpe 0.634 vs 0.603) lost both judges: 12.8% vs 15.2% a year, max drawdown 20% vs 22% (t -1.61); 7.8% vs 7.9%, 36% vs 26% (t -0.03; bar 2.7); holding the US fund 11.1% / 48% and 14.4% / 34%. An independent rebuild agrees. Both windows are read now | judges/dm_judge.py |
+| R127 | 2026-12-28 | H-DM2: what does the live score's lack of dividends do (IB TRADES bars: BIL reads about 0%)? | as R126 | 1 | n/a | MEASURED | neither is clearly better: without dividends the mean Sharpe is 0.567 vs 0.603 in 2003-16 (better on 2 of 8 pairs), 0.313 vs 0.233 in 2017-26 (7 of 8; SCHX / EFA 9.2% vs 7.9% a year) | judges/dm_judge.py |
 | R128 | 2026-12-28 | H-ORB5: a better ORB (16 candidates: relative volume, other exits, shorts too, the first-five-minutes rule of Zarattini/Barbon/Aziz) than the 9:30-9:45 rule that runs? | 1-minute consolidated bars of ten large names (TSLA, META, QQQ, AVGO, NVDA, AMD, AAPL, MSFT, AMZN, GOOGL), a public copy not kept here; tune 2024-09-12..2025-08-21, judge 2025-08-22..2026-08-21 (251 days), read once | 29: 16, then 13 neighbours and fills of the chosen one | yes | FAIL | the first-five-minutes rule, buys only: judge at Tiered $-0.33 a day against $-1.48 (difference $+1.15, t 0.85), before costs +0.68, but $-0.65 in the weaker half (the rule asked for > 0 in both); at Fixed $-1.96 against $-4.23; makes no money. The algo's own code replayed in the backtester at Fixed: $-1.13 a day against $-5.53 on the tune year, $-2.88 against $-3.20 on the judge year. Shipped all the same as the best version found (owner's choice, 2026-12-28) | judges/orb_first_five.py |
 | R129 | 2026-12-28 | R120 again with fees and spreads on the prices really traded, on Yahoo's bars (a correction of the script, not a new rule) | Yahoo daily bars of the S&P 500's members 2008-26 (a median 78% of them; R120's IB data 41%), fja05680 membership | 0 (R120's) | no | MEASURED | VIX rule +$35,957 vs +$25,756 (Tiered), +$27,243 vs +$4,921 (Fixed); all five conditions of R120 met (t 2.59 Tiered); with R120's fees on the same bars +$21,783 vs -$3,323 (Fixed). R120's FAIL stands until the corrected script runs on the IB data; those years were read before; failed companies are missing | judges/pairs_pit_judge.py |
 | R130 | 2026-12-28 | R129's corrected script on the IB data (a new look at days R120 already read) | sp500px, sector_adj, vix, as R120 | 0 (R120's) | no | MEASURED | VIX rule +$23,897 vs +$7,504 (Tiered), +$15,822 vs -$12,845 (Fixed); all five conditions of R120 met (+$12,850 at costs x 1.5, t 1.27); PARA and CPWR, whose bars are another company's, never entered a list. R120's FAIL stands as run; failed companies are missing | judges/pairs_pit_judge.py |
@@ -190,7 +193,7 @@ keeps its N.
 | 60-day 1-min set | several thousand (ORB alone about 1,150) | 2000 |
 | year 1-min set (2025-11..2026-11) | about 40 across 7 algos | 40 |
 | Y0 (2024-11..2025-11) | about 10 | 10 |
-| 15-year daily (dm_long, adjusted) | 7 | 7 |
+| 15-year daily (dm_long, adjusted) | 15: 7, then R126's 7 and R127's 1 (the same funds, 1989-2026) | 15 |
 | xasset 15 Y adjusted daily | 20 | 20 |
 | sp500px (point-in-time S&P 500) | 29: 28, then R120 | 29 |
 | vixdata | 26: 20, then the 6 sizings by the market's state (R106-R108) read it as their signal | 26 |
