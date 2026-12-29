@@ -1,12 +1,16 @@
 import re
 from datetime import UTC, datetime
 
+from app.core import clock
 from app.core.contracts import contracts
 from app.core.errors import UpstreamTimeoutError
 from app.core.ib_connection import ib_connection, ib_request
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
 _HEADLINE_META = re.compile(r"^\{[^}]*\}\s*")
+
+
+PROVIDERS_TTL = 600.0  # the subscribed providers, asked again after this
 
 
 def _utc(t) -> str:
@@ -35,6 +39,20 @@ class NewsService:
     def __init__(self) -> None:
         # (conId, start, count) TWS didn't answer
         self._unanswered: set[tuple[int, str, int]] = set()
+        # (the IB session, when asked, "BZ+DJ-N")
+        self._codes: tuple[object, float, str] | None = None
+
+    async def _all_codes(self, ib) -> str:
+        """Every subscribed provider, asked once in a while: an algo polling many stocks would
+        otherwise double its requests to IB and run into the pacing limit, which also holds orders."""
+        if self._codes and self._codes[0] is ib:
+            if clock.monotonic() - self._codes[1] < PROVIDERS_TTL:
+                return self._codes[2]
+        providers = await ib_request(ib.reqNewsProvidersAsync(), "news providers")
+        codes = "+".join(p.code for p in providers)
+        if codes:  # none may be a moment's answer: asked again next time
+            self._codes = (ib, clock.monotonic(), codes)
+        return codes
 
     async def get_providers(self) -> list[dict]:
         """News providers the connected account is subscribed to."""
@@ -60,9 +78,7 @@ class NewsService:
         """
         ib = ib_connection.get_ib()
         con_id = (await contracts.stock(symbol)).conId
-        if not provider_codes:
-            providers = await ib_request(ib.reqNewsProvidersAsync(), "news providers")
-            provider_codes = "+".join(p.code for p in providers)
+        provider_codes = provider_codes or await self._all_codes(ib)
         if not provider_codes:
             return []
 
