@@ -10,13 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services.algo_service import (
-    ALGO_DIR,
-    ALGOS,
-    PAPER_EXCLUDE,
-    PAPER_SYMBOLS,
-    SHARED_SYMBOLS,
-)
+from app.services.algo_service import ALGO_DIR, ALGOS, PAPER_EXCLUDE, PAPER_SYMBOLS
 
 # key -> (module, expression for the stocks it can trade)
 TRADED = {
@@ -58,16 +52,7 @@ def test_a_dashboard_start_trades_exactly_its_own_symbols(key):
         text=True,
         check=True,
     )
-    own = PAPER_SYMBOLS[key].split(",") + [s for s in SHARED_SYMBOLS.get(key, "").split(",") if s]
-    assert set(out.stdout.split()[-1].split(",")) == set(own)
-
-
-def test_shared_symbols_are_no_algos_own():
-    """Shared with the scanner algos only: a fixed-list algo never meets one."""
-    own = {s for symbols in PAPER_SYMBOLS.values() for s in symbols.split(",")}
-    for symbols in SHARED_SYMBOLS.values():
-        names = symbols.split(",")
-        assert len(names) == len(set(names)) == 100 and own.isdisjoint(names)
+    assert set(out.stdout.split()[-1].split(",")) == set(PAPER_SYMBOLS[key].split(","))
 
 
 def test_the_scanner_algos_exclude_every_other_algos_symbols():

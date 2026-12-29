@@ -97,38 +97,6 @@ ALIASES = {
     "COST": ("Costco",),
     "HD": ("Home Depot",),
     "PFE": ("Pfizer",),
-    # the rest of the 100 stocks the quick rule was tested on, where headlines use another form
-    "APO": ("Apollo",),
-    "CASY": ("Casey's",),
-    "SPCX": ("SpaceX",),
-    "QSR": ("Restaurant Brands",),
-    "CW": ("Curtiss-Wright",),
-    "ANF": ("Abercrombie",),
-    "MRSH": ("Marsh",),
-    "ZION": ("Zions",),
-    "VFC": ("VF Corp",),
-    "PH": ("Parker-Hannifin",),
-    "HIG": ("Hartford",),
-    "FLUT": ("Flutter",),
-    "KEY": ("KeyBank",),
-    "NWSA": ("News Corp",),
-    "IFF": ("International Flavors",),
-    "LYB": ("LyondellBasell",),
-    "SMCI": (
-        "Super Micro",
-        "Supermicro",
-    ),
-    "MKC": ("McCormick",),
-    "CDNS": ("Cadence",),
-    "EL": ("Estee Lauder",),
-    "CMG": ("Chipotle",),
-    "AWK": ("American Water",),
-    "TROW": ("T. Rowe Price",),
-    "DPZ": ("Domino's",),
-    "ULTA": ("Ulta",),
-    "CDW": ("CDW",),
-    "KNX": ("Knight-Swift",),
-    "KEYS": ("Keysight",),
 }
 # Story dedupe: a headline sharing at least this share of its words (Jaccard)
 # with one already scored for the symbol in the last DEDUPE_HOURS is a rewrite
@@ -280,7 +248,7 @@ def company_name(long_name: str) -> str:
     while words and words[0] == "THE":
         words.pop(0)
     name = " ".join(words)
-    return name if len(name) > 2 and name != "NEWS" else ""  # News Corp: see ALIASES
+    return name if len(name) > 2 else ""
 
 
 def has_word(phrase: str, text: str) -> bool:

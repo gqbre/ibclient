@@ -71,15 +71,6 @@ PAIR_RESIDUAL_UNIVERSE = (
     "XLU:DUK|SO|NEE|D|AEP|EXC|SRE|XEL|ED|PEG,"
     "XLB:LIN|DD|NEM|FCX|NUE|APD|ECL|IP|VMC|MLM"
 )
-# What news_sentiment watches beside its first eight (2026-12-28): the 100 stocks its quick rule was tested on
-# (research R125), drawn at random from US common stocks of $5+ and $50M+ a day that no algo held.
-NEWS_UNIVERSE = (
-    "BOX,RTX,RRX,KRMN,CDNA,POWL,RKLB,DTE,NOW,CARR,EAT,HAS,APO,FDXF,MCHP,SIRI,CASY,SPCX,KMX,LH,QSR,DBX,CW,FERG,"
-    "ACN,ANF,MRSH,URBN,ZION,KHC,FRVO,FAST,VFC,AAOI,MDGL,CACI,PH,HIG,IONQ,W,APP,WAT,DT,ALL,AFRM,FLUT,HSY,RGEN,"
-    "ROST,STRL,ELAN,MEDP,ALAB,KEY,FPS,NWSA,HEI,HCA,FROG,TYL,IFF,SMMT,SNX,LYB,COR,SMCI,FTV,WDAY,RXO,DOCU,RYTM,"
-    "RDW,MKC,CDNS,FTI,ZBH,CFG,FISV,IQV,EL,OSCR,DDOG,VICR,CMG,AWK,TROW,DPZ,CMS,ALB,WULF,CZR,WCN,ULTA,CHD,GEHC,"
-    "CDW,KNX,GKOS,KEYS,ANET"
-)
 PAPER_SYMBOLS = {
     "orb": ORB_FORWARD_TEST_SYMBOLS,
     "vwap_reversion": "IVV,DIA,QQQM",  # QQQM since 2026-12-27; QQQ is ORB's
@@ -112,9 +103,6 @@ PAPER_SYMBOLS = {
     ),
 }
 PAPER_EXCLUDE = ",".join(PAPER_SYMBOLS.values())
-# Watched beside an algo's own stocks and NOT kept from the scanner algos: first come, first served. That is safe
-# only because news, top trade rate and gap continuation each pass over a stock the account already holds.
-SHARED_SYMBOLS = {"news_sentiment": NEWS_UNIVERSE}
 
 ALGOS: list[dict] = [
     {
@@ -222,9 +210,7 @@ ALGOS: list[dict] = [
         "sessions": ["RTH", "EXT", "OVERNIGHT"],
         "horizon": "Intraday",
         "run_env": {
-            "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"]
-            + ","
-            + SHARED_SYMBOLS["news_sentiment"],
+            "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"],
             "NEWS_SESSIONS": "RTH",
         },
     },

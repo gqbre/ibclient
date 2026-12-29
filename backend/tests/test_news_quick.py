@@ -95,15 +95,6 @@ def test_no_purchase_near_the_close(desk):
     assert desk.at(15, 40) is None and not desk.algo.waiting
 
 
-@pytest.mark.parametrize("position", [5, -5])
-def test_a_stock_another_owner_holds_is_left_alone(desk, position):
-    """It is shared with the scanner algos: whoever holds it first has it, long or short."""
-    desk.news("Domino's Pizza beats estimates")
-    desk.at(10, 0)
-    desk.broker.positions["DPZ"] = {"symbol": "DPZ", "secType": "STK", "position": position, "marketPrice": 100.0, "avgCost": 100.0}  # fmt: skip
-    assert desk.at(10, 15) is None and not desk.broker.orders and not desk.algo.waiting
-
-
 def test_names_and_banks():
     assert ns.company_name("DOMINO'S PIZZA INC") == "DOMINO'S PIZZA"
     assert ns.company_name("KRAFT HEINZ CO/THE") == "KRAFT HEINZ"
