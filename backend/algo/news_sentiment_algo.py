@@ -35,15 +35,17 @@ Run (backend must be up):
 """
 
 import asyncio
+import math
 import os
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from utils import (
     BACKEND_URL,
     BackendClient,
     algo_ref,
+    close_shifted,
     fills,
     is_trail,
     make_logger,
@@ -53,6 +55,9 @@ from utils import (
     run_algo,
 )
 from utils import session as market_session
+
+# NEWS_RULE: "quick" (default since 2026-12-29, QuickNewsAlgo) or "trail" (the rule until then, the base class).
+RULE = os.environ.get("NEWS_RULE", "quick").strip().lower() or "quick"
 
 # Watchlist: liquid, heavily-covered names that generate tradable news.
 SYMBOLS = [
@@ -84,6 +89,14 @@ ALIASES = {
     "GOOGL": ("Google", "Alphabet"),
     "GOOG": ("Google", "Alphabet"),
     "AMD": ("Advanced Micro",),
+    "JPM": ("JPMorgan", "JP Morgan"),
+    "LLY": ("Eli Lilly", "Lilly"),
+    "UNH": ("UnitedHealth",),
+    "WMT": ("Walmart",),
+    "XOM": ("Exxon", "ExxonMobil", "Exxon Mobil"),
+    "COST": ("Costco",),
+    "HD": ("Home Depot",),
+    "PFE": ("Pfizer",),
 }
 # Story dedupe: a headline sharing at least this share of its words (Jaccard)
 # with one already scored for the symbol in the last DEDUPE_HOURS is a rewrite
@@ -113,6 +126,23 @@ COOLDOWN_MINUTES = 30  # block re-entry on the same symbol after an exit
 LIMIT_SLIPPAGE_PCT = 0.005  # fallback marketable-limit buffer (no bid/ask)
 QUOTE_BUFFER_PCT = 0.001  # cross the touch by this much
 MAX_SPREAD_PCT = 0.004  # skip NEW entries when the book is wider than this
+
+# The quick rule (research R125): what it changes. Size, entry and exit scores and the cooldown stay.
+QUICK_DELAY_MINUTES = 15  # bought this long after the headline's stamp
+QUICK_LAST_ENTRY = time(15, 30)  # no purchase from here, and
+QUICK_EXIT = time(15, 55)  # out from here (both move with an early close)
+QUICK_DEDUPE = 0.6
+QUICK_DROPPED = {"surges", "soars", "jumps", "rallies", "plunges", "slumps", "tumbles", "sinks"}
+BANK_DROPPED = {"upgrade", "upgraded", "downgrade", "downgraded", "outperform"}
+# cut from the end of IB's longName to get the name headlines use
+NAME_SUFFIXES = frozenset(
+    {
+        *("INC", "CORP", "CO", "LTD", "PLC", "NV", "SA", "AG", "SE", "LP", "LLC", "HOLDINGS"),
+        *("HOLDING", "HLDGS", "HLDG", "GROUP", "CL", "CLASS", "A", "B", "C", "THE", "COMPANY"),
+        *("CORPORATION", "INCORPORATED", "LIMITED", "ADR", "SPON", "COM", "NEW", "TECHNOLOGIES"),
+        *("TECHNOLOGY", "INTERNATIONAL", "INTL", "ENTERPRISES", "ENTERPRISE", "&"),
+    }
+)
 
 # Sessions (US Eastern)
 
@@ -208,6 +238,40 @@ def names_company(symbol: str, headline: str) -> bool:
     return re.search(pattern, headline, re.IGNORECASE) is not None
 
 
+def company_name(long_name: str) -> str:
+    """IB's longName without its legal suffixes: "DOMINO'S PIZZA INC" -> "DOMINO'S PIZZA"."""
+    words = [
+        w for w in re.split(r"[^A-Z0-9&'.]+", (long_name or "").upper().replace("-", " ")) if w
+    ]
+    while words and words[-1].strip(".") in NAME_SUFFIXES:
+        words.pop()
+    while words and words[0] == "THE":
+        words.pop(0)
+    name = " ".join(words)
+    return name if len(name) > 2 else ""
+
+
+def has_word(phrase: str, text: str) -> bool:
+    return re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", text) is not None
+
+
+def quick_score(headline: str, bank: bool) -> tuple[int, bool]:
+    """``score_sentiment`` by whole words, without the words that only report a price move (nor, for a
+    bank, the ratings it gives to others)."""
+    text = headline.lower()
+    drop = QUICK_DROPPED | (BANK_DROPPED if bank else set())
+    score = sum(
+        weight
+        for table in (BULLISH, BEARISH)
+        for phrase, weight in table.items()
+        if phrase not in drop and has_word(phrase, text)
+    )
+    report = any(has_word(term, text) for term in REPORT_TERMS)
+    if report and score:
+        score = int(score * 1.5) if score > 0 else -int(-score * 1.5)
+    return score, report
+
+
 def word_set(headline: str) -> frozenset[str]:
     """Lower-cased words of a headline, numbers dropped (rewrites change them)."""
     return frozenset(w for w in re.findall(r"[a-z][a-z']*", headline.lower()))
@@ -262,7 +326,11 @@ class ActivePosition:
 
 
 class NewsSentimentAlgo:
+    lock_dollars = PROFIT_LOCK_DOLLARS  # the gain per share that arms the trail
+    dedupe = None  # None: DEDUPE_JACCARD
+
     def __init__(self) -> None:
+        self.stamps: dict[str, datetime | None] = {}  # the strongest fresh headline's time
         self.backend = BackendClient(log=log, owner="news_sentiment")
         self.active: dict[str, ActivePosition] = {}
         self.seen: dict[str, set[str]] = {s: set() for s in SYMBOLS}
@@ -279,16 +347,17 @@ class NewsSentimentAlgo:
 
     def _is_fresh(self, item: dict) -> bool:
         """Unseen-during-this-run headlines are fresh; apply a best-effort age gate."""
-        ts = item.get("time", "")
+        dt = self._stamp_of(item)
+        # Unparseable timestamp: rely on the seen-set (we only reach here for
+        # a headline that appeared after startup), so treat it as fresh.
+        return dt is None or (now_ny() - dt) <= timedelta(minutes=LOOKBACK_MINUTES)
+
+    def _stamp_of(self, item: dict) -> datetime | None:
         try:
-            dt = datetime.fromisoformat(ts.split(".")[0].strip())
-            if dt.tzinfo is None:  # IB's headline times are UTC
-                dt = dt.replace(tzinfo=UTC)
-            return (now_ny() - dt) <= timedelta(minutes=LOOKBACK_MINUTES)
+            dt = datetime.fromisoformat(item.get("time", "").split(".")[0].strip())
         except Exception:
-            # Unparseable timestamp: rely on the seen-set (we only reach here for
-            # a headline that appeared after startup), so treat it as fresh.
-            return True
+            return None
+        return dt if dt.tzinfo else dt.replace(tzinfo=UTC)  # IB's headline times are UTC
 
     async def _baseline_seen(self) -> None:
         """Mark all currently-published headlines as seen so we only ever act on
@@ -319,7 +388,7 @@ class NewsSentimentAlgo:
                 continue
             if REQUIRE_NAME and not names_company(symbol, headline):
                 continue
-            score, report = score_sentiment(headline)
+            score, report = self._score(symbol, headline)
             if score == 0:
                 continue
             if self._is_rewrite(symbol, headline):
@@ -331,12 +400,17 @@ class NewsSentimentAlgo:
             )
             if abs(score) > abs(best_score):
                 best_score = score
+                self.stamps[symbol] = self._stamp_of(h)
         return best_score
+
+    def _score(self, symbol: str, headline: str) -> tuple[int, bool]:
+        return score_sentiment(headline)
 
     def _is_rewrite(self, symbol: str, headline: str) -> bool:
         """With DEDUPE_JACCARD on, whether ``headline`` retells a story scored
         for ``symbol`` in the last DEDUPE_HOURS; records it if not."""
-        if DEDUPE_JACCARD <= 0:
+        dedupe = DEDUPE_JACCARD if self.dedupe is None else self.dedupe
+        if dedupe <= 0:
             return False
         now, words = now_ny(), word_set(headline)
         recent = [
@@ -345,7 +419,7 @@ class NewsSentimentAlgo:
             if (now - t).total_seconds() < DEDUPE_HOURS * 3600
         ]
         self.stories[symbol] = recent
-        if any(jaccard(words, w) >= DEDUPE_JACCARD for _, w in recent):
+        if any(jaccard(words, w) >= dedupe for _, w in recent):
             return True
         recent.append((now, words))
         return False
@@ -460,7 +534,7 @@ class NewsSentimentAlgo:
                 await self._exit(pos, session, pos.pending_exit)
                 continue
 
-            if not pos.profit_locked and price - pos.entry_price >= PROFIT_LOCK_DOLLARS:
+            if not pos.profit_locked and price - pos.entry_price >= self.lock_dollars:
                 pos.profit_locked = True
                 log(
                     f"[{symbol}] +${price - pos.entry_price:.2f}/sh -> trailing armed, "
@@ -612,7 +686,7 @@ class NewsSentimentAlgo:
                 last_market_price=mkt,
                 high_water=max(entry, mkt),
                 # A trail is only placed once the profit is locked.
-                profit_locked=trail or (mkt - entry) >= PROFIT_LOCK_DOLLARS,
+                profit_locked=trail or (mkt - entry) >= self.lock_dollars,
                 broker_trail_id=exit_order.get("orderId") if exit_order else None,
             )
             log(
@@ -665,7 +739,11 @@ class NewsSentimentAlgo:
             if self._in_cooldown(symbol):
                 log(f"[{symbol}] bullish news but in cooldown; skip")
                 continue
-            await self._enter(symbol, session, score)
+            await self._signal(symbol, session, score)
+
+    async def _signal(self, symbol: str, session: str, score: int) -> None:
+        """A bullish headline for a symbol not held: buy now."""
+        await self._enter(symbol, session, score)
 
     async def restore_stops(self, held: dict[str, float]) -> dict[str, str | None]:
         """A flatten that couldn't close: the process is exiting, so the software stop / trail
@@ -704,8 +782,85 @@ class NewsSentimentAlgo:
             await asyncio.sleep(CYCLE_SECONDS)
 
 
+class QuickNewsAlgo(NewsSentimentAlgo):
+    """NEWS_RULE=quick: a headline that names the company is bought 15 minutes later, held with the -3% stop
+    and no trail, and sold at 15:55 the same day. Regular session only."""
+
+    lock_dollars = math.inf  # no trail
+    dedupe = QUICK_DEDUPE
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.facts: dict[str, tuple[list[str], bool]] = {}  # symbol -> (names, is a bank)
+        self.waiting: dict[str, tuple[datetime, int]] = {}  # symbol -> (buy from, score)
+
+    async def _facts(self, symbol: str) -> bool:
+        if symbol not in self.facts:
+            info = await self.backend.contract_info(symbol)
+            if not info:
+                return False
+            kind = f"{info.get('category')} {info.get('subcategory')}".lower()
+            names = [company_name(info.get("longName") or ""), *ALIASES.get(symbol, ())]
+            self.facts[symbol] = ([n.lower() for n in names if n], "bank" in kind)
+        return True
+
+    async def _poll_symbol_news(self, symbol: str) -> int:
+        if not await self._facts(symbol):
+            return 0  # its headlines wait, unseen, until the company is known
+        score = await super()._poll_symbol_news(symbol)
+        if score <= NEG_EXIT_SCORE:
+            self.waiting.pop(symbol, None)
+        return score
+
+    def _score(self, symbol: str, headline: str) -> tuple[int, bool]:
+        names, bank = self.facts[symbol]
+        ticker = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"  # in capitals
+        if not (re.search(ticker, headline) or any(has_word(n, headline.lower()) for n in names)):
+            return 0, False
+        return quick_score(headline, bank)
+
+    def _may_buy(self, session: str) -> bool:
+        return session == "RTH" and now_ny().time() < close_shifted(QUICK_LAST_ENTRY, now_ny())
+
+    async def _signal(self, symbol: str, session: str, score: int) -> None:
+        if not self._may_buy(session) or symbol in self.waiting:
+            return
+        due = (self.stamps.get(symbol) or now_ny()) + timedelta(minutes=QUICK_DELAY_MINUTES)
+        self.waiting[symbol] = (due, score)
+        log(
+            f"[{symbol}] bullish (score {score:+d}): buying from {due.astimezone(now_ny().tzinfo):%H:%M}"
+        )
+
+    async def _cycle(self) -> None:
+        await super()._cycle()
+        session = market_session(now_ny())
+        if session != "RTH":
+            return
+        if now_ny().time() >= close_shifted(QUICK_EXIT, now_ny()):
+            for pos in list(self.active.values()):
+                if await self.backend.market_data_live():
+                    await self._exit(pos, session, "end of day")
+        due = [s for s, (when, _) in self.waiting.items() if now_ny() >= when]
+        if not due:
+            return
+        positions = await self.backend.positions_or_none()
+        if positions is None:
+            return  # what is held decides: the purchase waits
+        for symbol in due:
+            _, score = self.waiting.pop(symbol)
+            held = (positions.get(symbol) or {}).get("position") or 0
+            free = symbol not in self.active and not held and not self._in_cooldown(symbol)
+            if free and self._may_buy(session):
+                await self._enter(symbol, session, score)
+
+
+def make_algo() -> NewsSentimentAlgo:
+    """The rule that runs (NEWS_RULE); the backtester asks here too."""
+    return QuickNewsAlgo() if RULE == "quick" else NewsSentimentAlgo()
+
+
 def main() -> None:
-    run_algo(NewsSentimentAlgo(), log)
+    run_algo(make_algo(), log)
 
 
 if __name__ == "__main__":

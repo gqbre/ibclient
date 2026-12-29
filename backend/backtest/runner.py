@@ -56,7 +56,7 @@ ALGOS = {
     "rsi_pullback": ("rsi_pullback_algo", "RsiPullbackAlgo"),
     "month_end_treasury": ("month_end_treasury_algo", "MonthEndTreasuryAlgo"),
     "low_close_rebound": ("low_close_rebound_algo", "LowCloseReboundAlgo"),
-    "news_sentiment": ("news_sentiment_algo", "NewsSentimentAlgo"),
+    "news_sentiment": ("news_sentiment_algo", "make_algo"),
 }
 # Algos that hold positions overnight: one continuous run, not a run per day.
 # news_sentiment too: it holds across sessions, and a restart each morning
