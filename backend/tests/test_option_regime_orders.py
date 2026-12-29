@@ -200,7 +200,7 @@ GOOD = {
         ({"net_mid": None}, "no two-sided quotes on every leg"),
         ({"net_natural": -0.8}, "crossing the spread costs 20% of the premium"),
         ({"risk": {"max_loss": 600.0, "max_profit": 100.0}}, "reward:risk 0.17 below 0.20"),
-        ({"net_mid": 1.0, "net_natural": 1.05}, "reward:risk 0.25 below 0.65"),
+        ({"net_mid": 1.0, "net_natural": 1.05}, "reward:risk 0.25 below 0.50"),
         ({"net_mid": -0.1, "net_natural": -0.099, "risk": {"max_loss": 40.0, "max_profit": 10.0}}, "too large a share"),
     ],
 )  # fmt: skip

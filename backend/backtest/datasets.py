@@ -224,6 +224,11 @@ CATALOG: list[Dataset] = [
     _mkt("soxl_*", "SOXL / SOXS bars"),
     _mkt("optvol", "option volume probes"),
     _mkt(
+        "optregime",
+        "daily bars of SPY / QQQ / GLD / TLT and their implied-volatility indexes, CBOE's PUT index (Yahoo)",
+        "python research/judges/option_regime_judge.py --stage fetch",
+    ),
+    _mkt(
         "futures",
         "futures daily bars per contract + each market's back-adjusted series (futures_data.py); IB "
         "drops an expired contract's bars after ~2 years, so the folder can't be fully re-fetched",

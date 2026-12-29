@@ -138,7 +138,7 @@ dashboard card. None has passed the bar for more than paper trading.
 | `month_end_treasury` | Calendar | 3 days a month | +0.13% a month after fees on 2019-26 daily closes; its test on a sister ETF narrowly missed significance |
 | `pairs_stat_arb` | Market neutral | Multi-day | Stock pairs gained a little on 2017-26 prices once they opened only after a VIX of 20, not proven; ETF pairs made about nothing and are off |
 | `agent_releases` | Claude reads results | Overnight | Untested: every call is scored from its first day on |
-| `option_regime` | Defined-risk options | Multi-week | Untested: the backtester has no option history |
+| `option_regime` | Defined-risk options | Multi-week | Loses after costs on modelled option prices, 2009-26; no edge found |
 
 Plus six non-trading tools (Book, Quote, Scan and Tick recorders for research data, a memory
 recorder for this machine, and the Discord notifier). Strategy details, risk rules and when to turn each on or off:

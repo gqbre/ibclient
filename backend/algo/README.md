@@ -822,9 +822,23 @@ commission tier.
 
 ### `option_regime_algo.py` — regime-driven defined-risk options (RTH, multi-week)
 
+**No edge.** On option prices modelled from the volatility indexes (`research/judges/option_regime_judge.py`,
+REGISTRY R117-R118; SPY, QQQ, GLD, TLT, $300 of risk a trade) none of seven versions made money after costs:
+
+| 2017-01..2026-12 | trades | net | per trade |
+|---|---|---|---|
+| every structure below (as shipped until 2026-12-28) | 415 | -$8,292 | -$19.98 |
+| bull call spreads in uptrends only (now) | 355 | -$2,402 | -$6.77 |
+
+The second runs because it loses less, in 2009-16 too. Before costs it earns the ETFs' rise and nothing more: with
+the same exposure hedged out nothing is left, so shares do the same job for less. The model matches CBOE's PUT index
+(real prices) to within 5% of the premium at the money; spreads and the wings are assumptions, IWM wasn't tested.
+
 Opens one option structure per underlying, chosen by the backend's regime
 playbook (`GET /options/regime/{symbol}`): the trend picks the side and the
-volatility rank picks whether to sell premium or buy it.
+volatility rank picks whether to sell premium or buy it. **Only the bull call
+spread is on** (`OPT_STRATEGIES`): it is the playbook's first choice or an
+alternative in every uptrend, and in the other regimes the algo does nothing.
 
 | Regime | Rich premium | Fair | Cheap |
 |---|---|---|---|
@@ -841,12 +855,12 @@ volatility rank picks whether to sell premium or buy it.
   delta-picked strikes on a $600 ETF are $15 apart, so when one unit risks
   more than the budget the spread is **narrowed** (the further
   out-of-the-money leg moves toward the other; a condor's wings shrink
-  together) to the widest version that fits. A long option that doesn't fit
+  together) to the widest version that fits, found by halving. A long option that doesn't fit
   gives way to the playbook's next strategy.
 - **Entry gates**: RTH 10:00 until 30 min before the close; live market data
   and live option quotes; no preview warnings (wide markets, estimated
   greeks, near expiry); crossing cost (mid to natural) at most 15% of the
-  premium; reward:risk at least 0.20 for credit and 0.65 for debit spreads;
+  premium; reward:risk at least 0.20 for credit and 0.50 for debit spreads;
   round-trip fees at most 15% of the profit target.
 - **Portfolio caps**: one trade per underlying, `OPT_MAX_OPEN` (4) trades,
   `OPT_MAX_TOTAL_RISK` ($1,200) of summed max loss, `OPT_MAX_NEW_PER_DAY` (2),
@@ -1129,7 +1143,7 @@ If you start/stop them manually:
 | `OPT_MAX_CONTRACTS`   | `5` (units per trade)       | option regime |
 | `OPT_DAILY_LOSS_LIMIT`| `300`                       | option regime |
 | `OPT_EXIT_DTE`        | `10`                        | option regime |
-| `OPT_STRATEGIES`      | verticals, iron condor, long options | option regime |
+| `OPT_STRATEGIES`      | `bull_call_spread` (also: the other verticals, iron condor, long options) | option regime |
 | `QREC_FOLLOW_SECONDS` | `1` (how often the symbols a followed algo holds are saved) | quote recorder |
 | `QREC_FOLLOW_MAX`     | `8` (held symbols at once: each takes a quote line) | quote recorder |
 | `QREC_HELD_DIR`       | `backtest/data/quotes_held` (where they are saved) | quote recorder |
