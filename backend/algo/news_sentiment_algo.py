@@ -45,6 +45,7 @@ from utils import (
     BACKEND_URL,
     BackendClient,
     algo_ref,
+    clock,
     close_shifted,
     fills,
     is_trail,
@@ -99,7 +100,6 @@ DEDUPE_HOURS = 24
 CYCLE_SECONDS = 20  # position monitoring / trailing runs every cycle
 NEWS_POLL_SECONDS = 60  # headlines are heavier; poll them less often
 HEADLINES_PER_SYMBOL = 10
-MONITOR_EVERY = 25  # symbols polled between two looks at the open positions
 LOOKBACK_MINUTES = 180  # ignore headlines older than this (best-effort time gate)
 
 # Signal thresholds (see score_sentiment)
@@ -120,6 +120,9 @@ MAX_SPREAD_PCT = 0.004  # skip NEW entries when the book is wider than this
 
 # The quick rule (research R125): what it changes. Size, entry and exit scores and the cooldown stay.
 QUICK_DELAY_MINUTES = 15  # bought this long after the headline's stamp
+QUICK_TOO_OLD_MINUTES = (
+    20  # first seen later than this after the stamp: not bought (a failed read, a slow round)
+)
 QUICK_LAST_ENTRY = time(15, 30)  # no purchase from here, and
 QUICK_EXIT = time(15, 55)  # out from here (both move with an early close)
 QUICK_DEDUPE = 0.6
@@ -168,8 +171,11 @@ class NewsSentimentAlgo:
         self.backend = BackendClient(log=log, owner="news_sentiment")
         self.active: dict[str, ActivePosition] = {}
         self.seen: dict[str, set[str]] = {s: set() for s in SYMBOLS}
-        # (when scored, word set) per symbol, for DEDUPE_JACCARD
-        self.stories: dict[str, list[tuple[datetime, frozenset[str]]]] = {s: [] for s in SYMBOLS}
+        # (when scored, word set, bullish) per symbol, for DEDUPE_JACCARD
+        self.stories: dict[str, list[tuple[datetime, frozenset[str], bool]]] = {
+            s: [] for s in SYMBOLS
+        }
+        self._monitored = -math.inf  # clock.monotonic() of the last look at the open positions
         self.cooldown_until: dict[str, datetime] = {}
         self._last_news_poll: datetime | None = None
         self._running = False
@@ -197,6 +203,7 @@ class NewsSentimentAlgo:
         """Mark all currently-published headlines as seen so we only ever act on
         news that breaks while the algo is running."""
         for symbol in SYMBOLS:
+            await self._monitor_if_due()
             headlines = await self.backend.news_headlines(
                 symbol, total_results=HEADLINES_PER_SYMBOL
             )
@@ -239,7 +246,7 @@ class NewsSentimentAlgo:
             score = self._agreed(symbol, headline, score, tone)
             if score == 0:
                 continue
-            if self._is_rewrite(symbol, headline):
+            if self._is_rewrite(symbol, headline, score):
                 log(f"[{symbol}] same story again, skipped: {headline[:110]}")
                 continue
             log(
@@ -258,22 +265,23 @@ class NewsSentimentAlgo:
         """The word score after the models' say; the trail rule asks them nothing."""
         return score
 
-    def _is_rewrite(self, symbol: str, headline: str) -> bool:
+    def _is_rewrite(self, symbol: str, headline: str, score: int = 0) -> bool:
         """With DEDUPE_JACCARD on, whether ``headline`` retells a story scored
-        for ``symbol`` in the last DEDUPE_HOURS; records it if not."""
+        for ``symbol`` in the last DEDUPE_HOURS; records it if not. A headline that scores the other
+        way ("cuts" after "raises") is new news however alike the words."""
         dedupe = DEDUPE_JACCARD if self.dedupe is None else self.dedupe
         if dedupe <= 0:
             return False
         now, words = now_ny(), word_set(headline)
         recent = [
-            (t, w)
-            for t, w in self.stories[symbol]
+            (t, w, up)
+            for t, w, up in self.stories[symbol]
             if (now - t).total_seconds() < DEDUPE_HOURS * 3600
         ]
         self.stories[symbol] = recent
-        if any(jaccard(words, w) >= dedupe for _, w in recent):
+        if any(up == (score > 0) and jaccard(words, w) >= dedupe for _, w, up in recent):
             return True
-        recent.append((now, words))
+        recent.append((now, words, score > 0))
         return False
 
     # --- cooldown ---
@@ -356,7 +364,13 @@ class NewsSentimentAlgo:
 
     # --- position management ---
 
+    async def _monitor_if_due(self) -> None:
+        """Between two headline reads: a slow feed must not keep the software stops waiting."""
+        if clock.monotonic() - self._monitored >= CYCLE_SECONDS:
+            await self._monitor()
+
     async def _monitor(self) -> None:
+        self._monitored = clock.monotonic()
         if not self.active:
             return
         # Its own shares only (the ledger): on a symbol others also hold, the account's position
@@ -571,11 +585,8 @@ class NewsSentimentAlgo:
         self._last_news_poll = now
 
         held = {s for s, p in positions.items() if (p.get("position") or 0) != 0}
-        for i, symbol in enumerate(SYMBOLS):
-            if i and i % MONITOR_EVERY == 0:
-                await (
-                    self._monitor()
-                )  # a round of many stocks takes ~20 s: the stops don't wait for it
+        for symbol in SYMBOLS:
+            await self._monitor_if_due()
             try:
                 score = await self._poll_symbol_news(symbol)
             except Exception as e:
@@ -725,6 +736,13 @@ class QuickNewsAlgo(NewsSentimentAlgo):
 
     async def _signal(self, symbol: str, session: str, score: int) -> None:
         if not self._may_buy(session) or symbol in self.waiting:
+            return
+        stamp = self.stamps.get(symbol)
+        if stamp and now_ny() - stamp > timedelta(minutes=QUICK_TOO_OLD_MINUTES):
+            log(
+                f"[{symbol}] bullish news from {stamp.astimezone(now_ny().tzinfo):%H:%M}: too old to buy"
+            )
+            self.doubted.pop(symbol, None)
             return
         if symbol in self.doubted:
             self.read_at[symbol] = await self.backend.price(symbol)
