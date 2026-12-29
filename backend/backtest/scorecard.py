@@ -480,33 +480,79 @@ def closed_trades(folder: str) -> dict[str, list[dict]]:
     return {k: closed for k, (closed, _) in _trades(folder, days[-1])[5].items()} if days else {}
 
 
-def calendar(folder: str) -> list[dict]:
+def open_results(
+    still_open: list[dict], marks: dict[str, tuple[float, float]]
+) -> tuple[int, float]:
+    """(positions, net) of an algo's open lots at the account's prices, before the closing fees: only
+    as many shares as the account still holds on that side. ``marks``: {symbol: [shares left to give
+    out (signed), price]}, used up by each algo in turn."""
+    held, net = set(), 0.0
+    for lot in still_open:
+        mark = marks.get(lot["symbol"])
+        sign = 1 if lot["side"] == "long" else -1
+        if mark is None or mark[0] * sign <= 0:
+            continue
+        shares = min(float(lot["shares"]), abs(mark[0]))
+        mark[0] -= sign * shares
+        net += (mark[1] - lot["entry_price"]) * shares * sign
+        held.add(lot["symbol"])
+    return len(held), round(net, 2)
+
+
+def calendar(folder: str, live: dict | None = None) -> list[dict]:
     """Each saved day's closed trades, all algos and per algo (those that closed any, the best first),
-    with the day as TWS shows it where that was kept: the same totals as `build`'s for the day."""
+    with the day as TWS shows it where that was kept: the same totals as `build`'s for the day.
+
+    ``live`` adds today as it stands, without saving it: {"day", "fills" (/orders/executions),
+    "positions" (/positions/ rows), "account" (`account_today`, or None)}. Its algos also carry
+    what they still hold (``open`` symbols, ``open_net``, from all their lots, older ones too)."""
     days = saved_days(folder, "9999-12-31")
-    if not days:
+    fills = live["fills"] if live else []
+    today = live["day"] if live else None
+    if not days and not fills:
         return []
-    _, _, _, gaps, _, trades = _trades(folder, days[-1])
-    by_day: dict[str, list[dict]] = {d: [] for d in days}
+    upto = max(filter(None, [today, *days[-1:]]))
+    have, _, _, gaps, _, trades = _trades(folder, upto, fills)
+    marks = {
+        p["symbol"]: [float(p["position"]), float(p["marketPrice"])]
+        for p in (live["positions"] if live else [])
+        if p.get("secType", "STK") == "STK" and p.get("marketPrice") is not None
+    }
+    by_day: dict[str, list[dict]] = {d: [] for d in have}
+    held = {a: open_results(lots, marks) for a, (_, lots) in trades.items()} if live else {}
+    if live and (today in by_day or any(n for n, _ in held.values())):
+        by_day.setdefault(today, [])
     for algo, (closed, _) in trades.items():
-        for d in days:
-            if t := [x for x in closed if ny_day(x["exit_time"]) == d]:
+        for d, rows in by_day.items():
+            t = [x for x in closed if ny_day(x["exit_time"]) == d]
+            open_now, open_net = held.get(algo, (0, 0.0)) if d == today else (0, 0.0)
+            if t or open_now:
                 net, fees = sum(x["pnl"] for x in t), sum(x["fees"] for x in t)
-                by_day[d].append(
-                    {"algo": algo, "trades": len(t), "net": round(net, 2), "fees": round(fees, 2)}
-                )
-    return [
-        {
+                row = {"algo": algo, "trades": len(t), "net": round(net, 2), "fees": round(fees, 2)}
+                if d == today:
+                    row |= {"open": open_now, "open_net": open_net}
+                rows.append(row)
+    out = []
+    for d, rows in sorted(by_day.items()):
+        day = {
             "day": d,
             "trades": sum(r["trades"] for r in rows),
             "net": round(sum(r["net"] for r in rows), 2),
             "fees": round(sum(r["fees"] for r in rows), 2),
-            "algos": sorted(rows, key=lambda r: r["net"], reverse=True),
+            "algos": sorted(rows, key=lambda r: r["net"] + r.get("open_net", 0.0), reverse=True),
             "account": load_account(folder, d),
             "incomplete": d in gaps,  # saved before its after-hours close: later fills are lost
         }
-        for d, rows in by_day.items()
-    ]
+        if d == today:
+            day |= {
+                "live": True,
+                "open": sum(r["open"] for r in rows),
+                "open_net": round(sum(r["open_net"] for r in rows), 2),
+                "account": live["account"] or day["account"],
+                "incomplete": False,
+            }
+        out.append(day)
+    return out
 
 
 def build(folder: str, day: str, live: list[dict] | None = None) -> list[dict]:

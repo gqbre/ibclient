@@ -208,6 +208,18 @@ test('a trade of a backtest on the bars around it', async ({ page }) => {
   expect(b.reads).toContain('/backtests/bars/AAPL?start=2026-12-01T14:30:00.000Z&end=2026-12-01T16:00:00.000Z') // half an hour either side
 })
 
+test("the calendar's today is live: shown below at once, with what each algo still holds", async ({ page }) => {
+  const algos = [{ algo: 'top_trade_rate', trades: 2, net: -12, fees: 4, open: 3, open_net: 7.5 }]
+  const today = { day: '2026-12-22', live: true, trades: 2, net: -12, fees: 4, open: 3, open_net: 7.5, algos, account: null, incomplete: false }
+  await openDesk(page, { 'GET /backtests/calendar': ok({ days: [today], holidays: [] }) })
+  const calendar = card(page, 'Performance calendar')
+  await expect(calendar).toContainText('22live')
+  await expect(calendar).toContainText('open +$7.50')
+  await expect(calendar).toContainText('3 open +$7.50')
+  await calendar.getByRole('button', { name: /^December 22/ }).click()
+  await expect(calendar).not.toContainText('3 open')
+})
+
 test('the performance calendar: a month of days, its totals, a day opened, the month before', async ({ page }) => {
   const day = (d, net, over = {}) => ({ day: d, net, trades: net ? 2 : 0, fees: net ? 4 : 0, algos: net ? [{ algo: 'top_trade_rate', trades: 2, net, fees: 4 }] : [], account: null, incomplete: false, ...over })
   const account = { at: '2026-12-22T17:07:00-05:00', later: 0, base: 'USD', daily: -9, daily_usd: -9, closed_usd: -8, rest_usd: -1, value_usd: 9991 }

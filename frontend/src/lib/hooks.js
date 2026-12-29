@@ -167,7 +167,7 @@ export function useSaveAllocator() {
 export const useScorecard = (day) =>
   usePoll(['backtests', 'scorecard', day], `/backtests/scorecard${day ? `?day=${day}` : ''}`, 300000)
 /** Every saved day's net result, for the calendar. */
-export const usePerformanceCalendar = () => usePoll(['backtests', 'calendar'], '/backtests/calendar', 300000)
+export const usePerformanceCalendar = () => usePoll(['backtests', 'calendar'], '/backtests/calendar', 20000)
 /** What the trading agents read and decided (`day` null = the last day with any). */
 export const useAgentDecisions = (day) =>
   usePoll(['agents', 'decisions', day], `/agents/decisions${day ? `?day=${day}` : ''}`, 30000, { placeholderData: (shown) => shown })

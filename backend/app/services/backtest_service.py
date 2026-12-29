@@ -12,6 +12,7 @@ dashboard (console output in ``<run>/console.log``, what was asked for in
 import contextlib
 import csv
 import json
+import logging
 import os
 import re
 import shutil
@@ -28,9 +29,14 @@ from backtest.data import DataStore
 from backtest.reconcile import EXPECTATIONS
 from backtest.runner import ALGOS, MULTI_DAY
 
-from app.core.errors import BadRequestError, NotFoundError
+from app.core.errors import AppError, BadRequestError, NotFoundError
 from app.core.market_calendar import NY, is_trading_day, now_ny
+from app.services.account_service import account_service
 from app.services.algo_service import _pid_alive
+from app.services.order_service import order_service
+from app.services.position_service import settled_portfolio_items
+
+log = logging.getLogger(__name__)
 
 START_CHECK_SECONDS = 2.5  # a bad argument / missing data ends the process this fast
 CLI_RUNNING_SECONDS = 120  # a command-line run without results yet, touched this recently
@@ -147,10 +153,37 @@ class BacktestService:
             "account": paper_scorecard.load_account(folder, day),  # the day as TWS shows it
         }
 
-    def calendar(self) -> dict:
+    async def today(self) -> dict | None:
+        """Today from the IB session, for the calendar: the fills, the positions and the day as TWS
+        shows it. None without a connection or an answer: the saved days are shown alone."""
+        try:
+            fills = await order_service.get_executions()
+            positions = await settled_portfolio_items()
+        except AppError as e:
+            log.info("calendar without today: %s", e)
+            return None
+        now = now_ny()
+        account = None
+        with contextlib.suppress(AppError):
+            account = paper_scorecard.account_today(
+                await account_service.get_pnl(),
+                await account_service.get_account_summary(),
+                fills,
+                now,
+            )
+        if account:
+            account |= {"at": now.isoformat(timespec="seconds"), "later": 0}
+        day = str(now.date())
+        fills = [f for f in fills if paper_scorecard.ny_day(f["time"]) == day]
+        # before a trading day's first fill the day is there for what the algos still hold
+        if not fills and not is_trading_day(now.date()):
+            return None
+        return {"day": day, "fills": fills, "positions": positions, "account": account}
+
+    def calendar(self, live: dict | None = None) -> dict:
         """Every saved day's net result for the dashboard's calendar, and the weekdays without a
         session (holidays) from the first saved day's month to the end of this one."""
-        days = paper_scorecard.calendar(os.path.join(self.data_dir, "executions"))
+        days = paper_scorecard.calendar(os.path.join(self.data_dir, "executions"), live)
         if not days:
             return {"days": [], "holidays": []}
         d = date.fromisoformat(days[0]["day"]).replace(day=1)
