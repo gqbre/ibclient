@@ -1198,7 +1198,11 @@ stop is live the instant the entry fills; the stop is priced off the limit
   extended, and overnight. `NEWS_FINBERT=1` also logs FinBERT's score of every fresh headline (`utils/sentiment.py`,
   optional `requirements-news.txt`); `NEWS_REQUIRE_FINBERT=1` (on in its `run_env`) makes the quick rule buy only when
   FinBERT scores the headline 0.5 or higher too (R134: it lost less than the word list alone, -$2.42 against -$2.60 a
-  trade on 596 stocks, still a loss; on the 148 it watches on paper about one trade a day, -$1.75 each). Opt-in filters (off by default): `NEWS_SESSIONS`
+  trade on 596 stocks, still a loss; on the 148 it watches on paper about one trade a day, -$1.75 each).
+  `NEWS_SECOND_LOOK=1` (on in `run_env`, untested on past data) puts a bullish headline FinBERT doubts to Claude at
+  purchase time (buy / skip, about 3 a day; `utils/second_look.py`, its own cap `NEWS_CLAUDE_USD` $0.25, never in a
+  backtest, any failure is a skip). Paper only: the algo asks only when `/health` says `paper_trading`, though its key
+  doesn't start with `agent_`, so the backend's own paper-only guard doesn't cover it. Opt-in filters (off by default): `NEWS_SESSIONS`
   (entry sessions), `REQUIRE_NAME` (the headline must name the company: IB
   files peer stories under a symbol) and `DEDUPE_JACCARD` (skip retellings of
   a story scored in the last 24 h). **No edge** (2026-11-23; kept running on

@@ -320,6 +320,9 @@ def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
 FINBERT = os.environ.get("NEWS_FINBERT", "0") == "1"
 REQUIRE_FINBERT = os.environ.get("NEWS_REQUIRE_FINBERT", "0") == "1"
 FINBERT_MIN = float(os.environ.get("NEWS_FINBERT_MIN", "0.5"))  # P(positive) - P(negative)
+# NEWS_SECOND_LOOK (with NEWS_REQUIRE_FINBERT, paper accounts only): a headline FinBERT doesn't agree with is put to
+# Claude when its purchase falls due (utils/second_look.py; its own daily cap, NEWS_CLAUDE_USD).
+SECOND_LOOK = os.environ.get("NEWS_SECOND_LOOK", "0") == "1"
 
 
 def load_finbert():
@@ -333,6 +336,19 @@ def load_finbert():
     except Exception as e:
         effect = "no news is bought" if REQUIRE_FINBERT else "trading without its record"
         log(f"error: FinBERT unavailable, {effect}: {type(e).__name__}: {e}")
+        return None
+
+
+def load_second_look():
+    """Claude, or None (logged): then what FinBERT doubts is not bought, as without it."""
+    if not (SECOND_LOOK and REQUIRE_FINBERT):
+        return None
+    try:
+        from utils.second_look import SecondLook
+
+        return SecondLook()
+    except Exception as e:
+        log(f"error: second look unavailable: {type(e).__name__}: {e}")
         return None
 
 
@@ -864,6 +880,12 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         super().__init__()
         self.facts: dict[str, tuple[list[str], bool]] = {}  # symbol -> (names, is a bank)
         self.waiting: dict[str, tuple[datetime, int]] = {}  # symbol -> (buy from, score)
+        self.second_look = load_second_look()
+        self.doubted: dict[
+            str, tuple[str, float]
+        ] = {}  # symbol -> (headline, FinBERT's score), for Claude
+        self.agreed: set[str] = set()  # symbols with a headline of this poll both call good
+        self.read_at: dict[str, float | None] = {}  # the price when a doubted headline was read
 
     async def _facts(self, symbol: str) -> bool:
         if symbol not in self.facts:
@@ -878,9 +900,14 @@ class QuickNewsAlgo(NewsSentimentAlgo):
     async def _poll_symbol_news(self, symbol: str) -> int:
         if not await self._facts(symbol):
             return 0  # its headlines wait, unseen, until the company is known
+        self.agreed.discard(symbol)
+        if symbol not in self.waiting:
+            self.doubted.pop(symbol, None)
         score = await super()._poll_symbol_news(symbol)
         if score <= NEG_EXIT_SCORE:
             self.waiting.pop(symbol, None)
+        if symbol in self.agreed or score <= NEG_EXIT_SCORE:
+            self.doubted.pop(symbol, None)  # agreed, or bad news: nothing to ask
         return score
 
     def _score(self, symbol: str, headline: str) -> tuple[int, bool]:
@@ -889,21 +916,52 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         if not (re.search(ticker, headline) or any(has_word(n, headline.lower()) for n in names)):
             return 0, False
         score, report = quick_score(headline, bank)
-        if score >= ENTER_SCORE and REQUIRE_FINBERT and not self._finbert_agrees(symbol, headline):
-            return 0, report
+        if score >= ENTER_SCORE and REQUIRE_FINBERT:
+            tone = self._tone(symbol, headline)
+            if tone is not None and tone >= FINBERT_MIN:
+                self.agreed.add(symbol)
+            else:
+                ask = tone is not None and self.second_look is not None
+                log(
+                    f"[{symbol}] {'for Claude' if ask else 'not bought'}, FinBERT "
+                    f"{'unknown' if tone is None else f'{tone:+.2f}'} < {FINBERT_MIN:g}: {headline[:110]}"
+                )
+                if not ask:
+                    return 0, report
+                self.doubted[symbol] = (headline, tone)
         return score, report
 
-    def _finbert_agrees(self, symbol: str, headline: str) -> bool:
+    def _tone(self, symbol: str, headline: str) -> float | None:
+        """FinBERT's score; None when it can't be had."""
         if self.finbert is None:
-            return False
+            return None
         try:
-            tone = self.finbert.score([headline])[0]
+            return self.finbert.score([headline])[0]
         except Exception as e:
             log(f"error: FinBERT: {type(e).__name__}: {e}")
+            return None
+
+    async def _claude_buys(self, symbol: str) -> bool:
+        """Claude's verdict on a doubted headline. Never on a live account: a model deciding a trade is paper only."""
+        headline, tone = self.doubted.pop(symbol)
+        health = await self.backend.get("/health")
+        if not health or health.get("mode") != "paper_trading":
+            log(f"[{symbol}] not bought: Claude decides on paper accounts only")
             return False
-        if tone < FINBERT_MIN:
-            log(f"[{symbol}] not bought, FinBERT {tone:+.2f} < {FINBERT_MIN:g}: {headline[:110]}")
-        return tone >= FINBERT_MIN
+        today = now_ny().date().isoformat()
+        bars = await self.backend.history(symbol, "1 day", "5 D") or []
+        closes = [b["close"] for b in bars if str(b.get("date"))[:10] < today]
+        buy, why = await self.second_look.ask(
+            symbol,
+            (self.facts[symbol][0] or [symbol])[0],
+            headline,
+            tone,
+            await self.backend.price(symbol),
+            self.read_at.pop(symbol, None),
+            closes[-1] if closes else None,
+        )
+        log(f"[{symbol}] Claude: {'buy' if buy else 'skip'} - {why}")
+        return buy
 
     def _may_buy(self, session: str) -> bool:
         return session == "RTH" and now_ny().time() < close_shifted(QUICK_LAST_ENTRY, now_ny())
@@ -911,6 +969,8 @@ class QuickNewsAlgo(NewsSentimentAlgo):
     async def _signal(self, symbol: str, session: str, score: int) -> None:
         if not self._may_buy(session) or symbol in self.waiting:
             return
+        if symbol in self.doubted:
+            self.read_at[symbol] = await self.backend.price(symbol)
         due = (self.stamps.get(symbol) or now_ny()) + timedelta(minutes=QUICK_DELAY_MINUTES)
         self.waiting[symbol] = (due, score)
         log(
@@ -936,8 +996,12 @@ class QuickNewsAlgo(NewsSentimentAlgo):
             _, score = self.waiting.pop(symbol)
             held = (positions.get(symbol) or {}).get("position") or 0
             free = symbol not in self.active and not held and not self._in_cooldown(symbol)
-            if free and self._may_buy(session):
-                await self._enter(symbol, session, score)
+            if not (free and self._may_buy(session)):
+                self.doubted.pop(symbol, None)
+                continue
+            if symbol in self.doubted and not await self._claude_buys(symbol):
+                continue
+            await self._enter(symbol, session, score)
 
 
 def make_algo() -> NewsSentimentAlgo:

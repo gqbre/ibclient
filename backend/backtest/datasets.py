@@ -77,6 +77,11 @@ CATALOG: list[Dataset] = [
         "the agents' runs, what their model calls cost and what became of their forecasts (agents/journal.py)",
         sensitive=True,
     ),
+    _rec(
+        "news_escalation",
+        "the news algo's questions to Claude, the answers and what they cost (utils/second_look.py)",
+        sensitive=True,
+    ),
     _rec("book", "1-s Level 2 books of the scanner names (book_recorder)"),
     _rec("book_pre", "the same before the open, 07:00-09:28 (book_recorder)"),
     _rec("book_ttr", "books top_trade_rate read while trading (TTR_RECORD_BOOKS)"),
