@@ -1004,6 +1004,17 @@ else `data/ttr_5s/` (`exits fetch`). The e2e / probe fills in `executions/exclud
 Limits: the 5-s bar is an average over its 5 seconds, so the 5 s horizon is coarse; IB stamps
 fills to the second; an order with several fills uses its first fill's time and average price.
 
+## Company data and the memory report
+
+```bash
+python -m backtest fundamentals        # company figures by filing day, from the SEC's nightly file (SEC_USER_AGENT)
+python -m backtest short-interest      # FINRA's counts not loaded yet (all since 2017)
+python -m backtest earnings            # the earnings calendar from IB's scanner, through the backend; IB refuses it at times
+python -m backtest memory 2026-12-02   # what held this machine's memory at its tightest (Memory Recorder's samples)
+```
+
+The simulator serves all three as they were known before the simulated day.
+
 ## What to back up: the data catalogue
 
 `backtest/datasets.py` puts everything the platform writes in one of four tiers, so
