@@ -16,6 +16,7 @@ from app.core.errors import BadRequestError, MarketDataError, NotFoundError, Ups
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import NY
 from app.services import market_service as market_module
+from app.services import news_service as news_service_module
 from app.services import option_service as option_module
 from app.services.algo_service import AlgoService
 from app.services.hedge_service import hedge_service
@@ -130,6 +131,63 @@ def test_headlines_of_chosen_providers_and_without_any(ib):
     ]  # the providers weren't needed
     assert asyncio.run(news.get_headlines("AAPL")) == []  # no subscription: nothing to ask for
     assert [name for name, *_ in ib.asked] == ["reqHistoricalNewsAsync", "reqNewsProvidersAsync"]
+
+
+def test_the_provider_list_is_asked_once_in_a_while(ib, monkeypatch):
+    """Asked with every headline request, a news round of 148 stocks held IB's requests back (12-29)."""
+    now = [1000.0]
+    monkeypatch.setattr(news_service_module.clock, "monotonic", lambda: now[0])
+    monkeypatch.setattr(news_service_module, "HEADLINE_GAP_S", 0.0)  # the clock stands still here
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
+    ib.answers |= {"reqNewsProvidersAsync": [BZ], "reqHistoricalNewsAsync": []}
+    news = NewsService()
+
+    def read():
+        ib.asked.clear()
+        asyncio.run(news.get_headlines("AAPL"))
+        return [name for name, *_ in ib.asked].count("reqNewsProvidersAsync")
+
+    assert [read(), read()] == [1, 0]
+    now[0] += news_service_module.PROVIDERS_TTL
+    assert [read(), read()] == [1, 0]
+    second = IB(**ib.answers)  # a new session
+    monkeypatch.setattr(ib_connection, "ib", second)
+    asyncio.run(news.get_headlines("AAPL"))
+    assert second.asked[0][0] == "reqNewsProvidersAsync"
+
+
+def test_headline_requests_are_spaced_and_wait_after_an_order(ib, monkeypatch):
+    now, sent = [1000.0], []
+
+    async def sleep(seconds):
+        now[0] += seconds
+
+    def ask(*_args):
+        sent.append(round(now[0], 2))
+        return []
+
+    monkeypatch.setattr(news_service_module.clock, "monotonic", lambda: now[0])
+    monkeypatch.setattr(news_service_module.asyncio, "sleep", sleep)
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
+    ib.answers |= {"reqNewsProvidersAsync": [BZ], "reqHistoricalNewsAsync": ask}
+    news = NewsService()
+
+    async def round_of(count):
+        await asyncio.gather(*(news.get_headlines("AAPL") for _ in range(count)))
+
+    asyncio.run(round_of(3))
+    assert sent == [1000.0, 1000.2, 1000.4]
+    monkeypatch.setattr(ib_connection, "last_order", now[0])  # an order goes out
+    asyncio.run(round_of(1))
+    assert sent[-1] == 1001.4
+
+
+def test_a_new_order_is_noted_for_what_can_wait(ib, monkeypatch):
+    monkeypatch.setattr(ib_connection, "server_connected", True)
+    monkeypatch.setattr(ib_connection, "last_order", float("-inf"))
+    before = news_service_module.clock.monotonic()
+    ib_connection.order_ib()
+    assert ib_connection.last_order >= before
 
 
 def test_providers_and_an_article(ib):

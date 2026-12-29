@@ -1,12 +1,21 @@
+import asyncio
 import re
 from datetime import UTC, datetime
 
+from app.core import clock
 from app.core.contracts import contracts
 from app.core.errors import UpstreamTimeoutError
 from app.core.ib_connection import ib_connection, ib_request
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
 _HEADLINE_META = re.compile(r"^\{[^}]*\}\s*")
+
+
+PROVIDERS_TTL = 600.0  # the subscribed providers, asked again after this
+# News never goes ahead of orders: IB's requests leave in one first-in first-out queue (45 a second), so headline
+# requests are asked one at a time, spaced out, and not right after an order.
+HEADLINE_GAP_S = 0.2  # at most 5 headline requests a second (148 stocks in 30 s)
+ORDER_QUIET_S = 1.0
 
 
 def _utc(t) -> str:
@@ -35,6 +44,32 @@ class NewsService:
     def __init__(self) -> None:
         # (conId, start, count) TWS didn't answer
         self._unanswered: set[tuple[int, str, int]] = set()
+        # (the IB session, when asked, "BZ+DJ-N")
+        self._codes: tuple[object, float, str] | None = None
+        self._turns = asyncio.Lock()
+        self._asked = float("-inf")  # clock.monotonic() of the last headline request
+
+    async def _turn(self) -> None:
+        """Waits until a headline request may leave: its turn, the gap, and no order just sent."""
+        async with self._turns:
+            while True:
+                due = max(self._asked + HEADLINE_GAP_S, ib_connection.last_order + ORDER_QUIET_S)
+                if (wait := due - clock.monotonic()) <= 0:
+                    break
+                await asyncio.sleep(wait)
+            self._asked = clock.monotonic()
+
+    async def _all_codes(self, ib) -> str:
+        """Every subscribed provider, asked once in a while: an algo polling many stocks would
+        otherwise double its requests to IB and run into the pacing limit, which also holds orders."""
+        kept = self._codes
+        if kept and kept[0] is ib and clock.monotonic() - kept[1] < PROVIDERS_TTL:
+            return kept[2]
+        providers = await ib_request(ib.reqNewsProvidersAsync(), "news providers")
+        codes = "+".join(p.code for p in providers)
+        if codes:  # none may be a moment's answer: asked again next time
+            self._codes = (ib, clock.monotonic(), codes)
+        return codes
 
     async def get_providers(self) -> list[dict]:
         """News providers the connected account is subscribed to."""
@@ -58,11 +93,10 @@ class NewsService:
         ``"BRFG+DJNL"``); empty means "every subscribed provider". Empty
         start/end let IBKR pick its default lookback window.
         """
+        await self._turn()
         ib = ib_connection.get_ib()
         con_id = (await contracts.stock(symbol)).conId
-        if not provider_codes:
-            providers = await ib_request(ib.reqNewsProvidersAsync(), "news providers")
-            provider_codes = "+".join(p.code for p in providers)
+        provider_codes = provider_codes or await self._all_codes(ib)
         if not provider_codes:
             return []
 
