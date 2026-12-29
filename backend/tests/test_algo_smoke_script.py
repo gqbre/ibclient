@@ -29,7 +29,7 @@ from app.services.market_service import market_service
 from tests.test_agents_workflow import Broker
 from utils import BackendClient, OwnershipLedger, run_logger
 
-CHECKS = 32
+CHECKS = 37
 MORNING = datetime(
     2026, 12, 21, 10, 30, tzinfo=NY
 ).timestamp()  # the algos close another way at night
@@ -101,7 +101,14 @@ def smoke(monkeypatch, tmp_path, capsys):
         return Stock(symbol, exchange, "USD", conId=7)
 
     async def quote(symbol):
-        return {"symbol": symbol, "bid": 99.98, "ask": 100.02, "last": 100.0, "live": True}
+        return {
+            "symbol": symbol,
+            "bid": 99.98,
+            "ask": 100.02,
+            "last": 100.0,
+            "spread_pct": 0.0004,
+            "live": True,
+        }
 
     async def history(symbol, *args, **kwargs):
         return []
@@ -157,7 +164,7 @@ def test_all_of_it_goes_through_and_ends_flat(smoke):
     lines, ib, excluded = smoke()
     assert [x for x in lines if x.startswith("FAIL")] == [] and len(lines) == CHECKS
     assert ib.held == 0 and ib.openTrades() == []
-    assert (len(ib.sent), len(ib.done)) == (43, 26), "the numbers in the script's text and the docs"
+    assert (len(ib.sent), len(ib.done)) == (49, 30), "the numbers in the script's text and the docs"
     assert len(excluded) == len(ib.done) and "algo smoke test" in excluded[0]["reason"]
 
 

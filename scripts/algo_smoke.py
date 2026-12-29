@@ -6,7 +6,7 @@ by symbol, so that is where an algo can sell what isn't its own or leave a stop 
 Usage: scripts/algo_smoke.py SYMBOL [--backend URL]
 
 PAPER ONLY, regular hours. It refuses unless /health is a paper account with live data, and SYMBOL is
-$5-100, not held, without a working order and no algo's. 43 orders of 1 to 3 shares, of which 26 fill at $1
+$5-100, not held, without a working order and no algo's. 49 orders of 1 to 3 shares, of which 30 fill at $1
 of (paper) commission each, in a few minutes. It ends flat with no order left, whatever failed, and its fills are left
 out of the scorecard. The running algos aren't touched: these have tags and ledgers of their own.
 Announce it first: the orders show in TWS.
@@ -21,6 +21,8 @@ What it checks:
 - ORB, stopped out while others still hold the stock: its end-of-day close sells nothing.
 - VWAP, started while the backend can't be reached, waits, then keeps its working stop; it takes over a short
   and moves its stop, one working at a time. News keeps its working trail.
+  Its three-session rule places one stop that works outside regular hours, keeps it through a restart and sells
+  its own shares only.
 - Order flow: a restart cancels its stop and sells the leftover; what was closed by hand isn't sold again.
 - SOXL/SOXS: a start cancels its own old order, not one placed by hand, and keeps its working stop.
 - Close on the dashboard (no share count) still closes everything.
@@ -317,6 +319,61 @@ class Smoke:
         )
         await self.sold(algo, "news")
 
+    async def news_drift(self) -> None:
+        """The news rule that holds three sessions: it buys without a bracket, so its stop is its own order."""
+        news.ORDER_REF = "algo:smoke-drift"
+
+        def start() -> Any:
+            algo = news.DriftNewsAlgo()
+            algo.backend = self.connect("smoke-drift")
+            algo.path = os.path.join(run_logger.LOG_DIR, "smoke-drift.open.json")
+            return algo
+
+        algo, size = start(), news.TARGET_NOTIONAL
+        news.TARGET_NOTIONAL = (await self.price())["ask"] * (MINE + 0.5)
+
+        async def usual() -> float:
+            return 1.0
+
+        algo.backend.size_today = usual
+        await algo._enter(self.symbol, f"{now_ny():%Y-%m-%d}", 0.0, "smoke test, not real news")
+        news.TARGET_NOTIONAL = size
+        await self.held(MINE)
+        rows = await self.hand.open_orders_answered()
+        own = [
+            o for o in rows if o.get("orderRef") == "algo:smoke-drift" and o["status"] in WORKING
+        ]
+        kind = [(o["orderType"], o.get("tif"), o.get("outsideRth")) for o in own]
+        self.report(
+            kind == [("STP LMT", "GTC", True)],
+            "news drift: a purchase gets one stop that works outside regular hours",
+            f"{kind}",
+        )
+        await algo.backend.aclose()
+
+        hand = await self.buy_by_hand(1)
+        algo = start()
+        await algo._reconcile()
+        pos = algo.active.get(self.symbol)
+        after = await self.orders("algo:smoke-drift")
+        self.report(
+            pos is not None and pos["shares"] == MINE and after == [o["orderId"] for o in own],
+            "news drift: a restart keeps its shares and its one stop",
+            f"took {pos and pos['shares']}, its orders {after}",
+        )
+        await algo.flatten_owned()
+        shares = await self.held(BY_HAND)
+        await algo._protect(force=True)  # what its next look does: no stop on the shares just sold
+        await algo._monitor()
+        orders = await self.orders()
+        self.report(
+            shares == BY_HAND and orders == [hand],
+            "news drift: its sale leaves what was bought and placed by hand",
+            f"{shares} shares, orders {orders}",
+        )
+        await algo.backend.aclose()
+        await self.close_by_hand("what was bought beside it")
+
     async def order_flow(self) -> None:
         """Its turn rule: a short with its stop, then shares somebody else closed."""
         stop = await self.enter(ofi, "smoke-ofi", -1)
@@ -390,6 +447,7 @@ class Smoke:
         await self.close_by_hand("a short")
         await self.vwap_short()
         await self.news_trail()
+        await self.news_drift()
         await self.order_flow()
         await self.soxl_start()
 

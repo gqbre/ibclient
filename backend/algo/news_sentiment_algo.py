@@ -722,7 +722,7 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         """Claude's verdict on a doubted headline; any failure is a no."""
         headline, tone = self.doubted.pop(symbol)
         today = now_ny().date().isoformat()
-        bars = await self.backend.history(symbol, "1 day", "5 D") or []
+        bars = await self.backend.history(symbol, "1 day", "5 D", use_rth=True) or []
         closes = [b["close"] for b in bars if str(b.get("date"))[:10] < today]
         buy, why = await self.backend.news_second_look(
             symbol=symbol,
@@ -802,6 +802,9 @@ DRIFT_DAYS = 20
 DRIFT_MAX_POSITIONS = 25
 DRIFT_KINDS = ("earnings", "guidance")
 PROTECT_SECONDS = 300  # how often the broker stops are checked
+SOLD_QUIET_SECONDS = (
+    60  # no stop this long after a sale: the positions list can still show the shares
+)
 # Stocks other algos are pinned to: never bought here (IB nets an account's shares by symbol).
 EXCLUDE = {s.strip().upper() for s in os.environ.get("NEWS_EXCLUDE", "").split(",") if s.strip()}
 
@@ -836,6 +839,7 @@ class DriftNewsAlgo:
         self._reread = -math.inf
         self._polled = -math.inf
         self._protected = -math.inf
+        self._sold_at: dict[str, float] = {}
         self._running = False
 
     async def close(self) -> None:
@@ -897,6 +901,9 @@ class DriftNewsAlgo:
         if orders is None:
             return
         for symbol, pos in self.active.items():
+            if clock.monotonic() - self._sold_at.get(symbol, -math.inf) < SOLD_QUIET_SECONDS:
+                self._protected = -math.inf  # looked at again until the sale shows
+                continue
             if any(
                 o.get("symbol") == symbol
                 and o.get("orderRef") == ORDER_REF
@@ -967,7 +974,7 @@ class DriftNewsAlgo:
     async def _daily(self, symbol: str) -> list[dict] | None:
         """The finished daily bars, oldest first; None when they can't be read or are too few."""
         today = now_ny().date().isoformat()
-        bars = await self.backend.history(symbol, "1 day", "2 M") or []
+        bars = await self.backend.history(symbol, "1 day", "2 M", use_rth=True) or []
         done = [b for b in bars if str(b.get("date"))[:10] < today]
         return done if len(done) >= DRIFT_DAYS else None
 
@@ -975,7 +982,7 @@ class DriftNewsAlgo:
         """The last price before ``at``: the previous close for news since then, else today's last minute before."""
         if at < now_ny().replace(hour=9, minute=31, second=0, microsecond=0):
             return float(prior["close"])
-        bars = await self.backend.history(symbol, "1 min", "1 D") or []
+        bars = await self.backend.history(symbol, "1 min", "1 D", use_rth=False) or []
         closes = [
             b["close"]
             for b in bars
@@ -1092,7 +1099,9 @@ class DriftNewsAlgo:
 
     async def _booked(self, symbol: str, reason: str) -> None:
         pos = self.active.pop(symbol)
+        self._sold_at.pop(symbol, None)
         self._save()
+        await self._drop_stops(symbol)
         since = datetime.fromisoformat(pos["since"])
         price = fills.exit_fill(
             await self.backend.executions() or [], symbol, ORDER_REF, "SLD", pos["shares"], since
@@ -1110,9 +1119,23 @@ class DriftNewsAlgo:
         if await self.backend.exited(symbol, pos["shares"], pos.get("stop_id")):
             await self._booked(symbol, "stop")
             return
-        if not await self.backend.close_symbol(symbol, pos["shares"]):
+        if await self.backend.close_symbol(symbol, pos["shares"]):
+            self._sold_at[symbol] = clock.monotonic()
+        else:
             log(f"[{symbol}] close {self.backend.close_outcome(symbol)} ({reason})")
         self._protected = -math.inf  # still held on the next look: its stop goes back
+
+    async def _drop_stops(self, symbol: str) -> None:
+        """A closed position leaves no stop of ours behind (closed by hand, a GTC stop outlives it)."""
+        for order in await self.backend.open_orders() or []:
+            if (
+                order.get("symbol") == symbol
+                and order.get("orderRef") == ORDER_REF
+                and str(order.get("action", "")).upper() == "SELL"
+                and str(order.get("orderType", "")).upper() in ("STP", "STP LMT")
+            ):
+                log(f"[{symbol}] cancelling the stop left behind ({order.get('orderId')})")
+                await self.backend.cancel(order.get("orderId"))
 
     async def _sessions_after(self, day: str) -> int | None:
         """Sessions since ``day``, today included."""
