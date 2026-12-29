@@ -1,5 +1,4 @@
 import asyncio
-import contextlib
 import logging
 from contextlib import asynccontextmanager
 
@@ -53,8 +52,12 @@ async def lifespan(app: FastAPI):
     yield
     for task in background:
         task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
+        try:
             await task
+        except asyncio.CancelledError:
+            pass
+        except Exception:  # a task that died must not keep the IB session from closing
+            log.exception("a background task had failed")
     log.info("Shutting down - disconnecting from IBKR...")
     await ib_connection.disconnect()
 

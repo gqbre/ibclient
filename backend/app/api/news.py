@@ -62,10 +62,12 @@ async def get_feed(
     keeps their IB headlines collected for ten minutes."""
     wanted = {s.strip().upper() for s in symbols.split(",") if s.strip()}
     news_feed_service.watch(wanted)
+    items, seq, dropped = feed.since(since, wanted, limit)
     return ok(
         {
-            "items": feed.since(since, wanted, limit),
-            "seq": feed.seq,
+            "items": items,
+            "seq": seq,  # ask with ``since`` = this next time
+            "dropped": dropped,
             "sec": news_feed_service.status(),
         }
     )
