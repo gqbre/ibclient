@@ -28,12 +28,13 @@ class Backend:
         self.entries: list[tuple] = []
         self.closes: list[tuple] = []
         self.protected: list[tuple] = []
+        self.cancelled: list = []
 
     async def news_feed(self, since=0, symbols=None, limit=200):
         new = [i for i in self.items if i["seq"] > since]
         return {"items": new[:limit], "seq": max([since, *(i["seq"] for i in new)])}
 
-    async def history(self, symbol, bar_size, duration, **kwargs):
+    async def history(self, symbol, bar_size, duration, use_rth):  # as the real client's: required
         close = 500.0 if symbol == "SPY" else 100.0
         if bar_size == "1 min":
             return [{"date": f"{self.day.date()} 09:59:00-04:00", "close": close}]
@@ -95,6 +96,9 @@ class Backend:
 
     async def stop_failed(self, symbol, side, level, price):
         return price < level
+
+    async def cancel(self, order_id):
+        self.cancelled.append(order_id)
 
     async def exited(self, symbol, shares, *ids):
         return False
@@ -294,3 +298,175 @@ def test_the_client_reads_the_feed(broker):
         "seq": 3,
     }
     assert asked == [("/news/feed", {"since": 2, "symbols": "A,B", "limit": 5})]
+
+
+# --- when something goes wrong ---
+
+
+def news_at_ten(desk):
+    desk.news(at=TODAY.replace(hour=10))
+
+
+def set_attr(name, value):
+    async def answer(*args, **kwargs):
+        return value
+
+    return lambda desk: setattr(desk.backend, name, answer)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        set_attr("positions_or_none", None),
+        set_attr("quote", None),
+        set_attr("quote", {"bid": 100.0, "ask": 104.0, "spread_pct": 0.04}),
+        set_attr("market_data_live", False),
+        set_attr("price", None),
+        set_attr("history", None),
+    ],
+    ids=["positions", "no-quote", "wide-spread", "no-live-data", "no-price", "no-bars"],
+)
+def test_nothing_is_bought_on_what_cannot_be_read_and_it_asks_again(desk, change):
+    good = desk.backend
+    news_at_ten(desk)
+    change(desk)
+    assert desk.at(10, 15) is None and not good.entries
+    desk.backend = desk.algo.backend = Backend()
+    assert desk.at(10, 16), "still within the five minutes"
+
+
+def test_the_position_cap_and_a_share_that_costs_too_much(desk, monkeypatch):
+    monkeypatch.setattr(ns, "DRIFT_MAX_POSITIONS", 0)
+    news_at_ten(desk)
+    assert desk.at(10, 15) is None and desk.algo.done["ACME"] == TODAY.date().isoformat()
+    desk.algo.done.clear()
+    monkeypatch.setattr(ns, "DRIFT_MAX_POSITIONS", 25)
+    monkeypatch.setattr(ns, "TARGET_NOTIONAL", 50.0)
+    news_at_ten(desk)
+    desk.at(10, 16)
+    assert not desk.backend.entries
+
+
+def test_an_entry_that_does_not_fill_is_not_sent_again(desk):
+    sent = []
+
+    async def nothing(*args, **flags):
+        sent.append(args)
+        return {"filled": 0}
+
+    desk.backend.fill_limit = nothing
+    news_at_ten(desk)
+    assert desk.at(10, 15) is None
+    desk.at(10, 16)
+    assert len(sent) == 1 and desk.backend.protected == []
+
+
+def test_a_stop_that_cannot_be_placed_is_tried_again(desk):
+    async def refused(symbol, shares, level, action="SELL", **kwargs):
+        desk.backend.protected.append((symbol, shares, level, kwargs))
+        return None
+
+    desk.backend.protect = refused
+    news_at_ten(desk)
+    assert desk.at(10, 15)
+    desk.at(10, 16)
+    assert len(desk.backend.protected) == 2
+
+
+def test_a_stop_that_filled_is_booked_at_its_fill_not_sold_again(desk, monkeypatch):
+    lines = []
+    monkeypatch.setattr(ns, "log", lines.append)
+    monkeypatch.setattr(ns.fills, "exit_fill", lambda *args: 93.6)
+    news_at_ten(desk)
+    desk.at(10, 15)
+    desk.backend.held.clear()
+    desk.backend.account.clear()
+    assert desk.at(11, 0) is None and desk.backend.closes == []
+    assert any("exited @ 93.60 (fills) pnl=-94.59" in x for x in lines), lines
+    assert desk.start().active == {}
+
+
+def test_closed_while_it_was_stopped_is_forgotten(desk):
+    news_at_ten(desk)
+    desk.at(10, 15)
+    desk.backend.held.clear()
+    assert desk.start().active == {}
+
+
+def test_shares_without_a_saved_entry_are_adopted_with_a_stop(desk):
+    desk.backend.held["ACME"] = desk.backend.account["ACME"] = 4
+    pos = desk.start().active["ACME"]
+    assert (pos["shares"], pos["stop"], pos["day"]) == (4, 93.6, TODAY.date().isoformat())
+    assert [p[:3] for p in desk.backend.protected] == [("ACME", 4, 93.6)]
+
+
+def test_a_broken_state_file_is_not_fatal(desk):
+    with open(desk.algo.path, "w") as f:
+        f.write("{half")
+    assert desk.start().active == {}
+
+
+def test_flatten_sells_and_a_stopped_algo_puts_the_stop_back(desk):
+    news_at_ten(desk)
+    pos = desk.at(10, 15)
+    desk.backend.protected.clear()
+    assert asyncio.run(desk.algo.restore_stops({"ACME": 9, "OTHER": 2}))["OTHER"] is None
+    assert [p[:3] for p in desk.backend.protected] == [("ACME", 9, pos["stop"])]
+    asyncio.run(desk.algo.flatten_owned())
+    assert desk.backend.closes == [("ACME", 9)]
+
+
+def test_a_broker_stop_that_did_not_fire_is_sold(desk):
+    news_at_ten(desk)
+    desk.at(10, 15)
+    desk.backend.prices["ACME"] = 80.0
+    desk.at(11, 0)
+    assert desk.backend.closes == [("ACME", 9)]
+
+
+def test_a_retelling_and_an_unreadable_feed_add_nothing(desk):
+    desk.news(at=TODAY.replace(hour=10))
+    desk.backend.items[0]["same_as"] = 7
+    assert desk.at(10, 15) is None
+
+    async def down(*args, **kwargs):
+        return None
+
+    desk.backend.news_feed = down
+    assert desk.at(10, 16) is None and not desk.backend.entries
+
+
+def test_no_stop_is_put_on_shares_just_sold_while_they_still_show(desk):
+    news_at_ten(desk)
+    desk.at(10, 15)
+    desk.backend.protected.clear()
+
+    async def listed_late(symbol, shares=None):  # IB's positions list lags a fill
+        desk.backend.closes.append((symbol, shares))
+        return True
+
+    desk.backend.close_symbol = listed_late
+    desk.at(15, 56, DAYS[5])
+    assert desk.backend.closes and desk.backend.protected == []
+
+
+def test_a_stop_left_behind_by_a_close_by_hand_is_cancelled(desk):
+    news_at_ten(desk)
+    desk.at(10, 15)
+
+    async def left():
+        return [
+            {
+                "symbol": "ACME",
+                "action": "SELL",
+                "orderType": "STP LMT",
+                "orderRef": ns.ORDER_REF,
+                "orderId": 7,
+            }
+        ]
+
+    desk.backend.open_orders = left
+    desk.backend.held.clear()
+    desk.backend.account.clear()
+    desk.at(11, 0)
+    assert desk.backend.cancelled == [7]
