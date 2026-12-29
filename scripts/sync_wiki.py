@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # source file -> wiki page name (the wiki URL is /wiki/<name>)
 PAGES = {
     "README.md": "Home",
+    "docs/timeline.md": "Timeline",
     "docs/setup.md": "Setup",
     "docs/runbook.md": "Runbook",
     "docs/data.md": "Data",

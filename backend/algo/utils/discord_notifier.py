@@ -221,6 +221,12 @@ def health_alerts(health: dict | None, now: datetime) -> dict[str, str]:
             f"🔴 The account passed its day loss limit of {loss.get('limit_pct'):g}% at "
             f"{loss['hit_at'][11:16]}: {what}"
         )
+    feed = health.get("news_feed") or {}
+    for source, seconds in (feed.get("down") or {}).items():
+        why = (feed.get(source.lower()) or {}).get("error") or "no answer"
+        found[f"news_{source.lower()}"] = (
+            f"🟠 News feed: {source} not read for {seconds / 60:.0f} min ({why})"
+        )
     md = health.get("market_data") or {}
     if md.get("live") is False and market_session(now) != "CLOSED":
         blocked = ", ".join(md.get("blocked") or []) or "competing login?"

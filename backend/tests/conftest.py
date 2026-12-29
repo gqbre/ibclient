@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 # The in-process API tests call the app as http://test (main.ALLOWED_HOSTS is read at import).
 os.environ.setdefault("API_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1],.ts.net,test")
+os.environ["NEWS_FEED"] = "0"  # no test asks the real SEC, or loads FinBERT, in the background
 
 import httpx
 import pytest
@@ -325,6 +326,17 @@ def no_run_log_files(monkeypatch):
     monkeypatch.setattr(run_logger, "write_line", lambda prefix, line: None)
     monkeypatch.setattr(run_logger, "append_journal", lambda prefix, row: None)
     monkeypatch.setattr(run_logger, "append_csv", lambda name, row: None)
+
+
+@pytest.fixture(autouse=True)
+def isolated_news_feed(tmp_path, monkeypatch):
+    """The news feed records to a per-test folder, and starts empty."""
+    from app.core import news_feed
+    from app.services.news_feed_service import news_feed_service
+
+    monkeypatch.setattr(news_feed, "DIR", tmp_path / "news_feed")
+    news_feed.feed.clear()
+    news_feed_service.__init__()
 
 
 @pytest.fixture(autouse=True)

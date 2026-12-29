@@ -1049,6 +1049,8 @@ def test_rsi_pullback_buys_a_dip_in_an_uptrend_and_sells_the_bounce(broker, monk
         }
     assert rp.rsi([*up, up[-1] - 2, up[-1] - 4]) < rp.ENTRY_RSI
 
+    lines: list[str] = []
+    monkeypatch.setattr(rp, "log", lines.append)
     algo = rp.RsiPullbackAlgo()
     algo.backend.http = broker.client()
 
@@ -1068,6 +1070,9 @@ def test_rsi_pullback_buys_a_dip_in_an_uptrend_and_sells_the_bounce(broker, monk
 
         await algo._cycle()  # once a day
         assert len(broker.orders_of("limit")) == 1
+        (said,) = [x for x in lines if x.startswith("decided:")]  # one line a day
+        assert "2 of 2 read, 1 under RSI 10 in an uptrend: SPY" in said
+        assert said.endswith("holding 1: SPY")
 
         # 100 more shares bought by hand are not the algo's to sell.
         own = broker.positions["SPY"]["position"]

@@ -289,6 +289,7 @@ class Smoke:
             c("GET", f"/futures/history/{con_id}?duration=1%20M")
             c("GET", f"/futures/quote/{con_id}", note="(not live without CME real-time data)")
         c("GET", "/news/providers")
+        c("GET", "/news/feed?limit=5")
         h = c("GET", "/news/headlines/AAPL?total_results=5")
         if h and h["data"]:
             a = h["data"][0]

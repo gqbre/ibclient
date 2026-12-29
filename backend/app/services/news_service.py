@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from datetime import UTC, datetime
 
@@ -6,9 +7,12 @@ from app.core import clock
 from app.core.contracts import contracts
 from app.core.errors import UpstreamTimeoutError
 from app.core.ib_connection import ib_connection, ib_request
+from app.services.news_feed_service import news_feed_service
 
 # Dow Jones headlines arrive prefixed with IB metadata, e.g. "{A:800015:L:en}".
 _HEADLINE_META = re.compile(r"^\{[^}]*\}\s*")
+
+log = logging.getLogger(__name__)
 
 
 PROVIDERS_TTL = 600.0  # the subscribed providers, asked again after this
@@ -123,7 +127,12 @@ class NewsService:
         # IBKR returns oldest-first; hand back newest-first so clients can act on
         # the freshest catalyst without re-sorting.
         items.sort(key=lambda x: x["time"], reverse=True)
-        return items[:total_results]
+        items = items[:total_results]
+        try:
+            news_feed_service.note_headlines(symbol, items)
+        except Exception:  # the feed must never fail the headline read
+            log.warning("news feed: headlines of %s not taken", symbol, exc_info=True)
+        return items
 
     async def get_article(self, provider_code: str, article_id: str) -> dict:
         """Full article body for a headline's (providerCode, articleId)."""

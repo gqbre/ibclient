@@ -102,6 +102,7 @@ CATALOG: list[Dataset] = [
         "the allocator's settings, every change of them, and by day the size each algo was given and would have been",
     ),
     _rec("ib_events", "the backend's IB connection changes (app/core/conn_events.py)"),
+    _rec("news_feed", "new news as it reached the backend, by source (app/core/news_feed.py)"),
     _rec("news", "headline archive (IB keeps about 6 months)"),
     _rec("news8", "headline archive, 8 symbols (IB keeps about 6 months)"),
     _rec(

@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Query
 
 from app.api.responses import ok
+from app.core.news_feed import feed
 from app.core.order_tags import ORDER_REF
 from app.models.common import Symbol
 from app.models.news import SecondLookRequest, ToneRequest
 from app.services.news_analysis_service import news_analysis_service
+from app.services.news_feed_service import news_feed_service
 from app.services.news_service import news_service
 
 router = APIRouter(prefix="/news", tags=["news"])
@@ -50,3 +52,22 @@ async def second_look(req: SecondLookRequest):
         ORDER_REF.get() or "unknown", **req.model_dump()
     )
     return ok({"buy": buy, "why": why})
+
+
+@router.get("/feed")
+async def get_feed(
+    since: int = Query(0, ge=0), symbols: str = "", limit: int = Query(200, ge=1, le=5000)
+):
+    """New news from every source in the order it arrived, after item ``since``. Asking for ``symbols``
+    keeps their IB headlines collected for ten minutes."""
+    wanted = {s.strip().upper() for s in symbols.split(",") if s.strip()}
+    news_feed_service.watch(wanted)
+    items, seq, dropped = feed.since(since, wanted, limit)
+    return ok(
+        {
+            "items": items,
+            "seq": seq,  # ask with ``since`` = this next time
+            "dropped": dropped,
+            "sec": news_feed_service.status(),
+        }
+    )
