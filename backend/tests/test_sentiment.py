@@ -45,3 +45,20 @@ def test_off_by_default_and_a_missing_model_never_stops_the_algo(monkeypatch):
 
     monkeypatch.setattr(sentiment, "FinBert", missing)
     assert algo.load_finbert() is None and "unavailable" in lines[0]
+
+
+@pytest.mark.parametrize(
+    "tone, fails, score", [(0.93, False, 4), (0.3, False, 0), (0.93, True, 0), (None, False, 0)]
+)
+def test_the_quick_rule_buys_only_what_finbert_agrees_with(monkeypatch, tone, fails, score):
+    monkeypatch.setattr(algo, "REQUIRE_FINBERT", True)
+    monkeypatch.setattr(algo, "log", lambda _line: None)
+    holder = algo.QuickNewsAlgo.__new__(algo.QuickNewsAlgo)
+    holder.facts = {"AAPL": (["apple"], False)}
+    holder.finbert = None if tone is None else Fake(fails)
+    if holder.finbert is not None:
+        holder.finbert.score = lambda h: Fake(fails).score(h) and [tone]
+    assert holder._score("AAPL", "Apple raises guidance")[0] == score
+    assert holder._score("AAPL", "Apple cuts guidance")[0] <= -2  # bad news stays the word list's
+    monkeypatch.setattr(algo, "REQUIRE_FINBERT", False)
+    assert holder._score("AAPL", "Apple raises guidance")[0] == 4

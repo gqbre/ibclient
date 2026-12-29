@@ -281,21 +281,25 @@ def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     return len(a & b) / len(a | b) if a or b else 0.0
 
 
-# Shadow record only (utils/sentiment.py): FinBERT's score of every fresh headline goes to the log beside the word
-# list's, to work on the signal from. No order depends on it.
+# utils/sentiment.py. NEWS_FINBERT: FinBERT's score of every fresh headline goes to the log beside the word list's.
+# NEWS_REQUIRE_FINBERT (quick rule): a headline the word list calls bullish is bought only if FinBERT agrees; bearish
+# news stays the word list's. Where the model can't run, the record is lost and nothing is bought.
 FINBERT = os.environ.get("NEWS_FINBERT", "0") == "1"
+REQUIRE_FINBERT = os.environ.get("NEWS_REQUIRE_FINBERT", "0") == "1"
+FINBERT_MIN = float(os.environ.get("NEWS_FINBERT_MIN", "0.5"))  # P(positive) - P(negative)
 
 
 def load_finbert():
     """The model, or None (logged) where it can't run: the algo trades the same either way."""
-    if not FINBERT:
+    if not (FINBERT or REQUIRE_FINBERT):
         return None
     try:
         from utils.sentiment import FinBert
 
         return FinBert()
     except Exception as e:
-        log(f"error: FinBERT unavailable, trading without its record: {type(e).__name__}: {e}")
+        effect = "no news is bought" if REQUIRE_FINBERT else "trading without its record"
+        log(f"error: FinBERT unavailable, {effect}: {type(e).__name__}: {e}")
         return None
 
 
@@ -847,7 +851,22 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         ticker = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"  # in capitals
         if not (re.search(ticker, headline) or any(has_word(n, headline.lower()) for n in names)):
             return 0, False
-        return quick_score(headline, bank)
+        score, report = quick_score(headline, bank)
+        if score >= ENTER_SCORE and REQUIRE_FINBERT and not self._finbert_agrees(symbol, headline):
+            return 0, report
+        return score, report
+
+    def _finbert_agrees(self, symbol: str, headline: str) -> bool:
+        if self.finbert is None:
+            return False
+        try:
+            tone = self.finbert.score([headline])[0]
+        except Exception as e:
+            log(f"error: FinBERT: {type(e).__name__}: {e}")
+            return False
+        if tone < FINBERT_MIN:
+            log(f"[{symbol}] not bought, FinBERT {tone:+.2f} < {FINBERT_MIN:g}: {headline[:110]}")
+        return tone >= FINBERT_MIN
 
     def _may_buy(self, session: str) -> bool:
         return session == "RTH" and now_ny().time() < close_shifted(QUICK_LAST_ENTRY, now_ny())

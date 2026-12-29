@@ -211,7 +211,8 @@ ALGOS: list[dict] = [
         "horizon": "Intraday",
         "run_env": {
             "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"],
-            "NEWS_FINBERT": "1",  # FinBERT's score in the log, a record only
+            "NEWS_FINBERT": "1",  # FinBERT's score in the log
+            "NEWS_REQUIRE_FINBERT": "1",  # and a buy only when it agrees with the word list
             "NEWS_SESSIONS": "RTH",
         },
     },

@@ -1102,6 +1102,8 @@ If you start/stop them manually:
 | `SEC_USER_AGENT`      | none (no news then): `Your Name you@example.com`, sent to www.sec.gov only | agent desk, release reader |
 | `NEWS_SYMBOLS`        | `AAPL,MSFT,NVDA,AMZN,META,TSLA,GOOGL,AMD` | news sentiment |
 | `NEWS_FINBERT`        | `0` (`1`: log FinBERT's score of every fresh headline, a record only; needs `requirements-news.txt`, about 1 GB and ~1 GB of memory) | news sentiment |
+| `NEWS_REQUIRE_FINBERT` | `0` (`1`, the paper run: the quick rule buys only when FinBERT also scores the headline `NEWS_FINBERT_MIN` or higher; no model, no buys) | news sentiment |
+| `NEWS_FINBERT_MIN`    | `0.5` | news sentiment |
 | `NEWS_RULE`           | `quick` (bought 15 min after a headline naming the company, -3% stop, out 15:55; no edge) or `trail` (the rule before) | news sentiment |
 | `NEWS_SESSIONS`       | `RTH,EXT,OVERNIGHT` (sessions it may enter in) | news sentiment |
 | `SOXL_RULE`           | `after_fall` (`momentum`: the regime switch it replaced) | SOXL/SOXS |
