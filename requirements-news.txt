@@ -1,5 +1,5 @@
-# Optional: FinBERT headline scores (backend/algo/utils/sentiment.py; the news algo's NEWS_FINBERT=1).
-# About 1 GB installed plus a 440 MB model, downloaded on first use. The backend does not need it.
+# Optional: FinBERT headline scores (backend/app/core/finbert.py, served by the backend's /news/tone).
+# About 1 GB installed plus a 440 MB model, downloaded on first use. The backend runs without it.
 torch>=2.16
 transformers>=5.27
 safetensors>=0.8

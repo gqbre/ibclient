@@ -230,6 +230,7 @@ ALGOS: list[dict] = [
             + SHARED_SYMBOLS["news_sentiment"],
             "NEWS_FINBERT": "1",  # FinBERT's score in the log
             "NEWS_REQUIRE_FINBERT": "1",  # and a buy only when it agrees with the word list
+            "NEWS_SECOND_LOOK": "1",  # or Claude says buy; paper only, $0.25 a day
             "NEWS_SESSIONS": "RTH",
         },
     },

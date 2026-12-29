@@ -543,6 +543,20 @@ class BackendClient:
             return []
         return data.get("data", [])
 
+    async def news_tones(self, headlines: list[str]) -> list[float] | None:
+        """FinBERT's score of each headline, -1 bad .. +1 good; None where the backend can't give it."""
+        data = await self.post("/news/tone", {"headlines": headlines})
+        if not data or not data.get("success"):
+            return None
+        return data["data"]["tones"]
+
+    async def news_second_look(self, **question) -> tuple[bool, str]:
+        """(buy, why) from Claude for a headline (POST /news/second-look). Anything but a clear buy is a no."""
+        data = await self.post("/news/second-look", question)
+        if not data or not data.get("success"):
+            return False, "no verdict: the backend didn't answer"
+        return bool(data["data"]["buy"]), str(data["data"]["why"])
+
     # --- orders ---
 
     async def place_limit(

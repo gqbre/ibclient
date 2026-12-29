@@ -47,3 +47,9 @@ class UpstreamTimeoutError(AppError):
     """TWS/Gateway accepted a request but never answered it."""
 
     status_code = 504
+
+
+class ModelUnavailableError(AppError):
+    """A model the backend serves (FinBERT) can't be loaded here."""
+
+    status_code = 503

@@ -49,6 +49,8 @@ SENDS_NO_ORDER = {
     "/algos/{key}/start",
     "/algos/{key}/stop",
     "/allocator/settings",
+    "/news/tone",
+    "/news/second-look",
     "/backtests/run",
     "/backtests/{run_id}",
     "/backtests/{run_id}/stop",

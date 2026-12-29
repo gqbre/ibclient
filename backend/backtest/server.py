@@ -113,6 +113,7 @@ class SimBackend:
         self.news = news or SimNews(delay=market.params.news_delay)
         self.scans = scans or SimScans()
         self.requests = 0
+        self.finbert = None
         self.failed = 0  # requests that got no answer (``sim.fail``)
         self._trouble = random.Random(f"{market.params.seed}:trouble")
         self._burst: dict[str, int] = {}  # kind of request -> how many more of it fail
@@ -137,6 +138,17 @@ class SimBackend:
                 return priced
             self.screener["fixed"] += 1
         return self.market.scanner(now, limit)
+
+    def _tones(self, headlines: list[str]) -> list[float]:
+        """FinBERT as the backend serves it, in this process (and blocking: simulated time stands still)."""
+        if self.finbert is None:
+            try:
+                from app.core.finbert import FinBert
+
+                self.finbert = FinBert()
+            except Exception as e:
+                raise ApiError(503, f"FinBERT unavailable: {e}") from e
+        return self.finbert.score(headlines)
 
     def client(self) -> SimHTTP:
         return SimHTTP(self)
@@ -210,6 +222,11 @@ class SimBackend:
                     start=params.get("start") or "",
                 )
         elif method == "POST":
+            if path == "/news/tone":
+                return {"success": True, "data": {"tones": self._tones(body["headlines"])}}
+            if path == "/news/second-look":
+                why = "no model calls in a backtest"
+                return {"success": True, "data": {"buy": False, "why": why}}
             if head == "orders" and tail and tail[0] == "cancel" and len(tail) == 2:
                 order_id = int(tail[1])
                 done = self.broker.cancel(order_id, now)

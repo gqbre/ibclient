@@ -481,7 +481,7 @@ EXPECTATIONS = {
         20,
         source="quick rule with FinBERT agreeing, 148 stocks 2026-07-20..12-24",
         since="2026-12-29",
-        run_env="27e67278",
+        run_env="36625a6c",  # 12-29: NEWS_SECOND_LOOK; its few buys count too
     ),
     # Re-set 2026-12-26 for the rule after a falling day, before its first trade: SOXL's 30-minute bars
     # 2019-01..2024-10, days not looked at while the rule was found: 186 trades (0.13 a day), $8.2 each at Fixed,
