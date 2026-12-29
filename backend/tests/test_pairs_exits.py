@@ -219,7 +219,9 @@ def test_it_wakes_up_for_the_decision(book, monkeypatch, at, decided, seconds):
 def test_a_stock_is_opened_by_the_allocators_size(broker, book, monkeypatch, size, shares):
     broker.sizes = {"pairs_stat_arb": size}
     monkeypatch.setattr(ps, "residual_sscore", lambda *_: (0.0, 1.0))
-    monkeypatch.setattr(ps, "residual_side", lambda held, s: held or 1)  # GS isn't held: bought
+    monkeypatch.setattr(
+        ps, "residual_side", lambda held, s, may_open: held or 1
+    )  # GS isn't held: bought
     orders = cycle(broker, book, book._res_decide)
     assert [o for o in orders if o[0] == "GS"] == [("GS", "BUY", shares)], orders
 

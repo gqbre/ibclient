@@ -1247,6 +1247,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   `realized=` = IB's realized P&L of that order's fills after both commissions (`fills.read_order_realized`),
   which `scripts/pnl_check.py` reads; an `est.` against IB's average cost until IB reports it, or when the
   order also opened shares.
+  Off on paper since R119 (`PAIR_ETF=0` in `run_env`): no new ETF pair, a held one keeps its exits.
   Market-neutral, holds multi-day, needs a margin account that can short the
   ETFs.
   Residual book (on by default, `PAIR_RESIDUAL=0` off): Avellaneda & Lee's
@@ -1258,7 +1259,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   within ~30 days; s = (X - m) / sigma_eq with today's quote mid as the close.
   |s| > `PAIR_RESIDUAL_ENTRY_S` (1.5) opens the stock against its residual
   (`PAIR_RESIDUAL_NOTIONAL`, $2,000), a long closes above s -0.5, a short below
-  +0.75, either on an unusable fit; each ETF hedge is -sum(beta x stock $) of
+  +0.75, either on an unusable fit; a side opens only when VIX closed at `PAIR_RESIDUAL_MIN_VIX` (20) or more the
+  session before (R119: 2017-26 net +$4,027 vs -$5,454 without, t 0.68; no VIX bar = nothing opens); each ETF hedge is -sum(beta x stock $) of
   the stocks held after the day's orders, re-sized past 5%. The book is the
   algo's owned positions, so a restart resumes it. Evidence
   (`backtest/results/al1`, 20 y daily, 90 names): the pre-registered tune pick
@@ -1285,14 +1287,15 @@ stop is live the instant the entry fills; the stop is priced off the limit
 - `option_regime_algo.py` — regime-driven defined-risk options on liquid ETFs
   (`OPT_SYMBOLS`, default SPY/QQQ/IWM/GLD/TLT), RTH, held for weeks. Per
   symbol it takes the first strategy of the regime's recommendation +
-  alternatives that is in `OPT_STRATEGIES` (verticals, iron condor, long
-  options; no calendars, stock-backed strategies or cash-secured puts),
+  alternatives that is in `OPT_STRATEGIES` (default `bull_call_spread` alone, so it trades uptrends
+  only: it lost least on modelled prices, R117-R118, and nothing had an edge; also the other verticals, iron condor,
+  long options; no calendars, stock-backed strategies or cash-secured puts),
   previews one unit, and if its max loss exceeds `OPT_RISK_PER_TRADE` ($300)
   narrows the spread (`_narrow`: the further-OTM leg of each vertical pair
   moves toward the other along that expiration's own strikes, to the widest common width
-  that fits) before
+  that fits, found by halving) before
   sizing by max loss. Gates: live data and live option quotes, no preview
-  warnings, crossing cost ≤ 15% of premium, reward:risk ≥ 0.20 credit / 0.65
+  warnings, crossing cost ≤ 15% of premium, reward:risk ≥ 0.20 credit / 0.50
   debit, fees ≤ 15% of target; caps: one trade per underlying, 4 open,
   $1,200 summed max loss, 2 new a day, daily loss limit, no same-day
   re-entry, and no entry where foreign option positions exist. All legs go

@@ -139,6 +139,10 @@ class BrokerIB:
             trade.orderStatus.status = "Cancelled"
 
 
+EVERY_STRUCTURE = (
+    "bull_put_spread,bear_call_spread,bull_call_spread,bear_put_spread,iron_condor,"
+    "long_call,long_put,long_straddle,long_strangle"
+)
 REGIMES = {
     "bullish_rich": {"trend": "uptrend", "volatility": "high", "squeeze": False},
     "bearish": {"trend": "downtrend", "volatility": "normal", "squeeze": False},
@@ -202,6 +206,8 @@ def desk(monkeypatch):
     monkeypatch.setitem(option_service._rule_cache, 1, [(0.0, 0.01)])
 
     monkeypatch.setattr(ora, "SYMBOLS", ["XYZ"])
+    # Every structure it can trade, not only the one it ships with (test_option_regime_narrow.py)
+    monkeypatch.setattr(ora, "ALLOWED", set(EVERY_STRUCTURE.split(",")))
     monkeypatch.setattr(ora, "is_rth", lambda now: True)
     monkeypatch.setattr(ora, "SETTLE_SECONDS", 0.0)
     monkeypatch.setattr(ora.OptionRegimeAlgo, "_in_entry_window", lambda self: True)
@@ -574,10 +580,8 @@ def test_a_failed_narrowing_says_what_it_tried(desk):
     ]
     priced = {"strategy": "bear_call_spread", "bias": "bearish", "legs": legs}
     assert run(algo._narrow("XYZ", priced, 250.0)) is None
-    assert algo._narrow_note.startswith("tried 9 wide $900")
-    assert algo._narrow_note.endswith(
-        "1 wide unpriced (XYZ: no quotes)"
-    )  # 6 of the widths are tried
+    assert algo._narrow_note.startswith("tried 5 wide $500")  # the middle one of nine first
+    assert algo._narrow_note.endswith("1 wide unpriced (XYZ: no quotes)")
     single = {"strategy": "long_put", "legs": legs[:1]}
     assert run(algo._narrow("XYZ", single, 250.0)) is None
     assert algo._narrow_note == "nothing to narrow (no vertical pair)"

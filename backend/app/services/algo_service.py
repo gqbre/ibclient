@@ -298,18 +298,18 @@ ALGOS: list[dict] = [
     {
         "key": "pairs_stat_arb",
         "stage": "paper",
-        "verdict": "Lost on both ETF and stock pairs.",
+        "verdict": "Stock pairs lost while they opened every day; opening only after a VIX of 20 they gained a little on 2017-26 prices, not proven. ETF pairs made about nothing: switched off.",
         "title": "Pairs Stat Arb",
         "script": "pairs_stat_arb_algo.py",
         "style": "Market neutral",
-        "summary": "Trades z-score divergences of cointegrated ETF pairs, "
-        "long the cheap leg and short the rich one; exits on convergence. "
-        "Residual book: stocks vs their sector ETF (Avellaneda-Lee s-score), "
-        "decided daily near the close, hedged by beta.",
+        "summary": "Trades large stocks that have strayed from their sector's ETF (Avellaneda-Lee s-score), "
+        "decided daily near the close, hedged by beta; opens only when VIX closed at 20 or more "
+        "the day before. Its ETF pairs are off: one still held is managed to its exit.",
         "sessions": ["RTH"],
         "horizon": "Multi-day",
         "run_env": {
             "PAIR_SYMBOLS": "XLK:VUG,EWA:EWC",
+            "PAIR_ETF": "0",  # no new ETF pair (R119); a held one is managed to its exit
             "PAIR_RESIDUAL_UNIVERSE": PAIR_RESIDUAL_UNIVERSE,
         },
     },
@@ -359,14 +359,14 @@ ALGOS: list[dict] = [
     {
         "key": "option_regime",
         "stage": "paper",
-        "verdict": "Untested: the backtester has no option history.",
+        "verdict": "Loses after costs on modelled option prices, 2009-26: about $6 a trade as set "
+        "now, $18 with every structure on. No edge found.",
         "title": "Option Regime",
         "script": "option_regime_algo.py",
         "style": "Options",
-        "summary": "Reads each ETF's trend and option-premium regime and opens the "
-        "defined-risk structure it calls for (credit or debit spreads, iron condors), "
-        "sized by max loss; exits at 50% of max profit, a 50% stop, before expiry week "
-        "or on a regime flip.",
+        "summary": "Buys a call spread on an ETF in an uptrend, sized by max loss; exits at 50% of "
+        "max profit, a 50% stop, before expiry week or on a regime flip. Its other option "
+        "structures are off.",
         "sessions": ["RTH"],
         "horizon": "Multi-week",
     },
