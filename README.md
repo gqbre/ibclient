@@ -250,6 +250,7 @@ that same code on past days, with spreads and IBKR's commissions.
 | [docs/runbook.md](docs/runbook.md) | Day-to-day commands: checks, start / stop, deploy, after the close, backtests, working from a second machine |
 | [docs/data.md](docs/data.md) | Research data: what is recorded, the four tiers, tick days as Parquet, the S3 backup, restore and bucket setup |
 | [docs/api.md](docs/api.md) | The REST API |
+| [docs/timeline.md](docs/timeline.md) | What the project is building: its timeline and major components |
 | [docs/mcp-server.md](docs/mcp-server.md) | The MCP server: Claude reads and trades an IBKR account. Set-up, tools, what protects you |
 | [backend/algo/README.md](backend/algo/README.md) | Every algo: rules, risk, operations, private algos |
 | [backend/agents/README.md](backend/agents/README.md) | The trading agents: workflow, limits, records, testing (in development) |
