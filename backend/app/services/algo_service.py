@@ -55,6 +55,18 @@ STAGES = ("idea", "backtest", "paper", "running", "retired", "tool")
 # Nine of the twenty it ran until 2026-12-28: the other eleven went to low_close_rebound.
 ORB_FORWARD_TEST_SYMBOLS = "TSLA,META,QQQ,SPY,AVGO,NFLX,CRM,ADBE,IWM"
 
+# What news_sentiment watches beside its first eight (2026-12-29): 140 of the 150 liquid US common stocks that gapped
+# most often 2024-07..2025-06, i.e. those news moves; the ones another algo holds alone are left out.
+NEWS_UNIVERSE = (
+    "RGTI,QUBT,BBAI,NNE,OKLO,SMCI,QBTS,HIMS,SMR,IONQ,ACHR,IREN,SOUN,APLD,LUNR,HUT,TEM,"
+    "CLSK,DJT,CRDO,HOOD,UPST,RIOT,CORZ,ALAB,ZETA,MBLY,CLS,AUR,AFRM,VRT,RDDT,MSTR,APP,"
+    "RKLB,PLTR,BE,ASTS,MARA,RUN,COHR,W,RXRX,MRVL,JOBY,ANET,LITE,FN,CDE,VST,VKTX,TLN,"
+    "NET,CVNA,VFC,SOFI,FTAI,ELF,DELL,COIN,CLF,AI,U,SG,RH,PTON,PINS,P,ONTO,GEV,FIVE,"
+    "XPO,SHOP,NXT,ENPH,CIEN,CEG,SNOW,SN,S,NCLH,MDB,FOUR,ANF,WDC,UAL,TPR,TMDX,NVT,MPWR,"
+    "LSCC,KSS,GTLB,FSLR,FIX,DOCS,CRS,CE,APO,AEO,AA,TWLO,TER,TEAM,RIVN,RBRK,LYFT,IBKR,"
+    "HUM,HPE,HL,GAP,FLUT,FLEX,ESTC,ENTG,DUOL,CRWD,CROX,CELH,CCL,AAL,WSM,TOST,SHAK,SAIA,"
+    "PTEN,MRNA,LCID,KLAC,KKR,IOT,HUBS,ETN,EME,EAT,DOCU,CNC,CG,CAVA"
+)
 # Every algo runs on the one paper account at once (user's decision 2026-11-24)
 # and IB nets an account's shares by symbol: two algos on opposite sides of one
 # symbol would cancel out, shrink each other's ledger and leave stops behind
@@ -103,6 +115,9 @@ PAPER_SYMBOLS = {
     ),
 }
 PAPER_EXCLUDE = ",".join(PAPER_SYMBOLS.values())
+# Watched beside an algo's own stocks and NOT kept from the scanner algos: first come, first served. That is safe
+# only because news, top trade rate and gap continuation each pass over a stock the account already holds.
+SHARED_SYMBOLS = {"news_sentiment": NEWS_UNIVERSE}
 
 ALGOS: list[dict] = [
     {
@@ -205,12 +220,16 @@ ALGOS: list[dict] = [
         "title": "News Sentiment",
         "script": "news_sentiment_algo.py",
         "style": "Event-driven",
-        "summary": "Buys 15 min after a bullish headline that names the company; -3% software "
-        "stop, out at 15:55 the same day. Bearish news force-exits.",
+        "summary": "Buys 15 min after a headline naming the company that the word list and FinBERT "
+        "both call bullish; -3% software stop, out at 15:55. Bearish news force-exits.",
         "sessions": ["RTH", "EXT", "OVERNIGHT"],
         "horizon": "Intraday",
         "run_env": {
-            "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"],
+            "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"]
+            + ","
+            + SHARED_SYMBOLS["news_sentiment"],
+            "NEWS_FINBERT": "1",  # FinBERT's score in the log
+            "NEWS_REQUIRE_FINBERT": "1",  # and a buy only when it agrees with the word list
             "NEWS_SESSIONS": "RTH",
         },
     },

@@ -97,6 +97,38 @@ ALIASES = {
     "COST": ("Costco",),
     "HD": ("Home Depot",),
     "PFE": ("Pfizer",),
+    # the rest of the 100 stocks the quick rule was tested on, where headlines use another form
+    "APO": ("Apollo",),
+    "CASY": ("Casey's",),
+    "SPCX": ("SpaceX",),
+    "QSR": ("Restaurant Brands",),
+    "CW": ("Curtiss-Wright",),
+    "ANF": ("Abercrombie",),
+    "MRSH": ("Marsh",),
+    "ZION": ("Zions",),
+    "VFC": ("VF Corp",),
+    "PH": ("Parker-Hannifin",),
+    "HIG": ("Hartford",),
+    "FLUT": ("Flutter",),
+    "KEY": ("KeyBank",),
+    "NWSA": ("News Corp",),
+    "IFF": ("International Flavors",),
+    "LYB": ("LyondellBasell",),
+    "SMCI": (
+        "Super Micro",
+        "Supermicro",
+    ),
+    "MKC": ("McCormick",),
+    "CDNS": ("Cadence",),
+    "EL": ("Estee Lauder",),
+    "CMG": ("Chipotle",),
+    "AWK": ("American Water",),
+    "TROW": ("T. Rowe Price",),
+    "DPZ": ("Domino's",),
+    "ULTA": ("Ulta",),
+    "CDW": ("CDW",),
+    "KNX": ("Knight-Swift",),
+    "KEYS": ("Keysight",),
 }
 # Story dedupe: a headline sharing at least this share of its words (Jaccard)
 # with one already scored for the symbol in the last DEDUPE_HOURS is a rewrite
@@ -109,6 +141,7 @@ DEDUPE_HOURS = 24
 CYCLE_SECONDS = 20  # position monitoring / trailing runs every cycle
 NEWS_POLL_SECONDS = 60  # headlines are heavier; poll them less often
 HEADLINES_PER_SYMBOL = 10
+MONITOR_EVERY = 25  # symbols polled between two looks at the open positions
 LOOKBACK_MINUTES = 180  # ignore headlines older than this (best-effort time gate)
 
 # Signal thresholds (see score_sentiment)
@@ -248,7 +281,7 @@ def company_name(long_name: str) -> str:
     while words and words[0] == "THE":
         words.pop(0)
     name = " ".join(words)
-    return name if len(name) > 2 else ""
+    return name if len(name) > 2 and name != "NEWS" else ""  # News Corp: see ALIASES
 
 
 def has_word(phrase: str, text: str) -> bool:
@@ -279,6 +312,28 @@ def word_set(headline: str) -> frozenset[str]:
 
 def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     return len(a & b) / len(a | b) if a or b else 0.0
+
+
+# utils/sentiment.py. NEWS_FINBERT: FinBERT's score of every fresh headline goes to the log beside the word list's.
+# NEWS_REQUIRE_FINBERT (quick rule): a headline the word list calls bullish is bought only if FinBERT agrees; bearish
+# news stays the word list's. Where the model can't run, the record is lost and nothing is bought.
+FINBERT = os.environ.get("NEWS_FINBERT", "0") == "1"
+REQUIRE_FINBERT = os.environ.get("NEWS_REQUIRE_FINBERT", "0") == "1"
+FINBERT_MIN = float(os.environ.get("NEWS_FINBERT_MIN", "0.5"))  # P(positive) - P(negative)
+
+
+def load_finbert():
+    """The model, or None (logged) where it can't run: the algo trades the same either way."""
+    if not (FINBERT or REQUIRE_FINBERT):
+        return None
+    try:
+        from utils.sentiment import FinBert
+
+        return FinBert()
+    except Exception as e:
+        effect = "no news is bought" if REQUIRE_FINBERT else "trading without its record"
+        log(f"error: FinBERT unavailable, {effect}: {type(e).__name__}: {e}")
+        return None
 
 
 def score_sentiment(headline: str) -> tuple[int, bool]:
@@ -330,6 +385,7 @@ class NewsSentimentAlgo:
     dedupe = None  # None: DEDUPE_JACCARD
 
     def __init__(self) -> None:
+        self.finbert = load_finbert()
         self.stamps: dict[str, datetime | None] = {}  # the strongest fresh headline's time
         self.backend = BackendClient(log=log, owner="news_sentiment")
         self.active: dict[str, ActivePosition] = {}
@@ -371,6 +427,16 @@ class NewsSentimentAlgo:
             if headlines:
                 log(f"[{symbol}] baseline: {len(headlines)} existing headline(s) marked seen")
 
+    def _shadow_score(self, symbol: str, headline: str) -> None:
+        if self.finbert is None:
+            return
+        try:
+            tone = self.finbert.score([headline])[0]
+            words = score_sentiment(headline)[0]
+            log(f"[{symbol}] finbert {tone:+.2f} (words {words:+d}): {headline[:110]}")
+        except Exception as e:
+            log(f"error: FinBERT: {type(e).__name__}: {e}")
+
     async def _poll_symbol_news(self, symbol: str) -> int:
         """Return the strongest fresh net score among a symbol's headlines.
 
@@ -386,6 +452,7 @@ class NewsSentimentAlgo:
             self.seen[symbol].add(article_id)
             if not self._is_fresh(h):
                 continue
+            self._shadow_score(symbol, headline)
             if REQUIRE_NAME and not names_company(symbol, headline):
                 continue
             score, report = self._score(symbol, headline)
@@ -719,7 +786,11 @@ class NewsSentimentAlgo:
         self._last_news_poll = now
 
         held = {s for s, p in positions.items() if (p.get("position") or 0) != 0}
-        for symbol in SYMBOLS:
+        for i, symbol in enumerate(SYMBOLS):
+            if i and i % MONITOR_EVERY == 0:
+                await (
+                    self._monitor()
+                )  # a round of many stocks takes ~20 s: the stops don't wait for it
             try:
                 score = await self._poll_symbol_news(symbol)
             except Exception as e:
@@ -817,7 +888,22 @@ class QuickNewsAlgo(NewsSentimentAlgo):
         ticker = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"  # in capitals
         if not (re.search(ticker, headline) or any(has_word(n, headline.lower()) for n in names)):
             return 0, False
-        return quick_score(headline, bank)
+        score, report = quick_score(headline, bank)
+        if score >= ENTER_SCORE and REQUIRE_FINBERT and not self._finbert_agrees(symbol, headline):
+            return 0, report
+        return score, report
+
+    def _finbert_agrees(self, symbol: str, headline: str) -> bool:
+        if self.finbert is None:
+            return False
+        try:
+            tone = self.finbert.score([headline])[0]
+        except Exception as e:
+            log(f"error: FinBERT: {type(e).__name__}: {e}")
+            return False
+        if tone < FINBERT_MIN:
+            log(f"[{symbol}] not bought, FinBERT {tone:+.2f} < {FINBERT_MIN:g}: {headline[:110]}")
+        return tone >= FINBERT_MIN
 
     def _may_buy(self, session: str) -> bool:
         return session == "RTH" and now_ny().time() < close_shifted(QUICK_LAST_ENTRY, now_ny())
