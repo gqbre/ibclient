@@ -1101,6 +1101,7 @@ If you start/stop them manually:
 | `AGENT_DAILY_USD`     | `1` ($ of Claude calls a day, all agents) | agent desk, release reader |
 | `SEC_USER_AGENT`      | none (no news then): `Your Name you@example.com`, sent to www.sec.gov only | agent desk, release reader |
 | `NEWS_SYMBOLS`        | `AAPL,MSFT,NVDA,AMZN,META,TSLA,GOOGL,AMD` | news sentiment |
+| `NEWS_FINBERT`        | `0` (`1`: log FinBERT's score of every fresh headline, a record only; needs `requirements-news.txt`, about 1 GB and ~1 GB of memory) | news sentiment |
 | `NEWS_SESSIONS`       | `RTH,EXT,OVERNIGHT` (sessions it may enter in) | news sentiment |
 | `SOXL_RULE`           | `after_fall` (`momentum`: the regime switch it replaced) | SOXL/SOXS |
 | `SOXL_NIGHT_BARS`     | `0` (`1`: its regime also reads the night session's bars; lost more in a year's replay) | SOXL/SOXS |

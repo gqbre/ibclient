@@ -1188,7 +1188,9 @@ stop is live the instant the entry fills; the stop is priced off the limit
   partly fills keeps the remainder tracked and retries every tick. Its exit line logs
   `pnl=` at the closing fills, also for a close by the broker trail or by hand (`fills.exit_fill`;
   the last price seen, `est.`, only before they arrive), which `scripts/pnl_check.py` reads. Runs RTH,
-  extended, and overnight. Opt-in filters (off by default): `NEWS_SESSIONS`
+  extended, and overnight. `NEWS_FINBERT=1` also logs FinBERT's score of every fresh headline (`utils/sentiment.py`,
+  optional `requirements-news.txt`; a record to work on the signal from, no order depends on it; as an entry
+  signal it about broke even before fees). Opt-in filters (off by default): `NEWS_SESSIONS`
   (entry sessions), `REQUIRE_NAME` (the headline must name the company: IB
   files peer stories under a symbol) and `DEDUPE_JACCARD` (skip retellings of
   a story scored in the last 24 h). **No edge** (2026-11-23; kept running on

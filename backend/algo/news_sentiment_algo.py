@@ -217,6 +217,24 @@ def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     return len(a & b) / len(a | b) if a or b else 0.0
 
 
+# Shadow record only (utils/sentiment.py): FinBERT's score of every fresh headline goes to the log beside the word
+# list's, to work on the signal from. No order depends on it.
+FINBERT = os.environ.get("NEWS_FINBERT", "0") == "1"
+
+
+def load_finbert():
+    """The model, or None (logged) where it can't run: the algo trades the same either way."""
+    if not FINBERT:
+        return None
+    try:
+        from utils.sentiment import FinBert
+
+        return FinBert()
+    except Exception as e:
+        log(f"error: FinBERT unavailable, trading without its record: {type(e).__name__}: {e}")
+        return None
+
+
 def score_sentiment(headline: str) -> tuple[int, bool]:
     """Return (net_score, is_report_related) for a headline.
 
@@ -263,6 +281,7 @@ class ActivePosition:
 
 class NewsSentimentAlgo:
     def __init__(self) -> None:
+        self.finbert = load_finbert()
         self.backend = BackendClient(log=log, owner="news_sentiment")
         self.active: dict[str, ActivePosition] = {}
         self.seen: dict[str, set[str]] = {s: set() for s in SYMBOLS}
@@ -302,6 +321,16 @@ class NewsSentimentAlgo:
             if headlines:
                 log(f"[{symbol}] baseline: {len(headlines)} existing headline(s) marked seen")
 
+    def _shadow_score(self, symbol: str, headline: str) -> None:
+        if self.finbert is None:
+            return
+        try:
+            tone = self.finbert.score([headline])[0]
+            words = score_sentiment(headline)[0]
+            log(f"[{symbol}] finbert {tone:+.2f} (words {words:+d}): {headline[:110]}")
+        except Exception as e:
+            log(f"error: FinBERT: {type(e).__name__}: {e}")
+
     async def _poll_symbol_news(self, symbol: str) -> int:
         """Return the strongest fresh net score among a symbol's headlines.
 
@@ -317,6 +346,7 @@ class NewsSentimentAlgo:
             self.seen[symbol].add(article_id)
             if not self._is_fresh(h):
                 continue
+            self._shadow_score(symbol, headline)
             if REQUIRE_NAME and not names_company(symbol, headline):
                 continue
             score, report = score_sentiment(headline)

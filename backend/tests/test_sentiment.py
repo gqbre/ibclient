@@ -1,0 +1,47 @@
+"""FinBERT headline scores: the sum made of the model's output, and that the news algo only records them."""
+
+import news_sentiment_algo as algo
+import pytest
+
+from utils import sentiment
+
+
+def test_net_goes_by_the_models_label_names():
+    labels = {0: "positive", 1: "negative", 2: "neutral"}
+    assert sentiment.net([0.7, 0.1, 0.2], labels) == 0.6
+    assert sentiment.net([0.1, 0.7, 0.2], {0: "negative", 1: "neutral", 2: "Positive"}) == 0.1
+
+
+class Fake:
+    def __init__(self, fails=False):
+        self.fails, self.seen = fails, []
+
+    def score(self, headlines):
+        if self.fails:
+            raise RuntimeError("no model")
+        self.seen += headlines
+        return [0.93] * len(headlines)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_algo_records_the_score_and_nothing_more(monkeypatch, fails):
+    lines = []
+    monkeypatch.setattr(algo, "log", lines.append)
+    holder = algo.NewsSentimentAlgo.__new__(algo.NewsSentimentAlgo)
+    holder.finbert = Fake(fails)
+    assert holder._shadow_score("AAPL", "Apple beats estimates") is None
+    expected = "error: FinBERT: RuntimeError" if fails else "[AAPL] finbert +0.93 (words +2)"
+    assert lines[0].startswith(expected)
+
+
+def test_off_by_default_and_a_missing_model_never_stops_the_algo(monkeypatch):
+    assert algo.load_finbert() is None
+    lines = []
+    monkeypatch.setattr(algo, "log", lines.append)
+    monkeypatch.setattr(algo, "FINBERT", True)
+
+    def missing():
+        raise ImportError("torch")
+
+    monkeypatch.setattr(sentiment, "FinBert", missing)
+    assert algo.load_finbert() is None and "unavailable" in lines[0]
