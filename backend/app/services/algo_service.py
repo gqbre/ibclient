@@ -222,7 +222,7 @@ ALGOS: list[dict] = [
         "style": "Event-driven",
         "summary": "Buys 15 min after results or guidance that the stock answers with a rise (any company's "
         "results filing, headlines of the watched names); 10% broker stop, sold the third session.",
-        "sessions": ["RTH"],
+        "sessions": ["RTH", "EXT", "OVERNIGHT"],
         "horizon": "Multi-day",
         "run_env": {
             "NEWS_RULE": "drift",

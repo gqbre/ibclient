@@ -788,11 +788,14 @@ class QuickNewsAlgo(NewsSentimentAlgo):
 # The drift rule (research R135 / R137): results or guidance the market answers with a rise, held three days.
 DRIFT_DELAY_MINUTES = 15  # bought this long after the news (news from before the open: after 9:30)
 DRIFT_LATE_MINUTES = 5  # not bought later than this after that moment
-DRIFT_LAST_ENTRY = time(15, 0)
+DRIFT_NIGHT = time(20, 0)  # from here a purchase belongs to the next trading day
 DRIFT_EXIT = time(15, 55)  # sold from here (moves with an early close) ...
 DRIFT_HOLD_DAYS = 3  # ... on this session after the entry day
 DRIFT_REACTION = 0.25  # the stock less SPY since before the news, in mean daily ranges
 DRIFT_STOP_PCT = 0.10  # a GTC stop at the broker, under the entry
+DRIFT_STOP_ROOM = (
+    0.02  # the stop's limit this far under it: IB works no plain stop outside 9:30-16:00
+)
 DRIFT_MIN_PRICE = 5.0
 DRIFT_MIN_DOLLARS = 20e6  # median dollar volume a day over DRIFT_DAYS
 DRIFT_DAYS = 20
@@ -803,11 +806,24 @@ PROTECT_SECONDS = 300  # how often the broker stops are checked
 EXCLUDE = {s.strip().upper() for s in os.environ.get("NEWS_EXCLUDE", "").split(",") if s.strip()}
 
 
+def first_open(due: datetime) -> datetime:
+    """``due``, or with the market shut then, the delay after its next opening."""
+    if market_session(due) != "CLOSED":
+        return due
+    step = due.replace(minute=due.minute - due.minute % 5, second=0, microsecond=0)
+    for _ in range(12 * 24 * 6):  # no closure is longer
+        step += timedelta(minutes=5)
+        if market_session(step) != "CLOSED":
+            return step + timedelta(minutes=DRIFT_DELAY_MINUTES)
+    return due
+
+
 class DriftNewsAlgo:
     """NEWS_RULE=drift. Reads the backend's news feed, so any company whose results filing (SEC 8-K) arrives can
     be bought, and results / guidance headlines of the watched names. 15 minutes after the news, if the stock has
     risen against SPY by a quarter of its usual daily range since before it, buys about $1,000 with a stop 10%
-    under, and sells at 15:55 on the third session after. Long only, regular session."""
+    under, and sells at 15:55 on the third session after. Long only, in every session, overnight too. The stop is a
+    GTC stop-limit, which IB works 4:00-20:00; overnight the price is watched (``BackendClient.stop_failed``)."""
 
     def __init__(self) -> None:
         self.backend = BackendClient(log=log, owner="news_sentiment")
@@ -881,14 +897,30 @@ class DriftNewsAlgo:
         if orders is None:
             return
         for symbol, pos in self.active.items():
+            if any(
+                o.get("symbol") == symbol
+                and o.get("orderRef") == ORDER_REF
+                and str(o.get("action", "")).upper() == "SELL"
+                and str(o.get("orderType", "")).upper() == "LMT"
+                for o in orders
+            ):
+                continue  # a sale is resting (outside 9:30-16:00): a stop beside it could sell twice
             kept = await self.backend.adopt_exit_order(symbol, orders)
             if kept is not None:
                 pos["stop_id"] = kept.get("orderId")
-            if (
-                await self.backend.protect(symbol, pos["shares"], pos["stop"], "SELL", tif="GTC")
-                is None
-            ):
+            if await self._cover(symbol, pos["shares"], pos["stop"]) is None:
                 log(f"[{symbol}] stop error: nothing covers {pos['shares']} shares")
+
+    async def _cover(self, symbol: str, shares: int, stop: float) -> str | None:
+        return await self.backend.protect(
+            symbol,
+            shares,
+            stop,
+            "SELL",
+            tif="GTC",
+            limit_price=round(stop * (1 - DRIFT_STOP_ROOM), 2),
+            outside_rth=True,
+        )
 
     # --- the news ---
 
@@ -955,14 +987,13 @@ class DriftNewsAlgo:
         now = now_ny()
         at = event["at"]
         today = now.date().isoformat()
-        opening = now.replace(hour=9, minute=30, second=0, microsecond=0)
-        due = max(at, opening) + timedelta(minutes=DRIFT_DELAY_MINUTES)
-        if at.date() > now.date() or now < due:
+        due = first_open(at + timedelta(minutes=DRIFT_DELAY_MINUTES))
+        if now < due:
             return
         if self.done.get(symbol) == today or symbol in self.active:
             return
         late = now > due + timedelta(minutes=DRIFT_LATE_MINUTES)
-        if late or now.time() > close_shifted(DRIFT_LAST_ENTRY, now):
+        if late:
             self.events.pop(symbol, None)
             return
         bars = await self._daily(symbol)
@@ -1033,8 +1064,8 @@ class DriftNewsAlgo:
         since = now_ny()
         self.done[symbol] = day  # before the order: a lost answer must not buy twice
         self._save()
-        result = await self.backend.enter_with_stop(
-            symbol, "BUY", shares, limit, stop, overnight=True
+        result = await self.backend.fill_limit(
+            symbol, "BUY", shares, limit, **order_flags(market_session(now_ny()))
         )
         filled = int((result or {}).get("filled") or 0)
         if filled <= 0:
@@ -1044,12 +1075,15 @@ class DriftNewsAlgo:
         self.active[symbol] = dict(
             shares=filled,
             entry=entry,
-            day=day,
+            day=(since.date() + timedelta(days=since.time() >= DRIFT_NIGHT)).isoformat(),
             stop=stop,
-            stop_id=result.get("stopOrderId"),
+            stop_id=None,
             since=since.isoformat(),
         )
         self._save()
+        if await self._cover(symbol, filled, stop) is None:
+            log(f"[{symbol}] stop error: nothing covers {filled} shares")
+        self._protected = -math.inf  # the next look keeps the stop's id
         log(
             f"[{symbol}] filled {filled} @ {entry:.2f} | stop {stop:.2f}, held {DRIFT_HOLD_DAYS} sessions"
         )
@@ -1119,7 +1153,7 @@ class DriftNewsAlgo:
     # --- the loop ---
 
     async def _cycle(self) -> None:
-        if market_session(now_ny()) != "RTH":
+        if market_session(now_ny()) == "CLOSED":
             return
         await self._monitor()
         if clock.monotonic() - self._polled < NEWS_POLL_SECONDS:
@@ -1137,9 +1171,7 @@ class DriftNewsAlgo:
         for symbol, shares in held.items():
             pos = self.active.get(symbol)
             out[symbol] = (
-                await self.backend.protect(symbol, int(shares), pos["stop"], "SELL", tif="GTC")
-                if pos and shares > 0
-                else None
+                await self._cover(symbol, int(shares), pos["stop"]) if pos and shares > 0 else None
             )
         return out
 
