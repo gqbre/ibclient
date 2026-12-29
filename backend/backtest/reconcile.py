@@ -471,17 +471,17 @@ EXPECTATIONS = {
         since="2026-12-28",
         run_env="589f8283",
     ),
-    # Re-set 2026-12-29 with the quick rule, before its first trade: R125's judge days on 100 stocks, 57 trades,
-    # -$3.06 each at Fixed, sd $16, worst -$33. It watches those 100 and its first eight: about 1.4 a day.
+    # Re-set 2026-12-29 with the drift rule, before its first trade: R137, 261 trades over an unseen year on 150
+    # stocks, -$9.34 each at Fixed. It reads every company's results filing, so it may trade more often.
     "news_sentiment": Expectation(
-        -1.75,
-        16.0,
-        (0, 4),
-        45.0,
+        -9.34,
+        80.0,
+        (0, 25),
+        200.0,
         20,
-        source="quick rule with FinBERT agreeing, 148 stocks 2026-07-20..12-24",
+        source="three-day results rule, 150 stocks, SEC 8-K 2.02, 2025-07..2026-07",
         since="2026-12-29",
-        run_env="36625a6c",  # 12-29: NEWS_SECOND_LOOK; its few buys count too
+        run_env="d025c27a",
     ),
     # Re-set 2026-12-26 for the rule after a falling day, before its first trade: SOXL's 30-minute bars
     # 2019-01..2024-10, days not looked at while the rule was found: 186 trades (0.13 a day), $8.2 each at Fixed,

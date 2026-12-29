@@ -59,15 +59,15 @@ def test_report_shows_idle_algos_totals_and_alarms(tmp_path):
     folder = str(tmp_path)
     scorecard.save(folder, [
         fill(1, "news_sentiment", "SOXL", "BOT", 26, 37.0, "2026-11-24T14:05:00+00:00"),
-        fill(2, "news_sentiment", "SOXL", "SLD", 26, 34.0, "2026-11-24T14:32:00+00:00"),
+        fill(2, "news_sentiment", "SOXL", "SLD", 26, 29.0, "2026-11-24T14:32:00+00:00"),
         fill(3, "manual", "VOO", "BOT", 1, 600.0, "2026-11-24T14:32:00+00:00") | {"orderRef": "manual:mcp"},
     ])  # fmt: skip
     rows = scorecard.build(folder, "2026-11-24")
     assert {r["algo"] for r in rows} == set(reconcile.EXPECTATIONS)  # not the manual order
     news = row(rows, "news_sentiment")
-    assert news["net"] == pytest.approx(-80) and news["fees"] == pytest.approx(2)
+    assert news["net"] == pytest.approx(-210) and news["fees"] == pytest.approx(2)
     text = scorecard.format_report("2026-11-24", rows, 1)
-    assert "OUTSIDE news_sentiment: worst real trade today SOXL -80.00, limit -45" in text
+    assert "OUTSIDE news_sentiment: worst real trade today SOXL -210.00, limit -200" in text
     assert "P&L sim - real" not in text  # nothing simulated here
     assert "check(s) wait for more trades or days" in text and "WAIT" not in text
 

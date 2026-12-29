@@ -694,7 +694,7 @@ contents (PR #88 wiped the backtest data this way).
   inside the 60 s fresh-fill window that the account doesn't hold: just opened or just
   closed, not alerted on), and `expected` false
   for the algos without broker stops by design (`NO_BROKER_STOPS`: dm, rsi, month-end,
-  pairs, news, options); null while IB is disconnected. The card shows a red
+  pairs, options); null while IB is disconnected. The card shows a red
   line for over, and for under / none where a stop is expected.
   `GET /algos/{key}/log` tails that log. `POST /algos/{key}/start` (optional
   `{"sessions": [...]}` for algos with configurable sessions) launches it as a
@@ -1192,7 +1192,13 @@ stop is live the instant the entry fills; the stop is priced off the limit
   2 min after the close. Any position held after the close (a failed 15:55 close
   included) has its close resent every cycle, overnight too, until a positions read
   that answered shows it flat (booked only then); nothing is sent while CLOSED.
-- `news_sentiment_algo.py` — `NEWS_RULE=quick` (`QuickNewsAlgo`, default since 2026-12-29, research R125): a
+- `news_sentiment_algo.py` — paper runs `NEWS_RULE=drift` (`DriftNewsAlgo`, pinned in `run_env` since 2026-12-29, at the
+  user's request although it FAILED its test, research R137: -$9.34 a trade on an unseen year): reads `/news/feed`, so a
+  results filing of any listed company counts, plus results / guidance headlines of `NEWS_SYMBOLS`; 15 min after it
+  (before the open: 9:45), if the stock less SPY rose >= 0.25 of its mean daily range since before the news, buys ~$1,000
+  (long only, $5+, $20M a day, at most 25, never `NEWS_EXCLUDE` or a held stock), GTC broker stop 10% under, sold 15:55 the
+  third session after; state in `logs/news_sentiment.open.json`. The backtester serves no news feed (it can't run drift).
+  The script's default stays `NEWS_RULE=quick` (`QuickNewsAlgo`, research R125): a
   headline must name the company (ticker in capitals or IB's longName without suffixes), words are matched whole,
   price-move words (surges, jumps ...) and, for banks, ratings words are ignored, retellings dropped; on paper it
   watches its first eight and the 100 random liquid stocks of that test (`algo_service.NEWS_UNIVERSE`), the latter

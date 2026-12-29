@@ -134,7 +134,7 @@ dashboard card. None has passed the bar for more than paper trading.
 | `vwap_reversion` | VWAP breakout | Intraday | Beat the rule it replaced on unseen days, but only about breaks even after costs |
 | `gap_continuation` | Momentum | Intraday | Buying gap-ups lost in every test; selling gap-downs short broke even over 2022-26 |
 | `order_flow_imbalance` | Momentum | Intraday | With a large day that turns against yesterday; replaced an order book scalper that lost on fees. Small gain in the backtest on 2023-26, its last year lost |
-| `news_sentiment` | Event-driven | Intraday | No edge on six months of IB headlines |
+| `news_sentiment` | Event-driven | Multi-day | Buys good results and holds three days; lost over a year it had not seen. On paper to improve |
 | `soxl_soxs` | Mean reversion | Overnight | SOXL the morning after a falling day: each year of 2019-24 positive on days not looked at before, lost in autumn 2026 |
 | `etf_dual_momentum` | Trend following | Multi-month | +79% vs +186% for holding SPY (2017-26 replay) |
 | `rsi_pullback` | Mean reversion | Multi-day | A small gain over the market's drift in 17 years of daily prices, not proven |

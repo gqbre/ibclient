@@ -30,11 +30,15 @@ session-appropriate marketable limit.
 Like the other algos this process does NOT open its own IBKR connection. It
 drives the always-running FastAPI backend (single IB session) over HTTP.
 
+NEWS_RULE picks the rule: this one (``trail``), ``quick`` (QuickNewsAlgo, the script's default) or ``drift``
+(DriftNewsAlgo, what paper runs: buy after results or guidance the market likes, hold three days).
+
 Run (backend must be up):
     python backend/algo/news_sentiment_algo.py
 """
 
 import asyncio
+import json
 import math
 import os
 import re
@@ -54,6 +58,7 @@ from utils import (
     order_flags,
     order_work,
     run_algo,
+    run_logger,
 )
 from utils import session as market_session
 from utils.news_words import (
@@ -67,7 +72,8 @@ from utils.news_words import (
     word_set,
 )
 
-# NEWS_RULE: "quick" (default since 2026-12-29, QuickNewsAlgo) or "trail" (the rule until then, the base class).
+# NEWS_RULE: "quick" (default, QuickNewsAlgo), "drift" (DriftNewsAlgo, pinned in the paper run_env) or "trail"
+# (the base class).
 RULE = os.environ.get("NEWS_RULE", "quick").strip().lower() or "quick"
 
 # Watchlist: liquid, heavily-covered names that generate tradable news.
@@ -779,8 +785,388 @@ class QuickNewsAlgo(NewsSentimentAlgo):
             await self._enter(symbol, session, score)
 
 
-def make_algo() -> NewsSentimentAlgo:
+# The drift rule (research R135 / R137): results or guidance the market answers with a rise, held three days.
+DRIFT_DELAY_MINUTES = 15  # bought this long after the news (news from before the open: after 9:30)
+DRIFT_LATE_MINUTES = 5  # not bought later than this after that moment
+DRIFT_LAST_ENTRY = time(15, 0)
+DRIFT_EXIT = time(15, 55)  # sold from here (moves with an early close) ...
+DRIFT_HOLD_DAYS = 3  # ... on this session after the entry day
+DRIFT_REACTION = 0.25  # the stock less SPY since before the news, in mean daily ranges
+DRIFT_STOP_PCT = 0.10  # a GTC stop at the broker, under the entry
+DRIFT_MIN_PRICE = 5.0
+DRIFT_MIN_DOLLARS = 20e6  # median dollar volume a day over DRIFT_DAYS
+DRIFT_DAYS = 20
+DRIFT_MAX_POSITIONS = 25
+DRIFT_KINDS = ("earnings", "guidance")
+PROTECT_SECONDS = 300  # how often the broker stops are checked
+# Stocks other algos are pinned to: never bought here (IB nets an account's shares by symbol).
+EXCLUDE = {s.strip().upper() for s in os.environ.get("NEWS_EXCLUDE", "").split(",") if s.strip()}
+
+
+class DriftNewsAlgo:
+    """NEWS_RULE=drift. Reads the backend's news feed, so any company whose results filing (SEC 8-K) arrives can
+    be bought, and results / guidance headlines of the watched names. 15 minutes after the news, if the stock has
+    risen against SPY by a quarter of its usual daily range since before it, buys about $1,000 with a stop 10%
+    under, and sells at 15:55 on the third session after. Long only, regular session."""
+
+    def __init__(self) -> None:
+        self.backend = BackendClient(log=log, owner="news_sentiment")
+        self.path = os.path.join(run_logger.LOG_DIR, "news_sentiment.open.json")
+        self.active: dict[str, dict] = {}  # symbol -> shares, entry, day, stop, stop_id, since
+        self.done: dict[str, str] = {}  # symbol -> the day it was last decided on
+        self.events: dict[str, dict] = {}  # symbol -> today's news: {at, title}
+        self.facts: dict[str, list[str]] = {}
+        self.cursor = 0
+        self._reread = -math.inf
+        self._polled = -math.inf
+        self._protected = -math.inf
+        self._running = False
+
+    async def close(self) -> None:
+        await self.backend.aclose()
+
+    # --- what is held, across restarts ---
+
+    def _save(self) -> None:
+        try:
+            run_logger.write_atomic(
+                self.path, json.dumps({"active": self.active, "done": self.done})
+            )
+        except OSError as e:
+            log(f"state error: {e}")
+
+    def _load(self) -> None:
+        try:
+            with open(self.path) as f:
+                data = json.load(f)
+            self.active, self.done = dict(data["active"]), dict(data["done"])
+        except OSError, ValueError, KeyError, TypeError:
+            pass
+
+    async def _reconcile(self) -> None:
+        self._load()
+        owned = await self.backend.owned_positions_answered()
+        for symbol in list(self.active):
+            if symbol not in owned:
+                await self._booked(symbol, "closed while stopped")
+        today = now_ny().date().isoformat()
+        for symbol, item in owned.items():
+            shares = int(item.get("position") or 0)
+            if shares <= 0:
+                continue
+            if symbol not in self.active:
+                entry = float(item.get("avgCost") or item.get("marketPrice") or 0)
+                if entry <= 0:
+                    continue
+                self.active[symbol] = dict(
+                    entry=entry,
+                    day=today,
+                    stop=round(entry * (1 - DRIFT_STOP_PCT), 2),
+                    stop_id=None,
+                    since=now_ny().isoformat(),
+                )
+                log(
+                    f"[{symbol}] adopted {shares} @ {entry:.2f}: held {DRIFT_HOLD_DAYS} sessions from today"
+                )
+            self.active[symbol]["shares"] = shares
+        await self._protect(force=True)
+        self._save()
+
+    async def _protect(self, force: bool = False) -> None:
+        """Every holding has one GTC stop at the broker for its shares."""
+        if not force and clock.monotonic() - self._protected < PROTECT_SECONDS:
+            return
+        self._protected = clock.monotonic()
+        orders = await self.backend.open_orders()
+        if orders is None:
+            return
+        for symbol, pos in self.active.items():
+            kept = await self.backend.adopt_exit_order(symbol, orders)
+            if kept is not None:
+                pos["stop_id"] = kept.get("orderId")
+            if (
+                await self.backend.protect(symbol, pos["shares"], pos["stop"], "SELL", tif="GTC")
+                is None
+            ):
+                log(f"[{symbol}] stop error: nothing covers {pos['shares']} shares")
+
+    # --- the news ---
+
+    async def _read_feed(self) -> None:
+        """New results and guidance. All of the feed is read, so filings of companies nobody watches count too."""
+        if (
+            clock.monotonic() - self._reread >= 600
+        ):  # from the start now and then: a restarted backend
+            self.cursor, self._reread = 0, clock.monotonic()
+        await self.backend.news_feed(
+            since=10**12, symbols=SYMBOLS, limit=1
+        )  # keeps their headlines coming
+        data = await self.backend.news_feed(since=self.cursor, limit=5000)
+        if data is None:
+            return
+        self.cursor = data.get("seq", self.cursor)
+        for item in data.get("items", []):
+            symbol = item.get("symbol", "")
+            if item.get("kind") not in DRIFT_KINDS or item.get("same_as") or symbol in EXCLUDE:
+                continue
+            if not item.get("source", "").startswith("SEC") and not await self._names(
+                symbol, item["title"]
+            ):
+                continue
+            at = datetime.fromisoformat(item["time"])
+            known = self.events.get(symbol)
+            if known is None or at.date() > known["at"].date():  # the first of a day is the news
+                self.events[symbol] = {"at": at, "title": item["title"]}
+
+    async def _names(self, symbol: str, headline: str) -> bool:
+        if symbol not in self.facts:
+            info = await self.backend.contract_info(symbol)
+            if not info:
+                return False
+            names = [company_name(info.get("longName") or ""), *ALIASES.get(symbol, ())]
+            self.facts[symbol] = [n.lower() for n in names if n]
+        ticker = rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])"
+        return bool(re.search(ticker, headline)) or any(
+            has_word(n, headline.lower()) for n in self.facts[symbol]
+        )
+
+    # --- entries ---
+
+    async def _daily(self, symbol: str) -> list[dict] | None:
+        """The finished daily bars, oldest first; None when they can't be read or are too few."""
+        today = now_ny().date().isoformat()
+        bars = await self.backend.history(symbol, "1 day", "2 M") or []
+        done = [b for b in bars if str(b.get("date"))[:10] < today]
+        return done if len(done) >= DRIFT_DAYS else None
+
+    async def _before(self, symbol: str, at: datetime, prior: dict) -> float | None:
+        """The last price before ``at``: the previous close for news since then, else today's last minute before."""
+        if at < now_ny().replace(hour=9, minute=31, second=0, microsecond=0):
+            return float(prior["close"])
+        bars = await self.backend.history(symbol, "1 min", "1 D") or []
+        closes = [
+            b["close"]
+            for b in bars
+            if datetime.fromisoformat(str(b["date"])) + timedelta(minutes=1) <= at
+        ]
+        return float(closes[-1]) if closes else None
+
+    async def _consider(self, symbol: str, event: dict) -> None:
+        now = now_ny()
+        at = event["at"]
+        today = now.date().isoformat()
+        opening = now.replace(hour=9, minute=30, second=0, microsecond=0)
+        due = max(at, opening) + timedelta(minutes=DRIFT_DELAY_MINUTES)
+        if at.date() > now.date() or now < due:
+            return
+        if self.done.get(symbol) == today or symbol in self.active:
+            return
+        late = now > due + timedelta(minutes=DRIFT_LATE_MINUTES)
+        if late or now.time() > close_shifted(DRIFT_LAST_ENTRY, now):
+            self.events.pop(symbol, None)
+            return
+        bars = await self._daily(symbol)
+        spy = await self._daily("SPY")
+        if bars is None or spy is None:
+            return  # unreadable or too new: asked again until it is too late
+        prior = bars[-1]
+        closed = datetime.fromisoformat(str(prior["date"])[:10]).replace(tzinfo=now.tzinfo)
+        closed = datetime.combine(
+            closed.date(), close_shifted(time(16, 0), closed), tzinfo=now.tzinfo
+        )
+        if at <= closed:
+            self.events.pop(symbol, None)  # old news: the market has had a session with it
+            return
+        last = bars[-DRIFT_DAYS:]
+        price_then = float(prior["close"])
+        dollars = sorted(b["close"] * b["volume"] for b in last)[DRIFT_DAYS // 2]
+        if price_then < DRIFT_MIN_PRICE or dollars < DRIFT_MIN_DOLLARS:
+            self._decided(symbol, today, f"not liquid enough (${dollars / 1e6:.0f}M a day)")
+            return
+        if not await self.backend.market_data_live():
+            return
+        ref, ref_spy = await self._before(symbol, at, prior), await self._before("SPY", at, spy[-1])
+        price, price_spy = await self.backend.price(symbol), await self.backend.price("SPY")
+        if not (ref and ref_spy and price and price_spy):
+            return
+        usual = sum((b["high"] - b["low"]) / b["close"] for b in last) / DRIFT_DAYS
+        reaction = (price / ref - 1) - (price_spy / ref_spy - 1)
+        if reaction < DRIFT_REACTION * usual:
+            self._decided(
+                symbol,
+                today,
+                f"reaction {reaction * 100:+.1f}% under {DRIFT_REACTION * usual * 100:.1f}%",
+            )
+            return
+        await self._enter(symbol, today, reaction, event["title"])
+
+    def _decided(self, symbol: str, day: str, why: str) -> None:
+        self.done[symbol] = day
+        self._save()
+        log(f"[{symbol}] results / guidance, not bought: {why}")
+
+    @order_work
+    async def _enter(self, symbol: str, day: str, reaction: float, title: str) -> None:
+        positions = await self.backend.positions_or_none()
+        if positions is None:
+            return
+        if (positions.get(symbol) or {}).get("position"):
+            self._decided(symbol, day, "already held in the account")
+            return
+        if len(self.active) >= DRIFT_MAX_POSITIONS:
+            self._decided(symbol, day, f"{DRIFT_MAX_POSITIONS} positions held")
+            return
+        quote = await self.backend.quote(symbol)
+        spread = quote.get("spread_pct") if quote else None
+        ask = quote.get("ask") if quote else None
+        if not ask or spread is None or spread > MAX_SPREAD_PCT:
+            return  # asked again while there is time
+        limit = round(ask * (1 + QUOTE_BUFFER_PCT), 2)
+        shares = int(TARGET_NOTIONAL * await self.backend.size_today() // limit)
+        if shares < 1:
+            self._decided(symbol, day, "a share costs more than the trade's size")
+            return
+        stop = round(limit * (1 - DRIFT_STOP_PCT), 2)
+        log(
+            f"[{symbol}] NEWS BUY {shares} @ {limit:.2f} (reaction {reaction * 100:+.1f}%): {title[:100]}"
+        )
+        since = now_ny()
+        self.done[symbol] = day  # before the order: a lost answer must not buy twice
+        self._save()
+        result = await self.backend.enter_with_stop(
+            symbol, "BUY", shares, limit, stop, overnight=True
+        )
+        filled = int((result or {}).get("filled") or 0)
+        if filled <= 0:
+            log(f"[{symbol}] entry did not fill")
+            return
+        entry = float(result.get("avgFillPrice") or limit)
+        self.active[symbol] = dict(
+            shares=filled,
+            entry=entry,
+            day=day,
+            stop=stop,
+            stop_id=result.get("stopOrderId"),
+            since=since.isoformat(),
+        )
+        self._save()
+        log(
+            f"[{symbol}] filled {filled} @ {entry:.2f} | stop {stop:.2f}, held {DRIFT_HOLD_DAYS} sessions"
+        )
+
+    # --- exits ---
+
+    async def _booked(self, symbol: str, reason: str) -> None:
+        pos = self.active.pop(symbol)
+        self._save()
+        since = datetime.fromisoformat(pos["since"])
+        price = fills.exit_fill(
+            await self.backend.executions() or [], symbol, ORDER_REF, "SLD", pos["shares"], since
+        )
+        if price is None:  # fills of an earlier day aren't there to read
+            log(f"[{symbol}] exited, price unknown ({reason})")
+            return
+        log(
+            f"[{symbol}] exited @ {price:.2f} (fills) pnl={(price - pos['entry']) * pos['shares']:+.2f} ({reason})"
+        )
+
+    @order_work
+    async def _sell(self, symbol: str, reason: str) -> None:
+        pos = self.active[symbol]
+        if await self.backend.exited(symbol, pos["shares"], pos.get("stop_id")):
+            await self._booked(symbol, "stop")
+            return
+        if not await self.backend.close_symbol(symbol, pos["shares"]):
+            log(f"[{symbol}] close {self.backend.close_outcome(symbol)} ({reason})")
+        self._protected = -math.inf  # still held on the next look: its stop goes back
+
+    async def _sessions_after(self, day: str) -> int | None:
+        """Sessions since ``day``, today included."""
+        spy = await self._daily("SPY")
+        if spy is None:
+            return None
+        return (
+            1 + sum(1 for b in spy if str(b["date"])[:10] > day)
+            if day < now_ny().date().isoformat()
+            else 0
+        )
+
+    async def _monitor(self) -> None:
+        if not self.active:
+            return
+        owned = await self.backend.owned_positions()
+        if owned is None:
+            return
+        for symbol in list(self.active):
+            item = owned.get(symbol)
+            if not item or not item.get("position"):
+                await self._booked(symbol, "closed")
+        if not self.active or not await self.backend.market_data_live():
+            return
+        exit_time = now_ny().time() >= close_shifted(DRIFT_EXIT, now_ny())
+        for symbol, pos in list(self.active.items()):
+            pos["shares"] = int(owned[symbol]["position"])
+            price = float(owned[symbol].get("marketPrice") or 0)
+            held = await self._sessions_after(pos["day"])
+            if held is not None and (
+                held > DRIFT_HOLD_DAYS or (held == DRIFT_HOLD_DAYS and exit_time)
+            ):
+                await self._sell(symbol, f"{DRIFT_HOLD_DAYS} sessions held")
+            elif price and await self.backend.stop_failed(symbol, 1, pos["stop"], price):
+                await self._sell(symbol, "stop did not fire")
+        await self._protect()
+
+    # --- the loop ---
+
+    async def _cycle(self) -> None:
+        if market_session(now_ny()) != "RTH":
+            return
+        await self._monitor()
+        if clock.monotonic() - self._polled < NEWS_POLL_SECONDS:
+            return
+        self._polled = clock.monotonic()
+        await self._read_feed()
+        for symbol, event in list(self.events.items()):
+            try:
+                await self._consider(symbol, event)
+            except Exception as e:
+                log(f"[{symbol}] entry error: {e}")
+
+    async def restore_stops(self, held: dict[str, float]) -> dict[str, str | None]:
+        out: dict[str, str | None] = {}
+        for symbol, shares in held.items():
+            pos = self.active.get(symbol)
+            out[symbol] = (
+                await self.backend.protect(symbol, int(shares), pos["stop"], "SELL", tif="GTC")
+                if pos and shares > 0
+                else None
+            )
+        return out
+
+    async def flatten_owned(self) -> None:
+        for symbol in list(self.active):
+            await self._sell(symbol, "flatten")
+
+    async def run(self) -> None:
+        await self._reconcile()
+        self._running = True
+        log(
+            f"algo running via {BACKEND_URL} | rule=drift, any company's results filing, headlines of "
+            f"{len(SYMBOLS)} names, notional=${TARGET_NOTIONAL:.0f} stop={DRIFT_STOP_PCT * 100:.0f}% "
+            f"hold={DRIFT_HOLD_DAYS} sessions, holding {len(self.active)}"
+        )
+        while self._running:
+            try:
+                await self._cycle()
+            except Exception as e:
+                log(f"cycle error: {e}")
+            await asyncio.sleep(CYCLE_SECONDS)
+
+
+def make_algo() -> NewsSentimentAlgo | DriftNewsAlgo:
     """The rule that runs (NEWS_RULE); the backtester asks here too."""
+    if RULE == "drift":
+        return DriftNewsAlgo()
     return QuickNewsAlgo() if RULE == "quick" else NewsSentimentAlgo()
 
 

@@ -215,16 +215,18 @@ ALGOS: list[dict] = [
     {
         "key": "news_sentiment",
         "stage": "paper",
-        "verdict": "No edge: on unseen days (2026-10-19..12-24, 100 stocks) its quick rule still "
-        "lost $174 on 57 trades after Fixed fees, the rule before it $724 on 109.",
+        "verdict": "No edge: the three-day rule lost $2,438 on 261 trades over an unseen year (2025-07..2026-07, "
+        "150 stocks, results filings). On paper to improve on.",
         "title": "News Sentiment",
         "script": "news_sentiment_algo.py",
         "style": "Event-driven",
-        "summary": "Buys 15 min after a headline naming the company that the word list and FinBERT "
-        "both call bullish; -3% software stop, out at 15:55. Bearish news force-exits.",
-        "sessions": ["RTH", "EXT", "OVERNIGHT"],
-        "horizon": "Intraday",
+        "summary": "Buys 15 min after results or guidance that the stock answers with a rise (any company's "
+        "results filing, headlines of the watched names); 10% broker stop, sold the third session.",
+        "sessions": ["RTH"],
+        "horizon": "Multi-day",
         "run_env": {
+            "NEWS_RULE": "drift",
+            "NEWS_EXCLUDE": ",".join(v for k, v in PAPER_SYMBOLS.items() if k != "news_sentiment"),
             "NEWS_SYMBOLS": PAPER_SYMBOLS["news_sentiment"]
             + ","
             + SHARED_SYMBOLS["news_sentiment"],
@@ -543,7 +545,7 @@ ALGOS += load_private()
 _BY_KEY = {a["key"]: a for a in ALGOS}
 
 # Algos that hold positions without a resting broker stop, by design (daily
-# rebalancers, the hedged pairs book, a software-stop news trader, options).
+# rebalancers, the hedged pairs book, options).
 NO_BROKER_STOPS = {
     "futures_trend",
     "low_close_rebound",
@@ -551,7 +553,6 @@ NO_BROKER_STOPS = {
     "rsi_pullback",
     "month_end_treasury",
     "pairs_stat_arb",
-    "news_sentiment",
     "option_regime",
 }
 # FIX PEGGED: how IB reports an adjustable stop after its trigger turned it into a trail

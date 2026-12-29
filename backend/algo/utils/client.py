@@ -531,6 +531,17 @@ class BackendClient:
 
     # --- news ---
 
+    async def news_feed(
+        self, since: int = 0, symbols: list[str] | None = None, limit: int = 200
+    ) -> dict | None:
+        """The backend's news feed after item ``since``; naming ``symbols`` keeps their headlines collected.
+        None when it can't be read."""
+        data = await self.get(
+            "/news/feed",
+            params={"since": since, "symbols": ",".join(symbols or []), "limit": limit},
+        )
+        return data.get("data") if data and data.get("success") else None
+
     async def news_headlines(
         self, symbol: str, provider_codes: str = "", total_results: int = 20
     ) -> list[dict]:
