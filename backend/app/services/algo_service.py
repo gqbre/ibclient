@@ -200,14 +200,13 @@ ALGOS: list[dict] = [
     {
         "key": "news_sentiment",
         "stage": "paper",
-        "verdict": "No edge on 6 months of IB headlines (2026-06..10): defaults lost after fees "
-        "(-$413 on 205 trades); the best variant (RTH, company-named, deduped, $3k) made +$25 "
-        "on 27 out-of-sample trades, t 0.1.",
+        "verdict": "No edge: on unseen days (2026-10-19..12-24, 100 stocks) its quick rule still "
+        "lost $174 on 57 trades after Fixed fees, the rule before it $724 on 109.",
         "title": "News Sentiment",
         "script": "news_sentiment_algo.py",
         "style": "Event-driven",
-        "summary": "Trades fresh, materially bullish headlines; software stop, "
-        "trail armed once +$3/share is locked. Bearish news force-exits.",
+        "summary": "Buys 15 min after a bullish headline that names the company; -3% software "
+        "stop, out at 15:55 the same day. Bearish news force-exits.",
         "sessions": ["RTH", "EXT", "OVERNIGHT"],
         "horizon": "Intraday",
         "run_env": {

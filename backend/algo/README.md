@@ -105,7 +105,7 @@ python backend/algo/soxl_soxs_momentum_algo.py
 python backend/algo/opening_range_breakout_algo.py
 python backend/algo/vwap_reversion_algo.py
 python backend/algo/gap_continuation_algo.py
-python backend/algo/news_sentiment_algo.py
+python backend/algo/news_sentiment_algo.py   # NEWS_RULE=quick (default) | trail
 python backend/algo/etf_dual_momentum_algo.py
 python backend/algo/rsi_pullback_algo.py
 python backend/algo/month_end_treasury_algo.py
@@ -1101,6 +1101,7 @@ If you start/stop them manually:
 | `AGENT_DAILY_USD`     | `1` ($ of Claude calls a day, all agents) | agent desk, release reader |
 | `SEC_USER_AGENT`      | none (no news then): `Your Name you@example.com`, sent to www.sec.gov only | agent desk, release reader |
 | `NEWS_SYMBOLS`        | `AAPL,MSFT,NVDA,AMZN,META,TSLA,GOOGL,AMD` | news sentiment |
+| `NEWS_RULE`           | `quick` (bought 15 min after a headline naming the company, -3% stop, out 15:55; no edge) or `trail` (the rule before) | news sentiment |
 | `NEWS_SESSIONS`       | `RTH,EXT,OVERNIGHT` (sessions it may enter in) | news sentiment |
 | `SOXL_RULE`           | `after_fall` (`momentum`: the regime switch it replaced) | SOXL/SOXS |
 | `SOXL_NIGHT_BARS`     | `0` (`1`: its regime also reads the night session's bars; lost more in a year's replay) | SOXL/SOXS |
