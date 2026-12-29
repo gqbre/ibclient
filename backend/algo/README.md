@@ -619,6 +619,9 @@ monthly and holding T-bills when bonds are weak, failed on both stretches kept a
 **The live score leaves dividends out** (IB's TRADES bars), where these tests have them in: BIL's score is about 0,
 so "beats T-bills" really asks for a gain above zero, and the two can hold different funds. Neither is clearly
 better (R127: without dividends worse in 2003-16, better in 2017-26), so it is left as it is.
+The same rules on IB's own daily bars (`--stage ib`, 2018-08..2026-12, IB has IEF no earlier; days already read)
+agree: SCHX / EFA 7.0% a year as tested, 8.5% as live (no dividends), 6.5% for the pick. IB's SCHX bars halve on
+2022-02-11 (an unadjusted split): repair it in any study that crosses that day, `data/dm_adj` included.
 **No stop by design** — the absolute-momentum filter is the risk control, and
 holds span months. This algo holds through sessions; do not flatten it at the
 close.
