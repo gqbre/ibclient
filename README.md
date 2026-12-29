@@ -8,7 +8,7 @@
 # Algo trading platform for Interactive Brokers
 
 ibclient is open-source software in Python for algorithmic trading with an Interactive Brokers (IBKR) account: a
-trading desk in the browser, thirteen algos (trading bots you start and stop one by one), a backtester that runs the
+trading desk in the browser, fourteen algos (trading bots you start and stop one by one), a backtester that runs the
 same algo code on simulated time, and an [MCP server](docs/mcp-server.md) that lets Claude see your account and trade
 it. In development: an AI agent that reads company news and places its own paper orders.
 **Every algo carries the verdict of its own tests, and so far none has a proven edge.**
@@ -26,6 +26,7 @@ it. In development: an AI agent that reads company news and places its own paper
 [Agents](#trading-agents) ·
 [Claude (MCP)](docs/mcp-server.md) ·
 [Runbook](docs/runbook.md) ·
+[Timeline](docs/timeline.md) ·
 [Data and backup](docs/data.md) ·
 [API](docs/api.md) ·
 [Backtester](backend/backtest/README.md) ·
@@ -108,11 +109,14 @@ ownership ledger), so a position you place by hand is never touched by an algo.
 | **Orders** | Market, limit, stop / stop-limit, trailing, **bracket** (IB adjustable stops, OCA), quick orders, safe closes (resting exits cancelled first, whole shares), kill switches |
 | **Market data** | Live quotes with a delayed / frozen flag, history (incl. adjusted and BID/ASK bars), **Level 2 depth**, order flow (Lee-Ready), relative volume, news, any of IB's 242 scanners |
 | **Options** | Chains and greeks, a trend × volatility **regime classifier** that recommends a strategy, previews with max loss / breakevens / probability of profit, one-order combo placement, closes and rolls, a guard against uncovered short calls |
-| **Algos** | Twelve strategies with ownership ledgers, protective stops at the broker, data-feed guards, per-algo start / stop / flatten |
+| **Algos** | Fourteen strategies with ownership ledgers, protective stops at the broker, data-feed guards, per-algo start / stop / flatten |
+| **Risk** | A day loss limit for the whole account (warns on paper, refuses new risk on a live one) and an allocator that can size each algo by the market's state or by its risk (both off until you switch them on) |
+| **Company data** | What each company had reported to the SEC by a given day, FINRA short interest, earnings dates; futures contracts and prices (read only) |
+| **News** | Headlines and articles from your IBKR news subscriptions, with sentiment scoring (FinBERT, and on paper accounts an optional second look by Claude) shared by the algos |
 | **Agents** | In development: Claude reads a piece of news, decides whether to trade it and places its own orders, within limits that code checks. Locked to paper accounts by the backend |
 | **Research data** | Recorders that place no orders save what IB cannot give back (every tick of SPY and QQQ, Level 2 books, scanner lists, fills); finished days become verified Parquet and the lot is copied to a private S3 bucket by an upload-only user |
 | **Backtester** | Runs the **unmodified algos** against a simulated backend on simulated time (about a second per trading day), with real spreads, a modelled order book, IBKR commissions and a paper scorecard |
-| **Dashboard** | KPIs, scanner, chart, risk-sized order ticket, options panel with payoff diagram, positions with stop coverage, algo monitor with live logs, backtest and scorecard panels |
+| **Dashboard** | KPIs, scanner, chart, risk-sized order ticket, options panel with payoff diagram, positions with stop coverage, algo monitor with live logs, a performance calendar (today live), allocator, backtest and scorecard panels |
 | **Claude** | [MCP server](docs/mcp-server.md) with orders, options, `get_status`; drive a session from your phone with Remote Control; an optional hourly research loop |
 | **Discord** | Fills, an hourly summary and alerts (disconnects, missing stops, errors) on your phone |
 | **Tests** | A large pytest suite that runs **without IBKR** (mocked backend, in-process ASGI) and covers whole trading days and the agents' whole workflow, plus CI on every PR; smoke tests for the real backend and paper TWS |
@@ -140,6 +144,8 @@ dashboard card. None has passed the bar for more than paper trading.
 | `agent_releases` | Claude reads results | Overnight | Untested: every call is scored from its first day on |
 | `option_regime` | Defined-risk options | Multi-week | Loses after costs on modelled option prices, 2009-26; no edge found |
 
+A fifteenth, `futures_trend`, only logs what a futures trend rule would hold: it failed its test and places no orders.
+
 Plus six non-trading tools (Book, Quote, Scan and Tick recorders for research data, a memory
 recorder for this machine, and the Discord notifier). Strategy details, risk rules and when to turn each on or off:
 [backend/algo/README.md](backend/algo/README.md). You can add your own without publishing
@@ -148,7 +154,8 @@ them: see [Private algos](backend/algo/README.md#private-algos).
 ## Trading agents
 
 **In development: there is no evidence that one makes money.** An agent is an
-algo whose decisions Claude makes. It reads the filings companies send to the SEC, decides whether to trade
+algo whose decisions Claude makes. One, the Release Reader (`agent_releases` above), reads results releases and
+trades its call overnight. The other, the trading desk, reads the filings companies send to the SEC, decides whether to trade
 one, and looks after the position for up to ten trading days.
 
 - **It places its own orders, on paper accounts only.** The backend refuses an agent's order on a live
@@ -188,8 +195,8 @@ flowchart LR
 - **Parquet, lossless.** A finished tick day is converted in chunks and re-read against the CSV
   value for value before the CSV is removed; anything that does not match is gzipped instead.
   A simulated day of 3.5 million ticks went from 137.5 MB to 16.8 MB.
-- **Closed by date, not by trading hours**, so the same rule holds when US trading hours are
-  extended (planned from December 2026).
+- **Closed by date, not by trading hours**, so the same rule holds however long US
+  trading hours get.
 - **Upload-only credentials.** The IAM user can put and list on four prefixes: no read, no delete.
 
 Layout, restore commands, reading the files in pandas or DuckDB and the bucket setup:
@@ -225,6 +232,8 @@ hours, and watch it fill. Interactive API docs are at <http://localhost:8000/doc
 - **Ownership.** Algo orders are tagged `algo:<name>`, manual ones `manual:*`; cancel and close
   only touch what the caller owns.
 - **Kill switches.** Cancel-all and flatten-all on the dashboard and as API calls.
+- **Day loss limit.** Past 3% of the day's starting value, a live account refuses orders that add risk until the next
+  trading day; a paper account only warns unless you ask it to block.
 - **No credentials.** You log in to TWS yourself; the project never sees your password.
 
 ## Questions and answers
@@ -237,7 +246,8 @@ positions and prices and places orders, and it is told to ask you first. Start w
 **Can I backtest my own strategy?** Yes. Write it once, as an algo: the [backtester](backend/backtest/README.md) runs
 that same code on past days, with spreads and IBKR's commissions.
 
-**What can it trade?** US stocks and ETFs, and options on them. No futures, forex, crypto or index options.
+**What can it trade?** US stocks and ETFs, and options on them. Futures can be looked at, not traded. No forex, crypto or
+index options.
 
 **Does it work with IB Gateway?** Yes, with TWS or IB Gateway, 10.51 or newer
 ([settings](docs/setup.md#3-tws--ib-gateway-settings)).
@@ -275,8 +285,9 @@ backend/
   tests/              pytest suite (no IBKR needed)
   main.py             API entry point          mcp_server.py   MCP server for Claude
   config.json         IBKR connection settings
+research/             registered tests, their judges and the research team's roles
 frontend/             React 19 + Vite + Tailwind dashboard
-docs/                 setup guide, runbook, data and backup, API reference
+docs/                 timeline, setup guide, runbook, data and backup, API and MCP reference
 scripts/              pre-open check, after-close data routine, tick-day close + S3 copy, backup verify / restore / bootstrap, disk and log tools (scripts/README.md)
 start.sh              start | stop | restart | resume | deploy | remote
 Dockerfile            the backend API only (see docs/setup.md)
