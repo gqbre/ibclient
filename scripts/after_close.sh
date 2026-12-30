@@ -71,6 +71,10 @@ fi
 # 7a) each trading algo's day from its run logs (orders, fills, skips with their top reasons, errors); IDLE = no fill in
 # 3 / 10 / 20 / 45 / 65 trading days by horizon, with what it was waiting for (option_regime skipped QQQ 11-27..30 unnoticed)
 $PY $ROOT/scripts/algo_activity.py $DAY algo/logs > $OUT/activity.txt 2>&1
+# 7a2) every closed trade and passed-over signal with what the stock did around it, and the last 20 days' summary
+# (leads to test, not findings; reads the run logs and saved fills, asks the backend for bars)
+$PY scripts/trade_review.py $DAY > $OUT/review.txt 2>&1 || echo "trade review failed (exit $?)" >> $OUT/review.txt
+
 # 7b) data quality of today's tick recording (order, crossed quotes, regular-session coverage, gaps) while a recorder
 # problem can still be fixed before the next open; tick judges leave out a day with a FAIL. Seconds per symbol-day.
 # A FAIL never stops the routine: tickcheck.txt ends with the exit status, and a FAIL also leaves TICKCHECK_FAIL.txt
