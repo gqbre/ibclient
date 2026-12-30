@@ -220,6 +220,17 @@ test("the calendar's today is live: shown below at once, with what each algo sti
   await expect(calendar).not.toContainText('3 open')
 })
 
+test("the calendar's today matches TWS's figure for the day", async ({ page }) => {
+  const account = { at: '2026-12-22T11:04:00-05:00', later: 0, base: 'CAD', daily: -8.82, daily_usd: -6.13, closed_usd: -85, rest_usd: 78.87, value_usd: 167000 }
+  const algos = [{ algo: 'top_trade_rate', trades: 11, net: -77.18, fees: 22, open: 4, open_net: 32.39 }]
+  const today = { day: '2026-12-22', live: true, trades: 11, net: -77.18, fees: 22, open: 4, open_net: 32.39, algos, account, incomplete: false }
+  await openDesk(page, { 'GET /backtests/calendar': ok({ days: [today], holidays: [] }) })
+  const calendar = card(page, 'Performance calendar')
+  await expect(calendar.getByRole('button', { name: /^December 22: −\$6\.13/ })).toBeVisible()
+  await expect(calendar).toContainText('closed trades −$77.18')
+  await expect(calendar).toContainText('TWS showed −CA$8.82')
+})
+
 test('the performance calendar: a month of days, its totals, a day opened, the month before', async ({ page }) => {
   const day = (d, net, over = {}) => ({ day: d, net, trades: net ? 2 : 0, fees: net ? 4 : 0, algos: net ? [{ algo: 'top_trade_rate', trades: 2, net, fees: 4 }] : [], account: null, incomplete: false, ...over })
   const account = { at: '2026-12-22T17:07:00-05:00', later: 0, base: 'USD', daily: -9, daily_usd: -9, closed_usd: -8, rest_usd: -1, value_usd: 9991 }

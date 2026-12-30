@@ -548,7 +548,11 @@ def calendar(folder: str, live: dict | None = None) -> list[dict]:
                 "live": True,
                 "open": sum(r["open"] for r in rows),
                 "open_net": round(sum(r["open_net"] for r in rows), 2),
-                "account": live["account"] or day["account"],
+                "account": max(  # the newer of the live figure and the one saved with the fills
+                    filter(None, [live["account"], day["account"]]),
+                    key=lambda a: a.get("at", ""),
+                    default=None,
+                ),
                 "incomplete": False,
             }
         out.append(day)

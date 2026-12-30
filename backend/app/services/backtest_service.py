@@ -79,6 +79,7 @@ class BacktestService:
         self.data_dir = data_dir
         self._procs: dict[str, subprocess.Popen] = {}  # runs this backend launched
         self._data_cache: tuple[tuple, dict] | None = None
+        self._account: tuple[str, dict] | None = None  # (day, the last TWS figure IB gave for it)
 
     # --- what can be run ---
 
@@ -174,6 +175,11 @@ class BacktestService:
         if account:
             account |= {"at": now.isoformat(timespec="seconds"), "later": 0}
         day = str(now.date())
+        # IB's figure isn't read for a minute after a fill: the last one stands, with its time
+        if account:
+            self._account = (day, account)
+        elif self._account and self._account[0] == day:
+            account = self._account[1]
         fills = [f for f in fills if paper_scorecard.ny_day(f["time"]) == day]
         # before a trading day's first fill the day is there for what the algos still hold
         if not fills and not is_trading_day(now.date()):
