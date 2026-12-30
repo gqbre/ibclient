@@ -3,7 +3,7 @@ trade, and launching the backtest command."""
 
 import json
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from backtest import columnar, fetch
@@ -335,6 +335,15 @@ def test_today_is_read_from_the_ib_session(service, monkeypatch):
     monkeypatch.setattr(module.account_service, "get_pnl", lambda: answer(NotConnectedError("x")))
     live = asyncio.run(service.today())
     assert (live["day"], live["fills"], live["account"]) == ("2026-12-29", fills, None)
+    # IB's figure can't be read for a minute after a fill: the last one of the day stands
+    figures = [{"daily_usd": -6.0}]  # then none
+    monkeypatch.setattr(module.account_service, "get_pnl", lambda: answer([]))
+    monkeypatch.setattr(module.account_service, "get_account_summary", lambda: answer([]))
+    monkeypatch.setattr(module.paper_scorecard, "account_today", lambda *a: figures.pop() if figures else None)
+    first = asyncio.run(service.today())["account"]
+    now[0] += timedelta(seconds=30)
+    assert asyncio.run(service.today())["account"] == first
+    assert first["daily_usd"] == -6.0
     now[0] = datetime(2026, 12, 26, 11, 0, tzinfo=module.NY)  # a Saturday without fills
     assert asyncio.run(service.today()) is None
     monkeypatch.setattr(

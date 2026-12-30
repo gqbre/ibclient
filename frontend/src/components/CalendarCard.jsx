@@ -85,7 +85,12 @@ function DayPeek({ row, titles, show, side }) {
         <span className="font-semibold text-ink">{label(row.day, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
         <span className={clsx('num font-semibold', tone(row.net))}>{show(row.net)}</span>
       </p>
-      {row.live && <p className="text-[11px] text-warn">Live: closed trades so far{row.open > 0 && <>, {show(row.open_net)} open</>}.</p>}
+      {row.live && (
+        <p className="text-[11px] text-warn">
+          Live: {row.closed === undefined ? 'closed trades so far' : <>TWS&apos;s day; closed trades {show(row.closed)}</>}
+          {row.open > 0 && <>, {show(row.open_net)} open</>}.
+        </p>
+      )}
       {row.algos.length > 0 ? (
         <table className="mt-2 w-full">
           <thead className="text-[11px] text-ink-3">
@@ -113,7 +118,7 @@ function DayPeek({ row, titles, show, side }) {
               <td className="py-1 text-ink-2">Total</td>
               <td className="num whitespace-nowrap py-1 pl-2 text-right text-ink-2">{row.trades}</td>
               <td className="num whitespace-nowrap py-1 pl-2 text-right text-ink-3">{money(row.fees)}</td>
-              <td className={clsx('num whitespace-nowrap py-1 pl-2 text-right font-semibold', tone(row.net))}>{show(row.net)}</td>
+              <td className={clsx('num whitespace-nowrap py-1 pl-2 text-right font-semibold', tone(row.closed ?? row.net))}>{show(row.closed ?? row.net)}</td>
               {row.live && <td className={clsx('num whitespace-nowrap py-1 pl-2 text-right', tone(row.open_net))}>{show(row.open_net)}</td>}
             </tr>
           </tfoot>
@@ -177,6 +182,11 @@ function DayDetail({ row, titles, show }) {
         <span className="text-ink-2">
           <span className={clsx('num font-semibold', tone(row.net))}>{show(row.net)}</span> · {plural(row.trades, 'trade')} · fees{' '}
           <span className="num">{money(row.fees)}</span>
+          {row.closed !== undefined && (
+            <>
+              {' '}· closed trades <span className={clsx('num', tone(row.closed))}>{show(row.closed)}</span>
+            </>
+          )}
           {row.live && (
             <>
               {' '}· open <span className={clsx('num font-semibold', tone(row.open_net))}>{show(row.open_net)}</span>
@@ -216,7 +226,8 @@ export default function CalendarCard({ titles = {}, mode, accountUsd = null, usd
   const query = usePerformanceCalendar()
   const [picked, setPicked] = useState({ month: null, day: null })
   const [unit, setUnit] = useState('$')
-  const days = query.data?.days ?? []
+  // Today's result is TWS's own for the day (open positions' move included); `closed` keeps the algos' closed trades.
+  const days = (query.data?.days ?? []).map((d) => (d.live && d.account ? { ...d, closed: d.net, net: d.account.daily_usd } : d))
   const [first, last] = [days[0]?.day.slice(0, 7), days.at(-1)?.day.slice(0, 7)]
   const month = picked.month ?? last
   const rows = days.filter((d) => d.day.startsWith(month))
@@ -321,7 +332,7 @@ export default function CalendarCard({ titles = {}, mode, accountUsd = null, usd
           </div>
           {byDay[opened] && <DayDetail row={byDay[opened]} titles={titles} show={(net) => show(net, opened)} />}
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
-            USD after commissions, trades counted on the day they closed. Point at a day for its algos; click it to keep them below. Today is live and moves until the close: open is
+            USD after commissions, trades counted on the day they closed. Point at a day for its algos; click it to keep them below. Today is live: TWS&apos;s result for the whole day (the closed trades alone until IB gives it); open is
             what the algos still hold: its gain or loss since it was bought or sold short, at the account's prices and before the closing fees.
             {unit === '%' &&
               (paper

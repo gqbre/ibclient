@@ -490,3 +490,14 @@ def test_the_command_saves_and_prints_it_and_does_without(tmp_path, monkeypatch,
     args.date = "2026-12-22"  # another saved day shows its own figure, never today's
     cli.cmd_scorecard(args)
     assert "TWS at" not in capsys.readouterr().out
+
+
+def test_calendar_takes_the_newer_tws_figure(tmp_path):
+    folder = str(tmp_path)
+    scorecard.save(folder, [fill(1, "orb", "AAPL", "BOT", 1, 100.0, "2026-12-29T15:00:00+00:00")])
+    scorecard.save_account(folder, {"daily_usd": -5.0}, datetime(2026, 12, 29, 16, 30, tzinfo=NY))
+    live = {"day": "2026-12-29", "fills": [], "positions": []}
+    for hour, expected in ((11, -5.0), (17, -9.0)):
+        live["account"] = {"at": f"2026-12-29T{hour}:00:00-05:00", "daily_usd": -9.0}
+        [day] = scorecard.calendar(folder, live)
+        assert day["account"]["daily_usd"] == expected

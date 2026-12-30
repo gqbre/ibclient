@@ -793,7 +793,7 @@ contents (PR #88 wiped the backtest data this way).
 - Performance calendar card (`CalendarCard.jsx`, above the scorecard): a month of days with the net result of the trades
   closed that day (`GET /backtests/calendar`, `scorecard.calendar`: the scorecard's totals for every saved day), week and
   month totals; pointing at a day floats its algos (trades, fees, net) over the calendar, a click shows them below with TWS's figure.
-  Today is added live (`backtest_service.today`: the IB session's fills and positions, saved nowhere; read every 20 s): per algo the
+  Today is added live (`backtest_service.today`: the IB session's fills and positions, saved nowhere; read every 20 s); its figure is TWS's own for the day (open positions' move, test and manual fills in; the last one IB gave while a fill is under a minute old): per algo the
   trades closed so far and, apart, `open` / `open_net` = what it still holds, gain since entry at the account's price before closing fees
 - Paper scorecard card (`ScorecardCard.jsx`, below the algo cards): every
   algo's real paper trades after commissions per saved day and so far, net
