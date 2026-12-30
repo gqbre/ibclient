@@ -336,6 +336,8 @@ class Smoke:
             return 1.0
 
         algo.backend.size_today = usual
+        # the sale before this shows late, and the rule passes over a stock it reads as held
+        await self.held(0)
         await algo._enter(self.symbol, f"{now_ny():%Y-%m-%d}", 0.0, "smoke test, not real news")
         news.TARGET_NOTIONAL = size
         await self.held(MINE)
