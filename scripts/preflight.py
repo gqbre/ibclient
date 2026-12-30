@@ -134,6 +134,15 @@ def check_health(h: dict) -> list[tuple[str, str]]:
                 "update TWS, or set IB_INCLUDE_EARLY=0 and restart the backend and the algos",
             )
         )
+    silent = (h.get("open_orders") or {}).get("unanswered_s")
+    if silent is not None:
+        out.append(
+            (
+                FAIL,
+                f"TWS hasn't answered its open-order list for {silent} s: closing a position "
+                "is refused (cancel-all and close-all still work)",
+            )
+        )
     pf = h.get("portfolio")
     if pf is not None:
         out.append(

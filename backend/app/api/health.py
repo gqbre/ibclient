@@ -5,6 +5,7 @@ from app.core.ib_connection import ib_connection
 from app.core.market_calendar import now_ny, session
 from app.services import data_feed, position_service
 from app.services.news_feed_service import news_feed_service
+from app.services.order_service import order_service
 
 router = APIRouter(tags=["health"])
 
@@ -41,6 +42,8 @@ async def health():
         # Positions TWS holds without a portfolio row: /positions answers 503 until they arrive
         # (after TWS restarted itself on 12-04 they never did). None while disconnected.
         "portfolio": position_service.portfolio_status(),
+        # How long TWS has left the open-order list unanswered: closing a position needs it.
+        "open_orders": order_service.open_orders_status(),
         # The most the account may lose today, the day so far, and whether new positions are refused.
         "day_loss": day_loss.status(ib_connection.mode),
         # The news feed's sources, and those not read for a while (``down``: seconds).

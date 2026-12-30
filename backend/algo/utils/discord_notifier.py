@@ -177,6 +177,7 @@ _COVERAGE = {
 }
 
 
+OPEN_ORDERS_ALERT_S = 120  # s: TWS hangs a request or two now and then
 PORTFOLIO_ALERT_S = 30  # s: a fill's position event leads its portfolio row by ~0.1 s
 
 
@@ -202,6 +203,12 @@ def health_alerts(health: dict | None, now: datetime) -> dict[str, str]:
             f"🔴 TWS API server version {version} < {EARLY_SESSION_SERVER_VERSION} (TWS 10.53): "
             "overnight orders placed 20:00-21:00 ET will fail; update TWS, or set IB_INCLUDE_EARLY=0 "
             "and restart the backend and the algos"
+        )
+    silent = (health.get("open_orders") or {}).get("unanswered_s") or 0
+    if silent >= OPEN_ORDERS_ALERT_S and "tws" not in found and "ib_server" not in found:
+        found["open_orders"] = (
+            f"🔴 TWS hasn't answered its open-order list for {silent / 60:.0f} min: closing a position is "
+            "refused (cancel-all, close-all and broker stops still work)"
         )
     pf = health.get("portfolio") or {}
     if pf.get("synced") is False and (pf.get("missing_s") or 0) >= PORTFOLIO_ALERT_S:

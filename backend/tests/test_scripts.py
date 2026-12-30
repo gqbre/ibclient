@@ -875,3 +875,11 @@ def test_preflight_warns_when_an_owner_loses_its_stop_quotes():
     bad = [stop("algo:ttr", False)] * 4 + [stop("algo:ttr", True)] + [stop("algo:orb", False)] * 3
     [(level, text)] = preflight.check_stop_quotes([*days, ("2026-12-10", bad)])
     assert level == preflight.WARN and "algo:ttr 4 of 5" in text and "orb" not in text
+
+
+def test_preflight_fails_while_the_open_order_list_is_unanswered():
+    base = {"status": "healthy", "ib_connected": True, "mode": "paper_trading", "accounts": ["DU1"]}
+    rows = preflight.check_health({**base, "open_orders": {"unanswered_s": 600}})
+    assert any(level == preflight.FAIL and "open-order list" in text for level, text in rows)
+    rows = preflight.check_health({**base, "open_orders": {"unanswered_s": None}})
+    assert not any("open-order list" in text for _, text in rows)
