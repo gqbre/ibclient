@@ -22,6 +22,11 @@ const TIFS = ['DAY', 'GTC']
 // discontinued its OVERNIGHT venue on 2026-12-06 and rejects orders sent there (backend
 // app/core/routing.py, which also flags the 20:00-21:00 hour on such an order).
 const autoOutsideRth = (session) => session === 'EXT' || session === 'OVERNIGHT'
+// Outside regular hours a market order would rest until the open: it goes as a limit this far past the touch.
+const MARKET_ROOM = 0.001
+// IB ignores outside-RTH on a plain stop: one that is to work outside them goes as a stop-limit, this far past it.
+const STOP_ROOM = 0.005
+const cents = (v) => Math.round(v * 100) / 100
 
 const num = (v) => {
   const n = parseFloat(v)
@@ -97,10 +102,13 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
   const quick = useTradeAction((action) => ({ path: '/orders/quick', body: { symbol, action } }))
 
   const session = useHealth().data?.session
-  const effOutsideRth = outsideRth ?? autoOutsideRth(session)
+  const offHours = autoOutsideRth(session)
+  // Automatic for entries only: a stop or trail stays a plain one until it is ticked.
+  const effOutsideRth = type !== 'trail' && (outsideRth ?? (offHours && (type === 'limit' || type === 'bracket')))
 
   const touch = side === 'BUY' ? quote?.ask : quote?.bid
-  const entry = type === 'limit' || type === 'bracket' ? num(limit) : touch || quote?.last
+  const marketLimit = offHours && type === 'market' && quote?.live && touch ? cents(touch * (side === 'BUY' ? 1 + MARKET_ROOM : 1 - MARKET_ROOM)) : null
+  const entry = type === 'limit' || type === 'bracket' ? num(limit) : (marketLimit ?? (touch || quote?.last))
   const q = parseInt(qty, 10) || 0
   const stopN = num(stop)
   const targetN = num(target)
@@ -111,6 +119,7 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
 
   const problems = []
   if (q <= 0) problems.push('Enter a quantity')
+  if (offHours && type === 'market' && !marketLimit) problems.push('No live quote: enter a limit order instead')
   if ((type === 'limit' || type === 'bracket') && !num(limit)) problems.push('Enter a limit price')
   if ((type === 'stop' || type === 'bracket') && !stopN) problems.push('Enter a stop price')
   if (type === 'trail' && !(num(trail) > 0)) problems.push('Enter a trail %')
@@ -119,6 +128,16 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
     if (buy ? stopN >= entry : stopN <= entry) problems.push(`Stop must be ${buy ? 'below' : 'above'} the entry`)
     if (targetN && (buy ? targetN <= entry : targetN >= entry)) problems.push(`Target must be ${buy ? 'above' : 'below'} the entry`)
   }
+
+  // What this order does outside regular hours, where IB treats the types differently.
+  let hoursNote = null
+  if (type === 'market' && marketLimit) hoursNote = `Outside regular hours a market order would wait for the open: this goes as a limit at ${marketLimit.toFixed(2)}.`
+  else if (type === 'stop' && effOutsideRth)
+    hoursNote = `Goes as a stop-limit (limit ${STOP_ROOM * 100}% past the stop): a price that gaps past the limit leaves it unfilled, and IB may not trigger it overnight.`
+  else if ((type === 'stop' || type === 'trail') && offHours) hoursNote = 'Triggers only in regular hours (9:30–16:00 New York).'
+  else if (type === 'bracket' && offHours)
+    hoursNote = 'The stop triggers only in regular hours (9:30–16:00 New York): an entry that fills now is unprotected until then.'
+  else if (type === 'limit' && session === 'OVERNIGHT' && effOutsideRth) hoursNote = "Trades in the overnight session (needs IBKR's overnight trading permission)."
 
   const sizeByRisk = () => {
     const r = num(risk)
@@ -140,11 +159,16 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
     const ext = { tif, outside_rth: effOutsideRth }
     switch (type) {
       case 'market':
-        return { path: '/orders/market', body: base }
+        return marketLimit
+          ? { path: '/orders/limit', body: { ...base, tif: 'DAY', outside_rth: true, limit_price: marketLimit } }
+          : { path: '/orders/market', body: base }
       case 'limit':
         return { path: '/orders/limit', body: { ...base, ...ext, limit_price: num(limit) } }
       case 'stop':
-        return { path: '/orders/stop', body: { ...base, ...ext, stop_price: stopN } }
+        return {
+          path: '/orders/stop',
+          body: { ...base, ...ext, stop_price: stopN, ...(effOutsideRth ? { limit_price: cents(stopN * (side === 'BUY' ? 1 + STOP_ROOM : 1 - STOP_ROOM)) } : {}) },
+        }
       case 'trail':
         return { path: '/orders/trailing-stop', body: { ...base, ...ext, trailing_percent: num(trail) } }
       default:
@@ -263,10 +287,12 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
                   ))}
                 </select>
               </Field>
-              <label className="flex h-9 items-center gap-2 self-end text-xs text-ink-2">
-                <input type="checkbox" checked={effOutsideRth} onChange={(e) => setOutsideRth(e.target.checked)} className="accent-[var(--accent)]" />
-                Allow outside regular hours
-              </label>
+              {type !== 'trail' && (
+                <label className="flex h-9 items-center gap-2 self-end text-xs text-ink-2">
+                  <input type="checkbox" checked={effOutsideRth} onChange={(e) => setOutsideRth(e.target.checked)} className="accent-[var(--accent)]" />
+                  Allow outside regular hours
+                </label>
+              )}
             </>
           )}
         </div>
@@ -298,9 +324,7 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
           </div>
         )}
 
-        {type === 'limit' && session === 'OVERNIGHT' && effOutsideRth && (
-          <p className="text-[11px] text-ink-3">Trades in the overnight session (needs IBKR's overnight trading permission).</p>
-        )}
+        {hoursNote && <p className="text-[11px] text-ink-3">{hoursNote}</p>}
         {wide && (type === 'market' || type === 'bracket' || type === 'limit') && (
           <p className="flex items-start gap-1.5 text-xs text-warn">
             <AlertTriangle size={13} className="mt-px shrink-0" /> Spread is {pct(quote.spread_pct)}, wider than the 0.40% the algos will pay.
@@ -350,7 +374,7 @@ export default function OrderTicket({ symbol, position, netLiq, live }) {
         onClose={() => setConfirming(false)}
       >
         {TYPES.find((t) => t.value === type).label} order on the <b className="text-loss">LIVE</b> account
-        {notional ? <> for about {money(notional)}</> : null}.
+        {notional ? <> for about {money(notional)}</> : null}.{hoursNote && <span className="mt-2 block">{hoursNote}</span>}
       </ConfirmDialog>
       <ConfirmDialog
         open={!!confirmQuick}

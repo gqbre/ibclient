@@ -251,3 +251,6 @@ src/
 `X-Order-Ref: manual:dashboard`.
 
 Requires Node 22.12+ (Vite 8; Node 20 is end of life); CI builds on 22, 24 and 26. `npm` refuses an older Node through the `engines` field.
+
+Outside regular hours the order ticket sends a Market order as a limit just past the touch, a Stop as a plain
+stop (regular hours only) unless outside hours is ticked (then a stop-limit), and says so under the fields.
