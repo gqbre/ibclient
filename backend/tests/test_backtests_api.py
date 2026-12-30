@@ -339,7 +339,9 @@ def test_today_is_read_from_the_ib_session(service, monkeypatch):
     figures = [{"daily_usd": -6.0}]  # then none
     monkeypatch.setattr(module.account_service, "get_pnl", lambda: answer([]))
     monkeypatch.setattr(module.account_service, "get_account_summary", lambda: answer([]))
-    monkeypatch.setattr(module.paper_scorecard, "account_today", lambda *a: figures.pop() if figures else None)
+    monkeypatch.setattr(
+        module.paper_scorecard, "account_today", lambda *a: figures.pop() if figures else None
+    )
     first = asyncio.run(service.today())["account"]
     now[0] += timedelta(seconds=30)
     assert asyncio.run(service.today())["account"] == first
