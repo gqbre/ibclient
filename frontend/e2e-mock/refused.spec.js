@@ -104,6 +104,8 @@ const READS = {
   'GET /algos/top_trade_rate/log': ['Algos', "Couldn't read the log", (page) => click(page, 'Top Trade Rate log')],
   'GET /allocator/': ['Allocator', 'Allocator unavailable'],
   'GET /agents/decisions': ['Agent decisions', 'Agent decisions unavailable'],
+  'GET /news/feed': ['News', 'News unavailable'],
+  'GET /news/decisions': ['News', "What the news algo did can't be read"],
   'GET /watchlist/top-trade-rate': ['Watchlist', WHY],
   'GET /watchlist/scan/HIGH_OPEN_GAP': ['Watchlist', WHY, (page) => card(page, 'Watchlist').getByRole('combobox').selectOption({ label: 'Gap up' })],
   'GET /market/quote/AAPL': ['Order ticket', 'no quote'],

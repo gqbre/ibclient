@@ -95,6 +95,8 @@ function answers() {
     'GET /algos/': ok(ALGOS),
     'GET /allocator/': ok(ALLOCATOR),
     'GET /agents/decisions': ok({ day: null, days: [], rows: [], looked_at: 0, tradable: 0, cost_usd: 0 }),
+    'GET /news/feed': ok({ items: [], seq: 0, dropped: 0, sec: {} }),
+    'GET /news/decisions': ok([]),
     'GET /backtests/': runList([RUNS.bt_empty, RUNS.bt_running]),
     'GET /backtests/calendar': ok({ days: [], holidays: [] }),
     'GET /backtests/scorecard': ok({ day: '2026-12-21', days: ['2026-12-21'], upto: ['2026-12-21'], rows: [] }),

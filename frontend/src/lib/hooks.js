@@ -171,6 +171,8 @@ export const usePerformanceCalendar = () => usePoll(['backtests', 'calendar'], '
 /** What the trading agents read and decided (`day` null = the last day with any). */
 export const useAgentDecisions = (day) =>
   usePoll(['agents', 'decisions', day], `/agents/decisions${day ? `?day=${day}` : ''}`, 30000, { placeholderData: (shown) => shown })
+export const useNewsFeed = () => usePoll(['news', 'feed'], '/news/feed?limit=1000', 15000)
+export const useNewsDecisions = () => usePoll(['news', 'decisions'], '/news/decisions', 15000)
 // Result folders on disk; polled fast only while one is running.
 export const useBacktests = () =>
   useQuery({

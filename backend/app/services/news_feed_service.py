@@ -13,11 +13,13 @@ Headlines are scored by FinBERT here, once, where the model can be loaded; a fil
 """
 
 import asyncio
+import json
 import logging
 import os
 import re
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from app.core import clock
 from app.core.errors import ModelUnavailableError, NotFoundError
@@ -41,7 +43,24 @@ GIVE_UP = 3  # failures in a row that end a round: TWS isn't answering, don't wa
 SYMBOL = re.compile(r"[A-Z][A-Z0-9. ]{0,11}")
 
 
+# written by algo/news_sentiment_algo.py, one line a story
+DECISIONS = Path(__file__).resolve().parents[2] / "algo" / "logs" / "news_sentiment.decisions.jsonl"
+
+
 class NewsFeedService:
+    def decisions(self, limit: int) -> list[dict]:
+        try:
+            lines = DECISIONS.read_text().splitlines()
+        except OSError:
+            return []
+        rows = []
+        for line in lines[-limit:]:
+            try:
+                rows.append(json.loads(line))
+            except ValueError:  # a line being written
+                continue
+        return rows
+
     def __init__(self) -> None:
         self.sec_on = False
         self.sec_ok: str | None = None  # New York time of the last good look
