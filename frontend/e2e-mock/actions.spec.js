@@ -42,6 +42,45 @@ for (const [name, session, side, limit] of [
   })
 }
 
+test('outside regular hours a market order goes as a limit at the touch', async ({ page }) => {
+  const b = await openDesk(page, { 'GET /health': health({ session: 'OVERNIGHT' }), 'POST /orders/limit': ok(PLACED) })
+  await expect(page.getByRole('banner')).toContainText('Overnight')
+  const t = await ticket(page, { type: 'Market', qty: 3 })
+  await expect(t).toContainText('goes as a limit at 200.22')
+  await submit(t)
+  await expectSent(b, 'market buy overnight')
+})
+
+test('without a live quote no market order goes out at night', async ({ page }) => {
+  await openDesk(page, { 'GET /health': health({ session: 'OVERNIGHT' }), 'GET /market/quote/AAPL': quote('AAPL', { live: false, data_type: 'delayed' }) })
+  const t = await ticket(page, { type: 'Market', qty: 3 })
+  await expect(t.locator('button[type=submit]')).toBeDisabled()
+  await expect(t).toContainText('No live quote')
+})
+
+test('at night a stop is a plain one until outside hours is ticked, then a stop-limit', async ({ page }) => {
+  const b = await openDesk(page, { 'GET /health': health({ session: 'OVERNIGHT' }), 'POST /orders/stop': ok(PLACED) })
+  await expect(page.getByRole('banner')).toContainText('Overnight')
+  const t = await ticket(page, { side: 'Sell', type: 'Stop', qty: 5, Stop: 196 })
+  await expect(t).toContainText('Triggers only in regular hours')
+  await submit(t)
+  await expectSent(b, 'plain stop at night')
+  await t.getByRole('checkbox', { name: 'Allow outside regular hours' }).check()
+  await expect(t).toContainText('Goes as a stop-limit')
+  await submit(await ticket(page, { side: 'Sell', type: 'Stop', qty: 5, Stop: 196 }))
+  await expectSent(b, 'plain stop at night', 'stop-limit outside regular hours')
+})
+
+test('at night a bracket warns that its stop waits for the open, a trail has no hours to choose', async ({ page }) => {
+  await openDesk(page, { 'GET /health': health({ session: 'OVERNIGHT' }) })
+  await expect(page.getByRole('banner')).toContainText('Overnight')
+  const t = await ticket(page, { type: 'Bracket', qty: 4 })
+  await expect(t).toContainText('unprotected until then')
+  await t.getByRole('tab', { name: 'Trail', exact: true }).click()
+  await expect(t).toContainText('Triggers only in regular hours')
+  await expect(t.getByRole('checkbox', { name: 'Allow outside regular hours' })).toHaveCount(0)
+})
+
 test('trailing stop', async ({ page }) => {
   const b = await openDesk(page, { 'POST /orders/trailing-stop': ok(PLACED) })
   await submit(await ticket(page, { side: 'Sell', type: 'Trail', qty: 10, 'Trail %': 2.5 }))
