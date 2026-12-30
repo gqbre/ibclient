@@ -54,6 +54,12 @@ async def second_look(req: SecondLookRequest):
     return ok({"buy": buy, "why": why})
 
 
+@router.get("/decisions")
+def get_decisions(limit: int = Query(500, ge=1, le=5000)):
+    """What the news algo did about each results story: bought, skipped and why, too late; newest last."""
+    return ok(news_feed_service.decisions(limit))
+
+
 @router.get("/feed")
 async def get_feed(
     since: int = Query(0, ge=0), symbols: str = "", limit: int = Query(200, ge=1, le=5000)

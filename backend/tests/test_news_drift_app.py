@@ -15,8 +15,9 @@ from app.core.contracts import contracts
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import NY
 from app.core.news_feed import feed
-from app.services import data_feed, position_service
+from app.services import data_feed, news_feed_service, position_service
 from app.services.market_service import market_service
+from tests.conftest import api_request
 from tests.test_algo_smoke_script import FakeIB
 from utils import BackendClient, run_logger
 from utils import client as client_module
@@ -158,3 +159,13 @@ def test_sold_on_the_third_session_and_nothing_left_working(world):
         (thursday.replace(hour=15, minute=56), 106.0),
     )
     assert (left, world.ib.held, world.working()) == ({}, 0, [])
+
+
+def test_the_dashboard_reads_what_was_decided(world, monkeypatch, tmp_path):
+    monkeypatch.setattr(news_feed_service, "DECISIONS", tmp_path / "news_sentiment.decisions.jsonl")
+    world.news(MONDAY.replace(hour=11))
+    world.run((MONDAY.replace(hour=11, minute=15), 104.0))
+    ((row),) = api_request("GET", "/news/decisions").json()["data"]
+    (item,) = api_request("GET", "/news/feed").json()["data"]["items"]
+    assert (row["symbol"], row["decision"]) == ("XYZ", "bought")
+    assert row["news"] == item["time"], "the card matches a decision to its story by this"

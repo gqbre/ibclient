@@ -840,6 +840,8 @@ class DriftNewsAlgo:
         self._polled = -math.inf
         self._protected = -math.inf
         self._sold_at: dict[str, float] = {}
+        self.notes_path = os.path.join(run_logger.LOG_DIR, "news_sentiment.decisions.jsonl")
+        self._noted: set[tuple[str, str]] = set()
         self._running = False
 
     async def close(self) -> None:
@@ -863,8 +865,34 @@ class DriftNewsAlgo:
         except OSError, ValueError, KeyError, TypeError:
             pass
 
+    def _note(self, symbol: str, decision: str, why: str) -> None:
+        """What was done about a story, once: for the dashboard's News card and the log."""
+        event = self.events.get(symbol)
+        if event is None or (symbol, event["at"].isoformat()) in self._noted:
+            return
+        news_at = event["at"].isoformat()
+        self._noted.add((symbol, news_at))
+        log(f"[{symbol}] results / guidance of {news_at[5:16]}: {decision}, {why}")
+        row = dict(
+            time=now_ny().isoformat(), symbol=symbol, news=news_at, decision=decision, why=why
+        )
+        try:
+            with open(self.notes_path, "a") as f:
+                f.write(json.dumps(row) + "\n")
+        except OSError as e:
+            log(f"decision not recorded: {e}")
+
+    def _read_notes(self) -> None:
+        try:
+            with open(self.notes_path) as f:
+                rows = [json.loads(line) for line in f if line.strip()]
+            self._noted = {(r["symbol"], r["news"]) for r in rows}
+        except OSError, ValueError, KeyError, TypeError:
+            pass
+
     async def _reconcile(self) -> None:
         self._load()
+        self._read_notes()
         owned = await self.backend.owned_positions_answered()
         for symbol in list(self.active):
             if symbol not in owned:
@@ -1001,6 +1029,7 @@ class DriftNewsAlgo:
             return
         late = now > due + timedelta(minutes=DRIFT_LATE_MINUTES)
         if late:
+            self._note(symbol, "missed", f"seen after {due:%H:%M} + {DRIFT_LATE_MINUTES} min")
             self.events.pop(symbol, None)
             return
         bars = await self._daily(symbol)
@@ -1013,6 +1042,7 @@ class DriftNewsAlgo:
             closed.date(), close_shifted(time(16, 0), closed), tzinfo=now.tzinfo
         )
         if at <= closed:
+            self._note(symbol, "old", "the market has had a session with it")
             self.events.pop(symbol, None)  # old news: the market has had a session with it
             return
         last = bars[-DRIFT_DAYS:]
@@ -1041,7 +1071,7 @@ class DriftNewsAlgo:
     def _decided(self, symbol: str, day: str, why: str) -> None:
         self.done[symbol] = day
         self._save()
-        log(f"[{symbol}] results / guidance, not bought: {why}")
+        self._note(symbol, "skipped", why)
 
     @order_work
     async def _enter(self, symbol: str, day: str, reaction: float, title: str) -> None:
@@ -1076,7 +1106,7 @@ class DriftNewsAlgo:
         )
         filled = int((result or {}).get("filled") or 0)
         if filled <= 0:
-            log(f"[{symbol}] entry did not fill")
+            self._note(symbol, "unfilled", f"{shares} @ {limit:.2f} did not fill")
             return
         entry = float(result.get("avgFillPrice") or limit)
         self.active[symbol] = dict(
@@ -1088,6 +1118,9 @@ class DriftNewsAlgo:
             since=since.isoformat(),
         )
         self._save()
+        self._note(
+            symbol, "bought", f"{filled} @ {entry:.2f}, rose {reaction * 100:+.1f}% against SPY"
+        )
         if await self._cover(symbol, filled, stop) is None:
             log(f"[{symbol}] stop error: nothing covers {filled} shares")
         self._protected = -math.inf  # the next look keeps the stop's id

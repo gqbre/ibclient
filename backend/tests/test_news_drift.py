@@ -2,6 +2,7 @@
 later, with a GTC stop at the broker, and sold on the third session after."""
 
 import asyncio
+import json
 from datetime import datetime, timedelta
 
 import news_sentiment_algo as ns
@@ -470,3 +471,30 @@ def test_a_stop_left_behind_by_a_close_by_hand_is_cancelled(desk):
     desk.backend.account.clear()
     desk.at(11, 0)
     assert desk.backend.cancelled == [7]
+
+
+def decided(desk):
+    with open(desk.algo.notes_path) as f:
+        return [(r["symbol"], r["decision"], r["news"][11:16]) for r in map(json.loads, f)]
+
+
+def test_what_was_done_about_each_story_is_recorded_once(desk):
+    news_at_ten(desk)
+    desk.at(10, 15)
+    assert decided(desk) == [("ACME", "bought", "10:00")]
+
+
+@pytest.mark.parametrize(
+    ("change", "when", "decision"),
+    [
+        (lambda d: d.backend.prices.update(ACME=100.2), (10, 15), "skipped"),
+        (lambda d: None, (12, 0), "missed"),
+    ],
+)
+def test_a_story_not_bought_says_why_and_not_again_after_a_restart(desk, change, when, decision):
+    news_at_ten(desk)
+    change(desk)
+    desk.at(*when)
+    desk.algo = desk.start()
+    desk.at(when[0], when[1] + 1)
+    assert decided(desk) == [("ACME", decision, "10:00")]

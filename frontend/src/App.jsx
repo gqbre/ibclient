@@ -10,6 +10,7 @@ import PositionsTable from './components/PositionsTable'
 import ExposureChart from './components/ExposureChart'
 import OrdersPanel from './components/OrdersPanel'
 import AgentCard from './components/AgentCard'
+import NewsCard from './components/NewsCard'
 import AlgosPanel from './components/AlgosPanel'
 import AllocatorCard from './components/AllocatorCard'
 import BacktestPanel from './components/BacktestPanel'
@@ -285,6 +286,8 @@ export default function App() {
         <AllocatorCard live={live} />
 
         <AgentCard onSelectSymbol={setPicked} />
+
+        <NewsCard onSelectSymbol={setPicked} />
 
         <CalendarCard titles={algoTitles} mode={health.data?.mode} accountUsd={stats.netLiqUsd} usdRate={stats.usdRate} />
 

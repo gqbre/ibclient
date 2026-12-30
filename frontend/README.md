@@ -221,6 +221,7 @@ src/
     ├── OrdersPanel.jsx  AlgosPanel.jsx
     ├── AllocatorCard.jsx    # each algo's size today, the two switches and their settings
     ├── AgentCard.jsx        # what the trading agent decided, why, and what it cost
+    ├── NewsCard.jsx         # every source's news, tagged and scored, and what the news algo did about it
     ├── ProtectCard.jsx      # protect an unprotected manual position (stop, option, or market hedge)
     ├── CalendarCard.jsx     # performance calendar: each day's net result, by month
     ├── ScorecardCard.jsx    # paper scorecard: real algo trades after fees vs their expectation
