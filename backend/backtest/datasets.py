@@ -167,6 +167,11 @@ CATALOG: list[Dataset] = [
     ),
     _mkt("l2calib", "bars of the recorded book names", "scripts/after_close.sh step 6"),
     _mkt(
+        "review_bars",
+        "1-min bars of traded and passed-over names (trade review)",
+        "python scripts/trade_review.py DAY",
+    ),
+    _mkt(
         "sp500px",
         "daily adjusted bars of S&P 500 members and index-event names",
         "python -m backtest fetch --data backtest/data/sp500px --daily '20 Y' --adjusted --symbols ...",
@@ -251,6 +256,12 @@ CATALOG: list[Dataset] = [
         "derived",
         "backtest and research outputs (the log holds the conclusions)",
         regen="re-run the script saved as results/hpass/*.py.txt or in the research log",
+    ),
+    Dataset(
+        "backtest/data/review",
+        "derived",
+        "every closed trade and passed-over signal with what the stock did around it",
+        regen="python scripts/trade_review.py DAY",
     ),
     # --- process state ---------------------------------------------------------------------
     Dataset(
