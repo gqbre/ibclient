@@ -299,3 +299,16 @@ test('past the day loss limit the page says so, and what it means on paper and l
   b.on('GET /health', health({ mode: 'live_trading', day_loss: { ...hit, blocks: true } }))
   await expect(page.getByRole('alert')).toHaveText(/nothing new is opened until the next trading day\. Closes and stops work\./, { timeout: 15_000 })
 })
+
+test('the news card draws the first 20 stories and the rest when asked', async ({ page }) => {
+  const story = (n, over) => ({ seq: n, symbol: 'KBH', source: 'DJ-N', title: `Story ${n}`, time: `2026-12-23T13:${String(n).padStart(2, '0')}:00-05:00`, same_as: null, kind: 'earnings', importance: 'high', tone: 0.5, ...over })
+  const items = [...Array.from({ length: 24 }, (_, n) => story(n)), story(24, { source: 'SEC 8-K', title: 'A filing', tone: null })]
+  await openDesk(page, { 'GET /news/feed': ok({ items, seq: 25, dropped: 0, sec: {} }) })
+  const news = card(page, 'News')
+  await expect(news.getByRole('listitem')).toHaveCount(20)
+  await expect(news).toContainText('filing: not scored')
+  await news.getByRole('button', { name: 'Show all 25' }).click()
+  await expect(news.getByRole('listitem')).toHaveCount(25)
+  await news.getByRole('button', { name: 'Show fewer' }).click()
+  await expect(news.getByRole('listitem')).toHaveCount(20)
+})

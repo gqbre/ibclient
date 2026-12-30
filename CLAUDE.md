@@ -643,7 +643,7 @@ contents (PR #88 wiped the backtest data this way).
   late 2023), and article
   bodies (`GET /news/article/{provider_code}/{article_id}`); needs IBKR
   news-feed subscriptions. Sentiment scoring lives in the algos
-- News card (dashboard): `/news/feed` rows with kind, importance and FinBERT tone, beside what the news algo's drift rule did
+- News card (dashboard): `/news/feed` rows (the first 20, the rest on a button) with kind, importance and FinBERT tone (SEC filings have none), beside what the news algo's drift rule did
   (`GET /news/decisions`, read from `algo/logs/news_sentiment.decisions.jsonl`, one line a story)
 - News feed (`GET /news/feed`, `core/news_feed.py`, `services/news_feed_service.py`): one stream of new news from
   every source, in the order it reached the backend, retellings marked (`same_as`), FinBERT scored, tagged with a

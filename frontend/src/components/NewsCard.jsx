@@ -10,11 +10,12 @@ const SHOW = {
 }
 const WEIGHT = { high: 'warn', medium: 'accent', low: 'neutral' }
 const DECIDED = { bought: ['Bought', 'accent'], skipped: ['Skipped', 'neutral'], missed: ['Too late', 'neutral'], old: ['Old news', 'neutral'], unfilled: ['Not filled', 'warn'] }
+const FIRST = 20 // rows drawn until the rest are asked for
 const SHOWN = 200
 
 /** FinBERT's score of a headline, -1 to 1; filings' titles are not scored. */
-function Tone({ tone }) {
-  if (tone == null) return <span className="text-ink-3">not scored</span>
+function Tone({ tone, source }) {
+  if (tone == null) return <span className="text-ink-3">{source.startsWith('SEC') ? 'filing: not scored' : 'not scored'}</span>
   const [word, color] = tone > 0.15 ? ['Positive', 'text-gain'] : tone < -0.15 ? ['Negative', 'text-loss'] : ['Neutral', 'text-ink-3']
   return (
     <span className={color} title="FinBERT, -1 to 1: a rough guide">
@@ -54,7 +55,7 @@ function Row({ stories, done, onSelectSymbol }) {
           <Badge tone={WEIGHT[item.importance]} title="how much this kind of news usually moves a stock, not which way">
             {item.kind}
           </Badge>
-          <Tone tone={item.tone} />
+          <Tone tone={item.tone} source={item.source} />
         </p>
       </div>
       <div className="col-span-full min-w-0 text-[11px] text-ink-3 sm:col-span-1">
@@ -75,6 +76,7 @@ function Row({ stories, done, onSelectSymbol }) {
 /** Every source's news as it arrives, how it was tagged and scored, and what the news algo did about it. */
 export default function NewsCard({ onSelectSymbol }) {
   const [show, setShow] = useState('moving')
+  const [all, setAll] = useState(false)
   const feed = useNewsFeed()
   const decisions = useNewsDecisions()
   const done = new Map((decisions.data ?? []).map((d) => [`${d.symbol} ${d.news}`, d]))
@@ -105,12 +107,17 @@ export default function NewsCard({ onSelectSymbol }) {
           </div>
           {rows.length ? (
             <ul className="max-h-[420px] overflow-y-auto">
-              {rows.map((stories) => (
+              {rows.slice(0, all ? SHOWN : FIRST).map((stories) => (
                 <Row key={stories[0].seq} stories={stories} done={done} onSelectSymbol={onSelectSymbol} />
               ))}
             </ul>
           ) : (
             <Empty icon={Newspaper} title="No such news yet" />
+          )}
+          {rows.length > FIRST && (
+            <button type="button" className="w-full border-t border-line px-3 py-2 text-[13px] text-accent hover:underline" onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show all ${rows.length}`}
+            </button>
           )}
         </>
       )}
