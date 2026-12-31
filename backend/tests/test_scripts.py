@@ -4,6 +4,7 @@ aws_bootstrap, rotate_logs, and the masking they share. No AWS, no IBKR: stubs a
 import importlib.util
 import json
 import os
+import re
 import stat
 import subprocess
 import threading
@@ -888,3 +889,15 @@ def test_preflight_asks_for_the_open_order_list_itself():
     assert preflight.check_open_orders("http://b", lambda url: {}) == [
         (preflight.OK, "TWS answers the open-order list")
     ]
+
+
+def test_after_close_finds_every_script_it_runs():
+    """It works from backend/, so a script named without $ROOT isn't found: the trade review
+    failed that way on 12-30."""
+    root = Path(__file__).resolve().parents[2]
+    lines = (root / "scripts" / "after_close.sh").read_text().splitlines()
+    code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    named = re.findall(r"(\$ROOT/)?\bscripts/(\w+\.(?:py|sh))", code)
+    assert named
+    assert [name for prefix, name in named if not prefix] == []
+    assert [name for _, name in named if not (root / "scripts" / name).exists()] == []
