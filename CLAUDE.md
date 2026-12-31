@@ -325,7 +325,9 @@ contents (PR #88 wiped the backtest data this way).
 - `services/`: `market_service` owns all market data (price/quote/depth/
   history/shortable/flow/RVOL/contract info); `order_service` only
   places/tracks orders (TWS's open-order list only through `all_open_orders`, one
-  request at a time, each sent fresh: a caller that has just cancelled needs a
+  request at a time, each sent fresh (an answer lost by TWS, e.g. as its server link drops, is stopped being
+  expected after 30 s of silence while TWS answers otherwise: ib_async handed each later answer to the lost request,
+  for 7 h on 2026-12-31): a caller that has just cancelled needs a
   list newer than its cancel, and ib_async 3 would join it to one in flight; `GET /orders/open` and every
   close read it fresh and answer 503 / 504 when TWS doesn't, never the cache, which misses other clients'
   orders placed since the last read (close-all, the kill switch, reads it again before each position and once a read fails closes the positions the
