@@ -237,6 +237,16 @@ def test_an_exit_order_never_gets_a_second_one_beside_it(desk, broker):
     assert len(desk.mocs("SELL")) == 1 and desk.sells() == []
 
 
+@pytest.mark.parametrize("hour", [4, 7, 9])
+def test_nothing_is_sold_before_the_open_of_the_exit_day(desk, broker, hour):
+    """2026-12-31: VGIT was sold at 07:49, not in the closing auction."""
+    desk.buy()
+    desk.cycle(EXIT, hour, 29)
+    assert desk.sells() == [] and desk.mocs("SELL") == [] and desk.owned > 0
+    desk.cycle(EXIT, 15, 45)
+    assert len(desk.mocs("SELL")) == 1
+
+
 def test_a_missed_exit_is_sold_in_the_next_session(desk, broker):
     desk.buy()
     desk.restart()
