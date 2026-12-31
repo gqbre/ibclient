@@ -40,7 +40,7 @@ print(",".join(s))
 E
 if [ -s $OUT/ttr_names.txt ] && [ "${SKIP_FETCH:-0}" != 1 ]; then
   # SPY too: the R5 / R5b filters read its 15-min move (r456_judge.py.txt)
-  $PY -m backtest fetch --symbols "$(cat $OUT/ttr_names.txt),SPY" --days 5 --ext --quotes --data backtest/data/ttr_dyn > $OUT/fetch_ttr_dyn.txt 2>&1
+  $PY -m backtest fetch --symbols "$(cat $OUT/ttr_names.txt),SPY" --days 5 --daily "2 M" --ext --quotes --data backtest/data/ttr_dyn > $OUT/fetch_ttr_dyn.txt 2>&1
 fi
 # 3a) top_trade_rate's reconcile row: today's sim vs real fills on the books it read itself (book_ttr, served where fresh,
 # else the synthetic book) and the recorded scans; needs the ttr_dyn bars above and the fills the scorecard saved in 1)

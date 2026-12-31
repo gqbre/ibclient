@@ -217,10 +217,12 @@ def test_start_reports_an_immediate_crash(controls):
 REAL_ALGO_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "algo"))
 
 
-def test_start_with_sessions_passes_them_to_the_algo(controls):
+def test_start_with_sessions_passes_them_to_the_algo(controls, monkeypatch):
     """Algos with configurable sessions get the chosen ones via their env
     variable; fixed-session algos and unknown sessions are refused."""
     _, marks, algo_dir = controls
+    ttr_entry = next(a for a in algo_module.ALGOS if a["key"] == "top_trade_rate")
+    monkeypatch.setitem(ttr_entry, "configurable_sessions", ["RTH", "EXT", "OVERNIGHT"])
     script = FAKE_ALGO.replace(
         'note("running")', 'note("sessions:" + __import__("os").environ.get("TTR_SESSIONS", "-"))'
     )
@@ -290,7 +292,7 @@ def test_active_sessions_come_from_the_run_banner(logs):
     )
     algos = {a["key"]: a for a in api_request("GET", "/algos/").json()["data"]}
     assert algos["top_trade_rate"]["active_sessions"] == ["RTH", "EXT"]
-    assert algos["top_trade_rate"]["configurable_sessions"] == ["RTH", "EXT", "OVERNIGHT"]
+    assert algos["top_trade_rate"]["configurable_sessions"] == ["RTH"]
     assert algos["orb"]["active_sessions"] == ["RTH"]  # fixed default
 
 

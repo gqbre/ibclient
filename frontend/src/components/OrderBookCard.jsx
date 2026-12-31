@@ -5,7 +5,7 @@ import { useDepthActive, useDepthPeek } from '../lib/hooks'
 import { compact, price } from '../lib/format'
 import { Badge, Card, Empty, Spinner } from './ui'
 
-// top trade rate enters when the mean of its last 5 one-second reads leans this far and the
+// The order-book rule (top trade rate's, TTR_RULE=book) enters when the mean of its last 5 one-second reads leans this far and the
 // latest still leans at least LAST_MIN (TTR_ENTER_IMBALANCE / TTR_ENTER_LAST_MIN)
 const ENTER = 0.6
 const LAST_MIN = 0.45
@@ -179,8 +179,8 @@ export default function OrderBookCard({ selected, algos, onSelectSymbol }) {
                   </div>
                   <Gauge value={book.data?.symbol === shown ? book.data?.imbalance : null} mean={mean} />
                   <p className="mt-1 text-[11px] text-ink-3">
-                    Ticks: top trade rate enters when its {READS}-read mean passes ±{ENTER} with the latest past ±{LAST_MIN}.
-                    The mean here is the dashboard's own 1-s reads, close to but not the algo's.
+                    Ticks: the order-book rule's entry levels (a {READS}-read mean past ±{ENTER}, the latest past ±{LAST_MIN}).
+                    No algo trades on them now.
                   </p>
                 </div>
                 <div>

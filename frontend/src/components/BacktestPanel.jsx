@@ -14,15 +14,12 @@ const STATUS = {
   failed: { tone: 'loss', label: 'Failed' },
   stopped: { tone: 'warn', label: 'Stopped' },
 }
-// Entries of these algos come from the modelled order book (see backtest/README.md).
-const BOOK_DRIVEN = new Set(['top_trade_rate'])
-// Algos that also trade outside regular hours live (top trade rate when TTR_SESSIONS says so).
-const OFF_HOURS = new Set(['soxl_soxs', 'top_trade_rate'])
+// Algos that also trade outside regular hours live.
+const OFF_HOURS = new Set(['soxl_soxs'])
 
 /** What this run's results can't tell you, given the algo and the bars on disk. */
 function limits(algo, data) {
   const out = []
-  if (BOOK_DRIVEN.has(algo)) out.push('It enters on the order book, which is modelled: its results depend on sim.edge, so sweep it (include 0).')
   if (OFF_HOURS.has(algo)) {
     out.push(
       data?.extended_hours

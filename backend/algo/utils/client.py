@@ -78,7 +78,8 @@ REPEAT_LOG_SECONDS = 900.0
 DEAD_ORDER_STATES = frozenset({"Cancelled", "ApiCancelled", "Inactive"})
 
 
-TRAIL_TYPES = ("TRAIL", "TRAIL LIMIT")
+# FIX PEGGED: an IB adjustable stop after IB turned it into a trail, as TWS then reports it
+TRAIL_TYPES = ("TRAIL", "TRAIL LIMIT", "FIX PEGGED")
 
 
 def is_trail(order: dict) -> bool:
@@ -865,8 +866,7 @@ class BackendClient:
                 o.get("symbol") == symbol
                 and str(o.get("action", "")).upper() == action
                 and o.get("orderRef") == ref
-                and str(o.get("orderType", "")).upper()
-                in ("STP", "STP LMT", "TRAIL", "TRAIL LIMIT")
+                and str(o.get("orderType", "")).upper() in ("STP", "STP LMT", *TRAIL_TYPES)
                 and o.get("status") not in ("PendingCancel", "Cancelled", "ApiCancelled")
             ):
                 left = float(o.get("remaining") or 0) or max(

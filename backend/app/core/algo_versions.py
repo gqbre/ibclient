@@ -16,6 +16,7 @@ VERSIONS: dict[str, list[tuple[str, str]]] = {
         ("2026-12-14", "no shorts under the short sale restriction"),
         ("2026-12-16", "X5 exit ladder"),
         ("2026-12-28", "buys only"),
+        ("2026-12-31", "pullback to VWAP on good companies, stop and trail"),
     ],
     "orb": [
         ("2026-11-24", "opening-range breakout"),

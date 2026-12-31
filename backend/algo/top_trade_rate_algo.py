@@ -104,6 +104,8 @@ from utils import (
     session_end,
 )
 from utils import session as market_session
+from utils.day_state import DayState
+from utils.pullback import PullbackAlgo
 
 # Cadence
 POLL_INTERVAL_SECONDS = 60  # scanner refresh (and the depth turn when ranking is off)
@@ -2843,8 +2845,22 @@ class TopTradeRateAlgo:
             self._save_open_trades()
 
 
+# "pullback" = the rule that runs on paper from 2026-12-31 (utils/pullback.py, pinned in its run_env);
+# "book" = the order-book rule above, which the script runs on its own
+RULE = os.environ.get("TTR_RULE", "book")
+
+
+def make_algo() -> TopTradeRateAlgo | PullbackAlgo:
+    """The rule that runs (TTR_RULE); the backtester asks here too."""
+    algo = TopTradeRateAlgo()
+    if RULE != "pullback":
+        return algo
+    algo.pullback_state = DayState("top_trade_rate")
+    return PullbackAlgo(algo, log)
+
+
 def main() -> None:
-    run_algo(TopTradeRateAlgo(), log)
+    run_algo(make_algo(), log)
 
 
 if __name__ == "__main__":

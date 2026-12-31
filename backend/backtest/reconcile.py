@@ -418,17 +418,18 @@ EXPECTATIONS = {
     # a Treasury ETF was in 7 rows of 19 days of recorded scans. 2026-12-25: rsi_pullback's 28 new ETFs
     # joined them: 4 of its 811 journaled trades were in one of these. 2026-12-26: 14 stocks of
     # low_close_rebound joined: 14 of the 811. 2026-12-27: QQQM, vwap's, joined: in none of them.
-    # Re-set 2026-12-25, buys only (TTR_SHORTS off): its own 387 long trades of 11-24..12-24, as billed
-    # (Fixed): -$1.86 each, sd $9.3, worst -$25, 6-29 a day (mean 17.6).
+    # Set 2026-12-31 for the pullback rule (TTR_RULE=pullback), which was NOT backtested: about nothing
+    # before costs, less $2 of commissions and up to $3 of spread on $1,500; swings of ~3% a trade; a stop
+    # one daily range away is ~$75 on a 5% range. At most four a day. The book rule before lost $1.86 a buy.
     "top_trade_rate": Expectation(
-        -1.9,
-        9.3,
-        (8, 35),
-        30.0,
+        -3.5,
+        45.0,
+        (0, 4),
+        150.0,
         40,
-        source="its own long trades, 2026-11-24..12-24",
-        since="2026-12-28",
-        run_env="ccb093aa",
+        source="pullback rule, not backtested",
+        since="2026-12-31",
+        run_env="d4082dbe",
     ),
     # Re-set 2026-12-27 with QQQM added, before its first day: the algo itself in the backtester at $5,000 a trade,
     # 506 days 2024-12-18..2026-12-24, at Fixed: IVV / DIA 874 trades, -$1.58 each, worst -$46; QQQM 407, -$1.21
