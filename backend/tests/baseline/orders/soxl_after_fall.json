@@ -1,0 +1,8 @@
+[
+ "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 338.69, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"SOXL\", \"tif\": \"DAY\", \"wait_fill\": true}",
+ "POST /orders/stop {\"action\": \"SELL\", \"limit_price\": 298.43, \"outside_rth\": true, \"quantity\": 2, \"stop_price\": 304.52, \"symbol\": \"SOXL\", \"tif\": \"GTC\"}",
+ "POST /orders/cancel/2 {}",
+ "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 422.34, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"SOXL\", \"tif\": \"DAY\", \"wait_fill\": true}",
+ "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 410.21, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"SOXL\", \"tif\": \"DAY\", \"wait_fill\": true}",
+ "POST /orders/stop {\"action\": \"SELL\", \"limit_price\": 361.43, \"outside_rth\": true, \"quantity\": 2, \"stop_price\": 368.81, \"symbol\": \"SOXL\", \"tif\": \"GTC\"}"
+]
