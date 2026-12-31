@@ -216,9 +216,9 @@ class MonthEndTreasuryAlgo:
             order = await self.backend.order(order_id) if order_id else None
             if order_id and (order is None or order.get("status") not in DEAD_ORDER_STATES):
                 return  # just filled (or unread): the position follows
+        if today == exit_day and clock < close_shifted(MOC_AT, now):
+            return  # before the open too: today's exit is the closing auction
         if today == exit_day and is_rth(now):
-            if clock < close_shifted(MOC_AT, now):
-                return
             tried = self._exit_moc is not None and self._exit_moc[0] == today
             if clock < close_shifted(MOC_CUTOFF, now) and not tried:
                 await self.backend.quote(SYMBOL)
