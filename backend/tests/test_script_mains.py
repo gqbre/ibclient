@@ -177,6 +177,7 @@ def preflight(monkeypatch, tmp_path):
 
 def test_preflight_passes_on_a_healthy_backend_and_fails_on_a_live_one(server, run, preflight):
     server.answers["/algos/"] = data([])
+    server.answers["/orders/open"] = data([])
     code, out = run(preflight, "--backend", server.url, "--skip-aws", "--min-free-gb", 0)
     assert "0 FAIL" in out and code == 0 and "[WARN] dashboard: asked" in out
     server.answers["/health"] = HEALTH | {"mode": "live_trading", "accounts": ["U7654321"]}
@@ -197,6 +198,7 @@ def test_preflight_goes_on_when_the_dashboard_cant_be_checked(server, run, prefl
 
     monkeypatch.setattr(preflight, "check_dashboard", broken)
     server.answers["/algos/"] = data([])
+    server.answers["/orders/open"] = data([])
     code, out = run(preflight, "--backend", server.url, "--skip-aws", "--min-free-gb", 0)
     assert "[WARN] dashboard not checked: AttributeError" in out and "GB free" in out
     assert code == 0 and "0 FAIL, " in out

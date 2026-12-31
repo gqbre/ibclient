@@ -7,6 +7,7 @@ import os
 import stat
 import subprocess
 import threading
+import urllib.error
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -877,9 +878,13 @@ def test_preflight_warns_when_an_owner_loses_its_stop_quotes():
     assert level == preflight.WARN and "algo:ttr 4 of 5" in text and "orb" not in text
 
 
-def test_preflight_fails_while_the_open_order_list_is_unanswered():
-    base = {"status": "healthy", "ib_connected": True, "mode": "paper_trading", "accounts": ["DU1"]}
-    rows = preflight.check_health({**base, "open_orders": {"unanswered_s": 600}})
-    assert any(level == preflight.FAIL and "open-order list" in text for level, text in rows)
-    rows = preflight.check_health({**base, "open_orders": {"unanswered_s": None}})
-    assert not any("open-order list" in text for _, text in rows)
+def test_preflight_asks_for_the_open_order_list_itself():
+    def silent(url):
+        assert url == "http://b/orders/open"
+        raise urllib.error.HTTPError(url, 504, "Gateway Timeout", None, None)
+
+    [(level, text)] = preflight.check_open_orders("http://b", silent)
+    assert level == preflight.FAIL and "504" in text
+    assert preflight.check_open_orders("http://b", lambda url: {}) == [
+        (preflight.OK, "TWS answers the open-order list")
+    ]

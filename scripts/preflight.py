@@ -4,7 +4,7 @@
 Usage: scripts/preflight.py [--backend URL] [--min-free-gb 10] [--skip-aws]
 Exit status 1 if anything is FAIL (not paper, IB down, disk nearly full); WARN lines need a look.
 
-Checks: /health is paper_trading with a DU account and IB connected; the portfolio holds every
+Checks: TWS answers the open-order list; /health is paper_trading with a DU account and IB connected; the portfolio holds every
 position TWS reports (else /positions answers 503); market data live; every algo
 and recorder that should run is running, not stale and not on an outdated env or older code; the
 dashboard opens, also at the address `tailscale serve` gives the phone; free disk;
@@ -46,6 +46,22 @@ TAILSCALE = ("tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 def get_json(url: str):
     with urllib.request.urlopen(url, timeout=10) as r:
         return json.load(r)
+
+
+def check_open_orders(backend: str, get=get_json) -> list[tuple[str, str]]:
+    """Asks for the open-order list itself: /health only knows of an unanswered one when something
+    else has asked, and closing a position is refused while TWS doesn't answer."""
+    try:
+        get(backend + "/orders/open")
+    except Exception as e:
+        return [
+            (
+                FAIL,
+                f"open-order list not read ({type(e).__name__}: {e}): closing a position is refused "
+                "(cancel-all and close-all still work; restart TWS if it stays)",
+            )
+        ]
+    return [(OK, "TWS answers the open-order list")]
 
 
 def status_of(url: str) -> int | None:
@@ -132,15 +148,6 @@ def check_health(h: dict) -> list[tuple[str, str]]:
                 f"TWS API server version {sv} < {EARLY_SESSION_SERVER_VERSION} (TWS 10.53): overnight "
                 "orders placed 20:00-21:00 ET carry includeEarly and are refused before they are sent; "
                 "update TWS, or set IB_INCLUDE_EARLY=0 and restart the backend and the algos",
-            )
-        )
-    silent = (h.get("open_orders") or {}).get("unanswered_s")
-    if silent is not None:
-        out.append(
-            (
-                FAIL,
-                f"TWS hasn't answered its open-order list for {silent} s: closing a position "
-                "is refused (cancel-all and close-all still work)",
             )
         )
     pf = h.get("portfolio")
@@ -549,6 +556,7 @@ def main() -> int:
     results: list[tuple[str, str]] = []
     try:
         results += check_health(get_json(args.backend + "/health"))
+        results += check_open_orders(args.backend)
         results += check_algos(get_json(args.backend + "/algos/")["data"])
     except Exception as e:  # unreachable backend is the first thing to know
         results.append((FAIL, f"backend {args.backend} not answering: {type(e).__name__}: {e}"))

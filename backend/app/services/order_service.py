@@ -453,9 +453,11 @@ class OrderService:
         try:
             orders = await ib_request(ask(), "open orders", OPEN_ORDERS_TIMEOUT)
         except UpstreamTimeoutError:
-            self._silent_last = clock.monotonic()
-            if self._silent_since is None:
-                self._silent_since = self._silent_last
+            now = clock.monotonic()
+            # a miss long after the last one starts a new count: nobody asked in between
+            if self._silent_since is None or now - self._silent_last > OPEN_ORDERS_SILENT_STALE_S:
+                self._silent_since = now
+            self._silent_last = now
             raise
         self._silent_since = None
         return orders

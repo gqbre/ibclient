@@ -150,14 +150,16 @@ def test_an_unanswered_list_is_reported_until_tws_answers(monkeypatch):
         seen.append(service.open_orders_status())  # counted from the first one unanswered
         now[0] += order_mod.OPEN_ORDERS_SILENT_STALE_S + 1
         seen.append(service.open_orders_status())  # nobody asked since: not known any more
+        await ask()  # hours later: a new count, not one reaching back to the earlier misses
+        seen.append(service.open_orders_status())
         ib.silent = False
-        # it answers the two requests it held first
+        # it answers the three requests it held first
         monkeypatch.setattr(order_mod, "OPEN_ORDERS_TIMEOUT", 1.0)
         await service.all_open_orders()
         seen.append(service.open_orders_status())
         return seen
 
-    assert [s["unanswered_s"] for s in asyncio.run(run())] == [None, 200, None, None]
+    assert [s["unanswered_s"] for s in asyncio.run(run())] == [None, 200, None, 0, None]
     assert service._silent_since is None
 
 
