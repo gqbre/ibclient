@@ -1,0 +1,6 @@
+[
+ "place XYZ STK [] {\"action\": \"BUY\", \"lmtPrice\": \"100.12\", \"ocaType\": \"0\", \"orderRef\": \"algo:top_trade_rate\", \"orderType\": \"LMT\", \"outsideRth\": \"False\", \"tif\": \"DAY\", \"totalQuantity\": \"14\"}",
+ "place XYZ STK [] {\"action\": \"SELL\", \"adjustedOrderType\": \"TRAIL\", \"adjustedStopPrice\": \"100.12\", \"auxPrice\": \"96.12\", \"ocaType\": \"0\", \"orderRef\": \"algo:top_trade_rate\", \"orderType\": \"STP\", \"outsideRth\": \"False\", \"tif\": \"DAY\", \"totalQuantity\": \"14\", \"triggerPrice\": \"104.12\"}",
+ "cancel SELL FIX PEGGED",
+ "place XYZ STK [] {\"action\": \"SELL\", \"ocaType\": \"0\", \"orderRef\": \"algo:top_trade_rate\", \"orderType\": \"MKT\", \"outsideRth\": \"False\", \"tif\": \"DAY\", \"totalQuantity\": \"14\"}"
+]

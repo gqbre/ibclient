@@ -206,6 +206,10 @@ order request of the intraday algos on the three synthetic days and of the daily
 month-end, low close) over five synthetic weeks, and every REST route's and MCP tool's input names. A change meant
 to alter one rewrites them (`UPDATE_BASELINE=1 pytest backend/tests/test_refactor_baseline.py`); read the diff.
 
+`tests/test_order_baseline.py` does the same for the orders of what that baseline doesn't reach (the current
+order-flow, SOXL, top trade rate and news rules, options, the release reader and agent desk): it runs a scenario of
+each part's own tests and compares every order sent with `tests/baseline/orders/`.
+
 Tests write algo ledgers/logs to a temp dir (`conftest.py`): never let a test
 write into the real `backend/algo/logs/` — a real algo would adopt the fake
 positions on restart. `test_repo_hygiene.py` fails if git would commit a

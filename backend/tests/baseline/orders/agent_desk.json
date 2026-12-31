@@ -1,0 +1,5 @@
+[
+ "POST /orders/bracket {\"action\": \"BUY\", \"exit_tif\": \"GTC\", \"limit_price\": 100.11, \"quantity\": 19, \"stop_loss_price\": 96.11, \"symbol\": \"XYZ\", \"wait_fill\": true}",
+ "POST /orders/cancel/2 {}",
+ "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 19, \"stop_price\": 104.0, \"symbol\": \"XYZ\", \"tif\": \"GTC\"}"
+]

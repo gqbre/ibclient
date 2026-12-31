@@ -1,0 +1,4 @@
+[
+ "place XYZ BAG [\"SELL 1\", \"BUY 1\"] {\"action\": \"BUY\", \"lmtPrice\": \"-0.56\", \"ocaType\": \"0\", \"orderRef\": \"algo:option_regime\", \"orderType\": \"LMT\", \"outsideRth\": \"False\", \"tif\": \"DAY\", \"totalQuantity\": \"1\"}",
+ "place XYZ BAG [\"BUY 1\", \"SELL 1\"] {\"action\": \"BUY\", \"lmtPrice\": \"0.02\", \"ocaType\": \"0\", \"orderRef\": \"algo:option_regime\", \"orderType\": \"LMT\", \"outsideRth\": \"False\", \"tif\": \"DAY\", \"totalQuantity\": \"1\"}"
+]
