@@ -118,12 +118,19 @@ class Position:
     native: bool = True  # IB converts the stop to the trail itself
     best: float = 0.0
     last_price: float = 0.0
+    # where the trail starts and what it never goes below: IB's are priced off the entry's limit
+    trigger: float = 0.0
+    floor: float = 0.0
+
+    def __post_init__(self) -> None:
+        self.trigger = self.trigger or self.entry_price + self.adr
+        self.floor = self.floor or self.entry_price
 
     def level(self) -> float:
         """Where the exit order should be, from the best price seen."""
-        if self.best < self.entry_price + self.adr:
+        if self.best < self.trigger:
             return self.stop_price
-        return max(self.stop_price, self.entry_price, self.best - self.adr)
+        return max(self.stop_price, self.floor, self.best - self.adr)
 
 
 class PullbackAlgo:
@@ -137,6 +144,7 @@ class PullbackAlgo:
         self._day: date | None = None
         self._scores: company_score.Scores | None = None
         self._looked: datetime | None = None  # the 5-minute bar last looked at
+        self._ranges: dict[str, tuple[float, float]] = {}
         self._running = False
 
     async def close(self) -> None:
@@ -149,6 +157,7 @@ class PullbackAlgo:
         if self._day == today:
             return
         self._day, self._scores, self._looked = today, None, None
+        self._ranges = {}
         saved = self.day_state.load(today).get("traded")
         self.traded_today = {str(s) for s in saved} if isinstance(saved, list) else set()
 
@@ -237,8 +246,7 @@ class PullbackAlgo:
         contract = await self.ranker._contract(symbol)
         if not contract or contract.get("stockType") not in ("COMMON", "ADR"):
             return
-        today = now_ny().strftime("%Y%m%d")
-        daily = daily_range(await self.backend.history(symbol, "1 day", "2 M", use_rth=True), today)
+        daily = await self._daily(symbol)
         if daily is None or daily[1] < MIN_DOLLAR_VOLUME:
             return
         adr = daily[0]
@@ -251,6 +259,15 @@ class PullbackAlgo:
         if rvol is None or rvol < MIN_RVOL:
             return
         await self._buy(symbol, adr, found.vwap)
+
+    async def _daily(self, symbol: str) -> tuple[float, float] | None:
+        if symbol not in self._ranges:
+            days = await self.backend.history(symbol, "1 day", "2 M", use_rth=True)
+            found = daily_range(days, now_ny().strftime("%Y%m%d"))
+            if found is None:
+                return None
+            self._ranges[symbol] = found
+        return self._ranges[symbol]
 
     @order_work
     async def _buy(self, symbol: str, adr: float, vwap: float) -> None:
@@ -291,6 +308,7 @@ class PullbackAlgo:
         self.active[symbol] = Position(
             symbol, result["filled"], price, adr, stop, now_ny(),
             stop_id=result["stopOrderId"], native=result["native"], best=price, last_price=price,
+            trigger=round(limit + adr, 2), floor=limit,
         )  # fmt: skip
         self.log(f"[{symbol}] filled {result['filled']} @ {price:.2f} | stop @ {stop:.2f}")
 
@@ -394,15 +412,12 @@ class PullbackAlgo:
         self._new_day()
         positions = await self.backend.owned_positions_answered()
         orders = (await self.backend.open_orders_answered()) if positions else []
-        today = now_ny().strftime("%Y%m%d")
         for symbol, item in positions.items():
             shares = int(item.get("position") or 0)
             entry = float(item.get("avgCost") or item.get("marketPrice") or 0.0)
             if shares <= 0 or entry <= 0:
                 continue
-            daily = daily_range(
-                await self.backend.history(symbol, "1 day", "2 M", use_rth=True), today
-            )
+            daily = await self._daily(symbol)
             adr = daily[0] if daily else entry * 0.03
             price = float(item.get("marketPrice") or entry)
             pos = Position(symbol, shares, entry, adr, round(entry - adr, 2), now_ny(),
@@ -414,6 +429,9 @@ class PullbackAlgo:
             else:
                 pos.stop_id = keep.get("orderId")
                 pos.native = is_trail(keep) or bool(keep.get("adjustedStopPrice"))
+                # IB's trigger was priced off the entry's limit, at most this far over the fill
+                pos.floor = float(keep.get("adjustedStopPrice") or entry)
+                pos.trigger = float(keep.get("triggerPrice") or entry * (1 + BUY_THROUGH) + adr)
                 if not is_trail(keep):
                     pos.stop_price = float(keep.get("auxPrice") or pos.stop_price)
             self.active[symbol] = pos
@@ -441,7 +459,7 @@ class PullbackAlgo:
         await self._reconcile()
         self._running = self.ranker._running = True
         self.log(
-            f"algo running: rule=pullback ${NOTIONAL:.0f} a trade, {MAX_TRADES_A_DAY} a day, "
+            f"algo running: rule=pullback sessions=RTH ${NOTIONAL:.0f} a trade, {MAX_TRADES_A_DAY} a day, "
             f"{MAX_POSITIONS} at once, day loss limit {DAILY_LOSS_LIMIT:+.0f}"
         )
 

@@ -131,12 +131,13 @@ ALGOS: list[dict] = [
         "VWAP that turns up, with a stop one daily range away that becomes a trail. Untested "
         "(TTR_RULE=book = the order-book rule).",
         "sessions": ["RTH"],  # default; choose per run (session_env)
-        "configurable_sessions": ["RTH", "EXT", "OVERNIGHT"],
+        "configurable_sessions": ["RTH"],  # the pullback rule trades no other
         "session_env": "TTR_SESSIONS",
         "horizon": "Intraday",
         "run_env": {
             "TTR_RULE": "pullback",  # at the user's request, 2026-12-31
             "TTR_EXCLUDE": PAPER_EXCLUDE,
+            # the three below are read by the order-book rule only (TTR_RULE=book)
             "TTR_DEPTH_LINES": "1",
             "TTR_RECORD_BOOKS": "1",  # the books it really traded on
             # ST10 (the script's default too; passed its forward judge 12-08): close
