@@ -39,7 +39,7 @@ import os
 import re
 from datetime import date, datetime, time, timedelta
 
-from app.core import stop_fills
+from app.core import algo_versions, stop_fills
 from app.core.market_calendar import (
     EARLY_CLOSES,
     EARLY_EXT_POST_CLOSE,
@@ -571,8 +571,11 @@ def build(folder: str, day: str, live: list[dict] | None = None) -> list[dict]:
         by_hand = [t for t in closed if t["by_hand"]]
         net = sum(t["pnl"] for t in closed)
         exp = EXPECTATIONS.get(algo)
-        # Judged only from the expectation's first day on (a changed configuration's own set).
-        since = exp.since if exp else ""
+        # An algo is judged on its current version only (app/core/algo_versions.py), and from the
+        # expectation's first day on: a re-set expectation can start later than the version.
+        version, version_since, version_what = algo_versions.current(algo)
+        current = [t for t in closed if ny_day(t["entry_time"]) >= version_since]
+        since = max(version_since, exp.since if exp else "")
         judged = [t for t in closed if ny_day(t["entry_time"]) >= since]
         totals = {
             "days": len([d for d in days if d >= since]),
@@ -601,6 +604,14 @@ def build(folder: str, day: str, live: list[dict] | None = None) -> list[dict]:
                 # at IBKR Pro Tiered from each fill's liquidity: the live plan, whatever paper billed
                 "net_tiered": round(sum(t.get("pnl_tiered", t["pnl"]) for t in today), 2),
                 "all_net_tiered": round(sum(t.get("pnl_tiered", t["pnl"]) for t in closed), 2),
+                "version": version,
+                "version_since": version_since,
+                "version_what": version_what,
+                "version_trades": len(current),
+                "version_net": round(sum(t["pnl"] for t in current), 2),
+                "version_fees": round(sum(t["fees"] for t in current), 2),
+                "version_net_fixed": round(sum(t.get("pnl_fixed", t["pnl"]) for t in current), 2),
+                "version_net_tiered": round(sum(t.get("pnl_tiered", t["pnl"]) for t in current), 2),
                 "by_hand": len(by_hand),
                 "by_hand_net": round(sum(t["pnl"] for t in by_hand), 2),
                 "open": still_open,
@@ -625,7 +636,13 @@ def format_report(day: str, rows: list[dict], days: int, account: dict | None = 
             continue  # never traded, or test fills only: the page leaves these out too
         lines.append(
             f"  {r['algo']:<22}{r['trades']:>7}{r['net']:>+9.2f}{r['fees']:>8.2f}"
-            f"{len(r['open']):>6}  | {r['all_trades']} trades {r['all_net']:+.2f}"
+            f"{len(r['open']):>6}  | v{r['version']}: {r['version_trades']} trades {r['version_net']:+.2f}"
+            + (
+                f" (older versions: {r['all_trades'] - r['version_trades']} trades "
+                f"{r['all_net'] - r['version_net']:+.2f})"
+                if r["all_trades"] > r["version_trades"]
+                else ""
+            )
             + (f" ({r['by_hand']} closed by hand {r['by_hand_net']:+.2f})" if r["by_hand"] else "")
             + (f" ({r['excluded']} test fill(s) left out)" if r.get("excluded") else "")
         )

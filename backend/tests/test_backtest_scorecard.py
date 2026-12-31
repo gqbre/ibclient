@@ -8,6 +8,7 @@ import pytest
 from backtest import __main__ as cli
 from backtest import reconcile, scorecard
 
+from app.core import algo_versions
 from app.core.market_calendar import NY
 
 
@@ -289,6 +290,7 @@ def test_an_expectation_since_a_day_judges_only_trades_from_it(tmp_path, monkeyp
     """A changed configuration starts its own judge set: trades entered before the
     expectation's `since` and the days before it leave the checks (12-04: ofi's 61 XLF
     trades were pooled with its 125 SOXX ones against an XLF expectation)."""
+    monkeypatch.delitem(algo_versions.VERSIONS, "orb")  # these days are before its current version
     folder = str(tmp_path)
     old = [  # 40 losing trades on 12-01, before the change
         f
