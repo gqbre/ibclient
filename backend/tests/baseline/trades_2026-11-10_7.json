@@ -1,687 +1,856 @@
 {
- "gap_continuation": [],
- "orb": [
-  {
-   "entry": [
-    "2026-11-10T14:45:40+00:00",
-    16.11
-   ],
-   "exit": [
-    "2026-11-10T14:58:06+00:00",
-    16.0,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 92,
-   "side": "long",
-   "symbol": "QQQ"
-  },
-  {
-   "entry": [
-    "2026-11-10T14:57:30+00:00",
-    371.61
-   ],
-   "exit": [
-    "2026-11-10T20:50:05+00:00",
-    389.11,
-    "TRAIL"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "TSLA"
-  }
- ],
- "order_flow_imbalance": [
-  {
-   "entry": [
-    "2026-11-10T16:43:44+00:00",
-    144.37
-   ],
-   "exit": [
-    "2026-11-10T16:44:04+00:00",
-    144.28,
-    "LMT"
-   ],
-   "fees": 2.0,
-   "shares": 34,
-   "side": "long",
-   "symbol": "SPY"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:00:50+00:00",
-    143.21
-   ],
-   "exit": [
-    "2026-11-10T17:01:05+00:00",
-    143.13,
-    "LMT"
-   ],
-   "fees": 2.0,
-   "shares": 34,
-   "side": "long",
-   "symbol": "SPY"
-  }
- ],
- "soxl_soxs": [],
- "top_trade_rate": [
-  {
-   "entry": [
-    "2026-11-10T14:34:29+00:00",
-    184.06
-   ],
-   "exit": [
-    "2026-11-10T14:37:26+00:00",
-    184.56,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 6,
-   "side": "long",
-   "symbol": "SOXL"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:14:24+00:00",
-    169.37
-   ],
-   "exit": [
-    "2026-11-10T15:16:12+00:00",
-    169.8,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "BBB"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:17:04+00:00",
-    370.43
-   ],
-   "exit": [
-    "2026-11-10T15:23:34+00:00",
-    371.43,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:34:44+00:00",
-    182.35
-   ],
-   "exit": [
-    "2026-11-10T15:41:28+00:00",
-    182.81,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 5,
-   "side": "long",
-   "symbol": "SOXS"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:20:16+00:00",
-    146.06
-   ],
-   "exit": [
-    "2026-11-10T15:42:12+00:00",
-    144.29,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 6,
-   "side": "long",
-   "symbol": "SPY"
-  },
-  {
-   "entry": [
-    "2026-11-10T14:55:14+00:00",
-    85.84
-   ],
-   "exit": [
-    "2026-11-10T15:51:09+00:00",
-    85.2,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 16,
-   "side": "long",
-   "symbol": "AAA"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:15:08+00:00",
-    284.76
-   ],
-   "exit": [
-    "2026-11-10T15:56:19+00:00",
-    285.47,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "META"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:49:14+00:00",
-    182.8
-   ],
-   "exit": [
-    "2026-11-10T16:03:18+00:00",
-    183.19,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXL"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:51:05+00:00",
-    168.98
-   ],
-   "exit": [
-    "2026-11-10T16:15:13+00:00",
-    169.37,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 6,
-   "side": "long",
-   "symbol": "BBB"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:48:08+00:00",
-    269.27
-   ],
-   "exit": [
-    "2026-11-10T16:15:23+00:00",
-    266.04,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "AMD"
-  },
-  {
-   "entry": [
-    "2026-11-10T15:47:42+00:00",
-    182.73
-   ],
-   "exit": [
-    "2026-11-10T16:16:56+00:00",
-    183.29,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 6,
-   "side": "long",
-   "symbol": "SOXS"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:17:19+00:00",
-    370.98
-   ],
-   "exit": [
-    "2026-11-10T16:18:34+00:00",
-    371.9,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:29:48+00:00",
-    29.4
-   ],
-   "exit": [
-    "2026-11-10T16:32:25+00:00",
-    29.49,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 36,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:36:07+00:00",
-    142.96
-   ],
-   "exit": [
-    "2026-11-10T16:36:55+00:00",
-    143.4,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 7,
-   "side": "long",
-   "symbol": "SPY"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:47:52+00:00",
-    29.09
-   ],
-   "exit": [
-    "2026-11-10T16:50:58+00:00",
-    29.2,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 33,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:39:22+00:00",
-    184.67
-   ],
-   "exit": [
-    "2026-11-10T16:57:02+00:00",
-    184.95,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXS"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:37:35+00:00",
-    183.89
-   ],
-   "exit": [
-    "2026-11-10T17:04:10+00:00",
-    182.59,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXL"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:50:14+00:00",
-    168.91
-   ],
-   "exit": [
-    "2026-11-10T17:06:06+00:00",
-    169.24,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 7,
-   "side": "long",
-   "symbol": "BBB"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:43:35+00:00",
-    374.85
-   ],
-   "exit": [
-    "2026-11-10T17:07:31+00:00",
-    375.58,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:08:18+00:00",
-    262.57
-   ],
-   "exit": [
-    "2026-11-10T17:12:04+00:00",
-    263.31,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "AMD"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:27:23+00:00",
-    168.41
-   ],
-   "exit": [
-    "2026-11-10T17:34:47+00:00",
-    168.74,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 7,
-   "side": "long",
-   "symbol": "BBB"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:45:19+00:00",
-    168.98
-   ],
-   "exit": [
-    "2026-11-10T17:46:19+00:00",
-    169.36,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "BBB"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:19:54+00:00",
-    376.75
-   ],
-   "exit": [
-    "2026-11-10T18:06:37+00:00",
-    380.44,
-    "TRAIL"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:55:54+00:00",
-    185.68
-   ],
-   "exit": [
-    "2026-11-10T18:07:48+00:00",
-    186.16,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXS"
-  },
-  {
-   "entry": [
-    "2026-11-10T17:38:42+00:00",
-    260.03
-   ],
-   "exit": [
-    "2026-11-10T18:08:43+00:00",
-    257.64,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "AMD"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:07:43+00:00",
-    183.14
-   ],
-   "exit": [
-    "2026-11-10T18:08:58+00:00",
-    183.58,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXL"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:12:05+00:00",
-    382.41
-   ],
-   "exit": [
-    "2026-11-10T18:15:30+00:00",
-    383.51,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:14:39+00:00",
-    28.68
-   ],
-   "exit": [
-    "2026-11-10T18:19:06+00:00",
-    28.42,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 40,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:19:22+00:00",
-    254.37
-   ],
-   "exit": [
-    "2026-11-10T18:38:03+00:00",
-    251.76,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "AMD"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:30:06+00:00",
-    28.16
-   ],
-   "exit": [
-    "2026-11-10T18:43:23+00:00",
-    27.93,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 46,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:25:38+00:00",
-    384.01
-   ],
-   "exit": [
-    "2026-11-10T18:47:37+00:00",
-    385.12,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:41:20+00:00",
-    183.24
-   ],
-   "exit": [
-    "2026-11-10T18:56:25+00:00",
-    181.89,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 8,
-   "side": "long",
-   "symbol": "SOXL"
-  },
-  {
-   "entry": [
-    "2026-11-10T19:09:15+00:00",
-    27.65
-   ],
-   "exit": [
-    "2026-11-10T19:10:11+00:00",
-    27.71,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 41,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T19:53:55+00:00",
-    187.11
-   ],
-   "exit": [
-    "2026-11-10T20:03:27+00:00",
-    187.74,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 5,
-   "side": "long",
-   "symbol": "SOXS"
-  },
-  {
-   "entry": [
-    "2026-11-10T18:52:59+00:00",
-    283.09
-   ],
-   "exit": [
-    "2026-11-10T20:09:14+00:00",
-    281.03,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 5,
-   "side": "long",
-   "symbol": "META"
-  },
-  {
-   "entry": [
-    "2026-11-10T19:28:04+00:00",
-    27.57
-   ],
-   "exit": [
-    "2026-11-10T20:14:16+00:00",
-    27.24,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 33,
-   "side": "long",
-   "symbol": "NVDA"
-  },
-  {
-   "entry": [
-    "2026-11-10T20:12:23+00:00",
-    389.87
-   ],
-   "exit": [
-    "2026-11-10T20:41:03+00:00",
-    390.62,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 3,
-   "side": "long",
-   "symbol": "TSLA"
-  },
-  {
-   "entry": [
-    "2026-11-10T20:23:42+00:00",
-    281.31
-   ],
-   "exit": [
-    "2026-11-10T20:55:04+00:00",
-    285.28,
-    "MKT"
-   ],
-   "fees": 2.0,
-   "shares": 4,
-   "side": "long",
-   "symbol": "META"
-  }
- ],
- "vwap_reversion": [
-  {
-   "entry": [
-    "2026-11-10T15:00:10+00:00",
-    145.63
-   ],
-   "exit": [
-    "2026-11-10T15:04:07+00:00",
-    146.11,
-    "STP"
-   ],
-   "fees": 2.0,
-   "shares": 34,
-   "side": "short",
-   "symbol": "SPY"
-  },
-  {
-   "entry": [
-    "2026-11-10T16:00:10+00:00",
-    143.02
-   ],
-   "exit": [
-    "2026-11-10T20:55:04+00:00",
-    134.73,
-    "LMT"
-   ],
-   "fees": 2.0,
-   "shares": 34,
-   "side": "short",
-   "symbol": "SPY"
-  },
-  {
-   "entry": [
-    "2026-11-10T20:00:13+00:00",
-    15.14
-   ],
-   "exit": [
-    "2026-11-10T20:55:04+00:00",
-    15.08,
-    "LMT"
-   ],
-   "fees": 3.3,
-   "shares": 330,
-   "side": "short",
-   "symbol": "QQQ"
-  }
- ]
+ "gap_continuation": {
+  "requests": [],
+  "trades": []
+ },
+ "orb": {
+  "requests": [
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 16.13, \"quantity\": 92, \"stop_loss_price\": 16.0, \"symbol\": \"QQQ\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 371.98, \"quantity\": 4, \"stop_loss_price\": 368.64, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/cancel/2 {}",
+   "POST /orders/cancel/4 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 4, \"stop_price\": 372.21, \"symbol\": \"TSLA\"}",
+   "POST /orders/cancel/5 {}",
+   "POST /orders/trailing-stop {\"action\": \"SELL\", \"quantity\": 4, \"symbol\": \"TSLA\", \"trailing_percent\": 0.8}",
+   "POST /orders/cancel/6 {}"
+  ],
+  "trades": [
+   {
+    "entry": [
+     "2026-11-10T14:45:40+00:00",
+     16.11
+    ],
+    "exit": [
+     "2026-11-10T14:58:06+00:00",
+     16.0,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 92,
+    "side": "long",
+    "symbol": "QQQ"
+   },
+   {
+    "entry": [
+     "2026-11-10T14:57:30+00:00",
+     371.61
+    ],
+    "exit": [
+     "2026-11-10T20:50:05+00:00",
+     389.11,
+     "TRAIL"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "TSLA"
+   }
+  ]
+ },
+ "order_flow_imbalance": {
+  "requests": [
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 144.4, \"quantity\": 34, \"stop_loss_price\": 143.97, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/2 {}",
+   "POST /orders/limit {\"action\": \"SELL\", \"limit_price\": 144.25, \"quantity\": 34, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 143.24, \"quantity\": 34, \"stop_loss_price\": 142.81, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/5 {}",
+   "POST /orders/limit {\"action\": \"SELL\", \"limit_price\": 143.1, \"quantity\": 34, \"symbol\": \"SPY\", \"wait_fill\": true}"
+  ],
+  "trades": [
+   {
+    "entry": [
+     "2026-11-10T16:43:44+00:00",
+     144.37
+    ],
+    "exit": [
+     "2026-11-10T16:44:04+00:00",
+     144.28,
+     "LMT"
+    ],
+    "fees": 2.0,
+    "shares": 34,
+    "side": "long",
+    "symbol": "SPY"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:00:50+00:00",
+     143.21
+    ],
+    "exit": [
+     "2026-11-10T17:01:05+00:00",
+     143.13,
+     "LMT"
+    ],
+    "fees": 2.0,
+    "shares": 34,
+    "side": "long",
+    "symbol": "SPY"
+   }
+  ]
+ },
+ "soxl_soxs": {
+  "requests": [],
+  "trades": []
+ },
+ "top_trade_rate": {
+  "requests": [
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 184.24, \"oca_type\": 2, \"quantity\": 6, \"stop_adjust_stop_price\": 184.64, \"stop_adjust_trigger_price\": 184.73, \"stop_loss_price\": 182.51, \"symbol\": \"SOXL\", \"wait_fill\": true}",
+   "POST /orders/cancel/2 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 85.93, \"oca_type\": 2, \"quantity\": 16, \"stop_adjust_stop_price\": 86.09, \"stop_adjust_trigger_price\": 86.13, \"stop_loss_price\": 85.22, \"symbol\": \"AAA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 169.54, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 169.85, \"stop_adjust_trigger_price\": 169.92, \"stop_loss_price\": 168.05, \"symbol\": \"BBB\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 285.01, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 285.77, \"stop_adjust_trigger_price\": 285.94, \"stop_loss_price\": 281.58, \"symbol\": \"META\", \"wait_fill\": true}",
+   "POST /orders/cancel/6 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 370.8, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 371.58, \"stop_adjust_trigger_price\": 371.78, \"stop_loss_price\": 366.89, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 146.21, \"oca_type\": 2, \"quantity\": 6, \"stop_adjust_stop_price\": 146.59, \"stop_adjust_trigger_price\": 146.69, \"stop_loss_price\": 144.31, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/10 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 182.53, \"oca_type\": 2, \"quantity\": 5, \"stop_adjust_stop_price\": 183.02, \"stop_adjust_trigger_price\": 183.14, \"stop_loss_price\": 180.15, \"symbol\": \"SOXS\", \"wait_fill\": true}",
+   "POST /orders/cancel/14 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 5, \"stop_price\": 182.84, \"symbol\": \"SOXS\"}",
+   "POST /orders/cancel/15 {}",
+   "POST /orders/cancel/12 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 182.91, \"oca_type\": 2, \"quantity\": 6, \"stop_adjust_stop_price\": 183.32, \"stop_adjust_trigger_price\": 183.42, \"stop_loss_price\": 180.93, \"symbol\": \"SOXS\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 269.54, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 270.3, \"stop_adjust_trigger_price\": 270.47, \"stop_loss_price\": 266.07, \"symbol\": \"AMD\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 182.98, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 183.29, \"stop_adjust_trigger_price\": 183.36, \"stop_loss_price\": 181.5, \"symbol\": \"SOXL\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 169.15, \"oca_type\": 2, \"quantity\": 6, \"stop_adjust_stop_price\": 169.55, \"stop_adjust_trigger_price\": 169.64, \"stop_loss_price\": 167.41, \"symbol\": \"BBB\", \"wait_fill\": true}",
+   "POST /orders/cancel/4 {}",
+   "POST /orders/cancel/8 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 285.52, \"symbol\": \"META\"}",
+   "POST /orders/cancel/24 {}",
+   "POST /orders/cancel/21 {}",
+   "POST /orders/cancel/23 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 6, \"stop_price\": 169.38, \"symbol\": \"BBB\"}",
+   "POST /orders/cancel/25 {}",
+   "POST /orders/cancel/19 {}",
+   "POST /orders/cancel/17 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 371.35, \"oca_type\": 2, \"quantity\": 4, \"stop_adjust_stop_price\": 371.98, \"stop_adjust_trigger_price\": 372.13, \"stop_loss_price\": 368.38, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/cancel/27 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 29.43, \"oca_type\": 2, \"quantity\": 36, \"stop_adjust_stop_price\": 29.5, \"stop_adjust_trigger_price\": 29.52, \"stop_loss_price\": 29.1, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/cancel/29 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 143.1, \"oca_type\": 2, \"quantity\": 7, \"stop_adjust_stop_price\": 143.46, \"stop_adjust_trigger_price\": 143.54, \"stop_loss_price\": 141.48, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/31 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 184.07, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 184.39, \"stop_adjust_trigger_price\": 184.46, \"stop_loss_price\": 182.6, \"symbol\": \"SOXL\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 184.85, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 185.17, \"stop_adjust_trigger_price\": 185.24, \"stop_loss_price\": 183.37, \"symbol\": \"SOXS\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 375.23, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 375.99, \"stop_adjust_trigger_price\": 376.15, \"stop_loss_price\": 372.1, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 29.12, \"oca_type\": 2, \"quantity\": 33, \"stop_adjust_stop_price\": 29.2, \"stop_adjust_trigger_price\": 29.22, \"stop_loss_price\": 28.76, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 169.08, \"oca_type\": 2, \"quantity\": 7, \"stop_adjust_stop_price\": 169.43, \"stop_adjust_trigger_price\": 169.51, \"stop_loss_price\": 167.54, \"symbol\": \"BBB\", \"wait_fill\": true}",
+   "POST /orders/cancel/39 {}",
+   "POST /orders/cancel/35 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 8, \"stop_price\": 184.99, \"symbol\": \"SOXS\"}",
+   "POST /orders/cancel/42 {}",
+   "POST /orders/cancel/33 {}",
+   "POST /orders/cancel/41 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 7, \"stop_price\": 169.26, \"symbol\": \"BBB\"}",
+   "POST /orders/cancel/43 {}",
+   "POST /orders/cancel/37 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 375.61, \"symbol\": \"TSLA\"}",
+   "POST /orders/cancel/44 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 262.83, \"oca_type\": 2, \"quantity\": 4, \"stop_adjust_stop_price\": 263.41, \"stop_adjust_trigger_price\": 263.54, \"stop_loss_price\": 260.24, \"symbol\": \"AMD\", \"wait_fill\": true}",
+   "POST /orders/cancel/46 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 377.13, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 377.95, \"stop_adjust_trigger_price\": 378.1, \"stop_loss_price\": 374.11, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/cancel/48 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 377.57, \"symbol\": \"TSLA\"}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 168.58, \"oca_type\": 2, \"quantity\": 7, \"stop_adjust_stop_price\": 168.92, \"stop_adjust_trigger_price\": 169.0, \"stop_loss_price\": 167.06, \"symbol\": \"BBB\", \"wait_fill\": true}",
+   "POST /orders/cancel/51 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 7, \"stop_price\": 168.75, \"symbol\": \"BBB\"}",
+   "POST /orders/cancel/52 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 260.29, \"oca_type\": 2, \"quantity\": 4, \"stop_adjust_stop_price\": 260.88, \"stop_adjust_trigger_price\": 261.01, \"stop_loss_price\": 257.68, \"symbol\": \"AMD\", \"wait_fill\": true}",
+   "POST /orders/cancel/49 {}",
+   "POST /orders/trailing-stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 377.57, \"symbol\": \"TSLA\", \"trailing_percent\": 0.5}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 169.11, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 169.42, \"stop_adjust_trigger_price\": 169.49, \"stop_loss_price\": 167.63, \"symbol\": \"BBB\", \"wait_fill\": true}",
+   "POST /orders/cancel/57 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 185.87, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 186.19, \"stop_adjust_trigger_price\": 186.26, \"stop_loss_price\": 184.38, \"symbol\": \"SOXS\", \"wait_fill\": true}",
+   "POST /orders/cancel/55 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 183.32, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 183.65, \"stop_adjust_trigger_price\": 183.72, \"stop_loss_price\": 181.85, \"symbol\": \"SOXL\", \"wait_fill\": true}",
+   "POST /orders/cancel/59 {}",
+   "POST /orders/cancel/54 {}",
+   "POST /orders/cancel/61 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 382.79, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 383.57, \"stop_adjust_trigger_price\": 383.72, \"stop_loss_price\": 379.73, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 28.71, \"oca_type\": 2, \"quantity\": 40, \"stop_adjust_stop_price\": 28.78, \"stop_adjust_trigger_price\": 28.79, \"stop_loss_price\": 28.42, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/cancel/63 {}",
+   "POST /orders/cancel/65 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 254.62, \"oca_type\": 2, \"quantity\": 4, \"stop_adjust_stop_price\": 255.21, \"stop_adjust_trigger_price\": 255.35, \"stop_loss_price\": 251.87, \"symbol\": \"AMD\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 384.39, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 385.18, \"stop_adjust_trigger_price\": 385.33, \"stop_loss_price\": 381.31, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 28.19, \"oca_type\": 2, \"quantity\": 46, \"stop_adjust_stop_price\": 28.25, \"stop_adjust_trigger_price\": 28.26, \"stop_loss_price\": 27.93, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/cancel/67 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 183.42, \"oca_type\": 2, \"quantity\": 8, \"stop_adjust_stop_price\": 183.74, \"stop_adjust_trigger_price\": 183.81, \"stop_loss_price\": 181.92, \"symbol\": \"SOXL\", \"wait_fill\": true}",
+   "POST /orders/cancel/71 {}",
+   "POST /orders/cancel/69 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 283.37, \"oca_type\": 2, \"quantity\": 5, \"stop_adjust_stop_price\": 283.88, \"stop_adjust_trigger_price\": 283.99, \"stop_loss_price\": 281.1, \"symbol\": \"META\", \"wait_fill\": true}",
+   "POST /orders/cancel/73 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 27.69, \"oca_type\": 2, \"quantity\": 41, \"stop_adjust_stop_price\": 27.75, \"stop_adjust_trigger_price\": 27.76, \"stop_loss_price\": 27.4, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/cancel/77 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 41, \"stop_price\": 27.71, \"symbol\": \"NVDA\"}",
+   "POST /orders/cancel/78 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 27.6, \"oca_type\": 2, \"quantity\": 33, \"stop_adjust_stop_price\": 27.68, \"stop_adjust_trigger_price\": 27.7, \"stop_loss_price\": 27.24, \"symbol\": \"NVDA\", \"wait_fill\": true}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 187.3, \"oca_type\": 2, \"quantity\": 5, \"stop_adjust_stop_price\": 187.77, \"stop_adjust_trigger_price\": 187.87, \"stop_loss_price\": 185.21, \"symbol\": \"SOXS\", \"wait_fill\": true}",
+   "POST /orders/cancel/82 {}",
+   "POST /orders/cancel/75 {}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 390.31, \"oca_type\": 2, \"quantity\": 3, \"stop_adjust_stop_price\": 391.11, \"stop_adjust_trigger_price\": 391.28, \"stop_loss_price\": 386.94, \"symbol\": \"TSLA\", \"wait_fill\": true}",
+   "POST /orders/cancel/80 {}",
+   "POST /orders/cancel/84 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 390.67, \"symbol\": \"TSLA\"}",
+   "POST /orders/bracket {\"action\": \"BUY\", \"limit_price\": 281.59, \"oca_type\": 2, \"quantity\": 4, \"stop_adjust_stop_price\": 282.22, \"stop_adjust_trigger_price\": 282.36, \"stop_loss_price\": 278.71, \"symbol\": \"META\", \"wait_fill\": true}",
+   "POST /orders/cancel/85 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 3, \"stop_price\": 390.71, \"symbol\": \"TSLA\"}",
+   "POST /orders/cancel/87 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 4, \"stop_price\": 281.94, \"symbol\": \"META\"}",
+   "POST /orders/cancel/89 {}",
+   "POST /orders/stop {\"action\": \"SELL\", \"quantity\": 4, \"stop_price\": 282.03, \"symbol\": \"META\"}",
+   "POST /orders/cancel/88 {}",
+   "POST /orders/cancel/90 {}",
+   "POST /positions/close/META {\"shares\": 4}"
+  ],
+  "trades": [
+   {
+    "entry": [
+     "2026-11-10T14:34:29+00:00",
+     184.06
+    ],
+    "exit": [
+     "2026-11-10T14:37:26+00:00",
+     184.56,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 6,
+    "side": "long",
+    "symbol": "SOXL"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:14:24+00:00",
+     169.37
+    ],
+    "exit": [
+     "2026-11-10T15:16:12+00:00",
+     169.8,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "BBB"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:17:04+00:00",
+     370.43
+    ],
+    "exit": [
+     "2026-11-10T15:23:34+00:00",
+     371.43,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:34:44+00:00",
+     182.35
+    ],
+    "exit": [
+     "2026-11-10T15:41:28+00:00",
+     182.81,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 5,
+    "side": "long",
+    "symbol": "SOXS"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:20:16+00:00",
+     146.06
+    ],
+    "exit": [
+     "2026-11-10T15:42:12+00:00",
+     144.29,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 6,
+    "side": "long",
+    "symbol": "SPY"
+   },
+   {
+    "entry": [
+     "2026-11-10T14:55:14+00:00",
+     85.84
+    ],
+    "exit": [
+     "2026-11-10T15:51:09+00:00",
+     85.2,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 16,
+    "side": "long",
+    "symbol": "AAA"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:15:08+00:00",
+     284.76
+    ],
+    "exit": [
+     "2026-11-10T15:56:19+00:00",
+     285.47,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "META"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:49:14+00:00",
+     182.8
+    ],
+    "exit": [
+     "2026-11-10T16:03:18+00:00",
+     183.19,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXL"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:51:05+00:00",
+     168.98
+    ],
+    "exit": [
+     "2026-11-10T16:15:13+00:00",
+     169.37,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 6,
+    "side": "long",
+    "symbol": "BBB"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:48:08+00:00",
+     269.27
+    ],
+    "exit": [
+     "2026-11-10T16:15:23+00:00",
+     266.04,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "AMD"
+   },
+   {
+    "entry": [
+     "2026-11-10T15:47:42+00:00",
+     182.73
+    ],
+    "exit": [
+     "2026-11-10T16:16:56+00:00",
+     183.29,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 6,
+    "side": "long",
+    "symbol": "SOXS"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:17:19+00:00",
+     370.98
+    ],
+    "exit": [
+     "2026-11-10T16:18:34+00:00",
+     371.9,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:29:48+00:00",
+     29.4
+    ],
+    "exit": [
+     "2026-11-10T16:32:25+00:00",
+     29.49,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 36,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:36:07+00:00",
+     142.96
+    ],
+    "exit": [
+     "2026-11-10T16:36:55+00:00",
+     143.4,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 7,
+    "side": "long",
+    "symbol": "SPY"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:47:52+00:00",
+     29.09
+    ],
+    "exit": [
+     "2026-11-10T16:50:58+00:00",
+     29.2,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 33,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:39:22+00:00",
+     184.67
+    ],
+    "exit": [
+     "2026-11-10T16:57:02+00:00",
+     184.95,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXS"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:37:35+00:00",
+     183.89
+    ],
+    "exit": [
+     "2026-11-10T17:04:10+00:00",
+     182.59,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXL"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:50:14+00:00",
+     168.91
+    ],
+    "exit": [
+     "2026-11-10T17:06:06+00:00",
+     169.24,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 7,
+    "side": "long",
+    "symbol": "BBB"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:43:35+00:00",
+     374.85
+    ],
+    "exit": [
+     "2026-11-10T17:07:31+00:00",
+     375.58,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:08:18+00:00",
+     262.57
+    ],
+    "exit": [
+     "2026-11-10T17:12:04+00:00",
+     263.31,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "AMD"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:27:23+00:00",
+     168.41
+    ],
+    "exit": [
+     "2026-11-10T17:34:47+00:00",
+     168.74,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 7,
+    "side": "long",
+    "symbol": "BBB"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:45:19+00:00",
+     168.98
+    ],
+    "exit": [
+     "2026-11-10T17:46:19+00:00",
+     169.36,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "BBB"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:19:54+00:00",
+     376.75
+    ],
+    "exit": [
+     "2026-11-10T18:06:37+00:00",
+     380.44,
+     "TRAIL"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:55:54+00:00",
+     185.68
+    ],
+    "exit": [
+     "2026-11-10T18:07:48+00:00",
+     186.16,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXS"
+   },
+   {
+    "entry": [
+     "2026-11-10T17:38:42+00:00",
+     260.03
+    ],
+    "exit": [
+     "2026-11-10T18:08:43+00:00",
+     257.64,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "AMD"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:07:43+00:00",
+     183.14
+    ],
+    "exit": [
+     "2026-11-10T18:08:58+00:00",
+     183.58,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXL"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:12:05+00:00",
+     382.41
+    ],
+    "exit": [
+     "2026-11-10T18:15:30+00:00",
+     383.51,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:14:39+00:00",
+     28.68
+    ],
+    "exit": [
+     "2026-11-10T18:19:06+00:00",
+     28.42,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 40,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:19:22+00:00",
+     254.37
+    ],
+    "exit": [
+     "2026-11-10T18:38:03+00:00",
+     251.76,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "AMD"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:30:06+00:00",
+     28.16
+    ],
+    "exit": [
+     "2026-11-10T18:43:23+00:00",
+     27.93,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 46,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:25:38+00:00",
+     384.01
+    ],
+    "exit": [
+     "2026-11-10T18:47:37+00:00",
+     385.12,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:41:20+00:00",
+     183.24
+    ],
+    "exit": [
+     "2026-11-10T18:56:25+00:00",
+     181.89,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 8,
+    "side": "long",
+    "symbol": "SOXL"
+   },
+   {
+    "entry": [
+     "2026-11-10T19:09:15+00:00",
+     27.65
+    ],
+    "exit": [
+     "2026-11-10T19:10:11+00:00",
+     27.71,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 41,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T19:53:55+00:00",
+     187.11
+    ],
+    "exit": [
+     "2026-11-10T20:03:27+00:00",
+     187.74,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 5,
+    "side": "long",
+    "symbol": "SOXS"
+   },
+   {
+    "entry": [
+     "2026-11-10T18:52:59+00:00",
+     283.09
+    ],
+    "exit": [
+     "2026-11-10T20:09:14+00:00",
+     281.03,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 5,
+    "side": "long",
+    "symbol": "META"
+   },
+   {
+    "entry": [
+     "2026-11-10T19:28:04+00:00",
+     27.57
+    ],
+    "exit": [
+     "2026-11-10T20:14:16+00:00",
+     27.24,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 33,
+    "side": "long",
+    "symbol": "NVDA"
+   },
+   {
+    "entry": [
+     "2026-11-10T20:12:23+00:00",
+     389.87
+    ],
+    "exit": [
+     "2026-11-10T20:41:03+00:00",
+     390.62,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 3,
+    "side": "long",
+    "symbol": "TSLA"
+   },
+   {
+    "entry": [
+     "2026-11-10T20:23:42+00:00",
+     281.31
+    ],
+    "exit": [
+     "2026-11-10T20:55:04+00:00",
+     285.28,
+     "MKT"
+    ],
+    "fees": 2.0,
+    "shares": 4,
+    "side": "long",
+    "symbol": "META"
+   }
+  ]
+ },
+ "vwap_reversion": {
+  "requests": [
+   "POST /orders/bracket {\"action\": \"SELL\", \"limit_price\": 145.56, \"quantity\": 34, \"stop_loss_price\": 146.06, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/2 {}",
+   "POST /orders/bracket {\"action\": \"SELL\", \"limit_price\": 142.95, \"quantity\": 34, \"stop_loss_price\": 145.66, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/4 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 145.16, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/5 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 144.91, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/6 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 144.57, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/7 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 144.21, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/8 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 143.83, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/9 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 143.35, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/10 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 142.84, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/11 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 142.12, \"symbol\": \"SPY\"}",
+   "POST /orders/bracket {\"action\": \"SELL\", \"limit_price\": 15.13, \"quantity\": 330, \"stop_loss_price\": 15.75, \"symbol\": \"QQQ\", \"wait_fill\": true}",
+   "POST /orders/cancel/12 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 34, \"stop_price\": 141.3, \"symbol\": \"SPY\"}",
+   "POST /orders/cancel/14 {}",
+   "POST /orders/stop {\"action\": \"BUY\", \"quantity\": 330, \"stop_price\": 15.69, \"symbol\": \"QQQ\"}",
+   "POST /orders/cancel/15 {}",
+   "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 134.83, \"quantity\": 34, \"symbol\": \"SPY\", \"wait_fill\": true}",
+   "POST /orders/cancel/16 {}",
+   "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 15.09, \"quantity\": 330, \"symbol\": \"QQQ\", \"wait_fill\": true}"
+  ],
+  "trades": [
+   {
+    "entry": [
+     "2026-11-10T15:00:10+00:00",
+     145.63
+    ],
+    "exit": [
+     "2026-11-10T15:04:07+00:00",
+     146.11,
+     "STP"
+    ],
+    "fees": 2.0,
+    "shares": 34,
+    "side": "short",
+    "symbol": "SPY"
+   },
+   {
+    "entry": [
+     "2026-11-10T16:00:10+00:00",
+     143.02
+    ],
+    "exit": [
+     "2026-11-10T20:55:04+00:00",
+     134.73,
+     "LMT"
+    ],
+    "fees": 2.0,
+    "shares": 34,
+    "side": "short",
+    "symbol": "SPY"
+   },
+   {
+    "entry": [
+     "2026-11-10T20:00:13+00:00",
+     15.14
+    ],
+    "exit": [
+     "2026-11-10T20:55:04+00:00",
+     15.08,
+     "LMT"
+    ],
+    "fees": 3.3,
+    "shares": 330,
+    "side": "short",
+    "symbol": "QQQ"
+   }
+  ]
+ }
 }
