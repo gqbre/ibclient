@@ -2,6 +2,7 @@ import asyncio
 import logging
 
 from ib_async import LimitOrder, MarketOrder, Order, StopLimitOrder, StopOrder
+from ib_async._requests import SingletonKey  # no public way to drop a lost answer
 
 from app.core import arrivals, clock, day_loss, market_calendar, routing, stop_fills
 from app.core.config import get_quick_order_amount
@@ -26,6 +27,8 @@ log = logging.getLogger(__name__)
 WAIT_FILL_TIMEOUT = 20.0
 WAIT_FILL_POLL = 0.15
 OPEN_ORDERS_TIMEOUT = 5.0
+# s of an unanswered open-order list, with TWS answering otherwise, before its answer counts as lost
+OPEN_ORDERS_LOST_S = 30.0
 # s: an unanswered streak nobody has added to for this long is no longer reported
 OPEN_ORDERS_SILENT_STALE_S = 300.0
 
@@ -458,6 +461,17 @@ class OrderService:
             if self._silent_since is None or now - self._silent_last > OPEN_ORDERS_SILENT_STALE_S:
                 self._silent_since = now
             self._silent_last = now
+            if now - self._silent_since >= OPEN_ORDERS_LOST_S and ib_connection.responsive:
+                wrapper = getattr(ib, "wrapper", None)
+                # TWS answers everything else: the answer was lost (2026-12-31, a dropped
+                # server link), and ib_async hands each later one to the request still
+                # expecting it, for ever while we keep asking. Stop expecting it.
+                if wrapper is not None:
+                    wrapper.requests.withdraw(SingletonKey("openOrders"))
+                log.warning(
+                    "open orders unanswered for %.0f s: no longer expecting the lost answer",
+                    now - self._silent_since,
+                )
             raise
         self._silent_since = None
         return orders
