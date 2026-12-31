@@ -14,11 +14,12 @@ simulated: article bodies, options, order flow and RVOL (404).
 import asyncio
 import random
 from datetime import datetime
+from types import SimpleNamespace
 
 import httpx
 from pydantic import ValidationError
 
-from app.core import allocator, clock
+from app.core import allocator, clock, order_flow
 from app.core.errors import AppError
 from app.core.market_calendar import NY, session, sessions_before
 from app.core.ticks import round_to_tick
@@ -287,6 +288,8 @@ class SimBackend:
             return self.market.store.contract(symbol)
         if what == "ssr":
             return self._ssr(symbol, now)
+        if what == "rvol":
+            return self._rvol(symbol, _flag(params.get("use_rth"), True), now)
         if what == "history":
             return self.market.history(
                 symbol,
@@ -317,6 +320,18 @@ class SimBackend:
         state = allocator.classify(*closes, sessions_before(day, allocator.RATIO_DAYS))
         size = allocator.size(key, self.sizing, state, {})
         return {"size": size, "why": f"market {state or 'state unknown'}"}
+
+    def _rvol(self, symbol: str, use_rth: bool, now: float) -> dict:
+        """Today's volume to now against the same time on the earlier days of a week, as live."""
+        bars = self.market.history(symbol, "1 min", "1 W", use_rth, now)
+        seen = [
+            SimpleNamespace(date=datetime.fromisoformat(str(b["date"])), volume=b["volume"])
+            for b in bars
+        ]
+        got = order_flow.relative_volume(seen)
+        if got is None:
+            raise ApiError(503, f"No volume to compare for {symbol}")
+        return {"symbol": symbol, **got}
 
     def _ssr(self, symbol: str, now: float) -> dict:
         """The live route's shape (``market_service.get_ssr``); the rest of its fields are null here."""

@@ -143,7 +143,22 @@ until the next session.
 
 ## The algos
 
-### `top_trade_rate_algo.py` — order-book imbalance (sessions switchable)
+### `top_trade_rate_algo.py` — the pullback rule (on paper from 2026-12-31)
+
+The dashboard starts it with `TTR_RULE=pullback` (`utils/pullback.py`). **It was not backtested.**
+
+- **May trade:** the scanner's common shares and ADRs at $5 or more, $20M a day, spread 0.20% or less,
+  with a company score in the better half (`utils/company_score.py`). The score reads the SEC file that
+  `python -m backtest fundamentals` builds: without it, nothing is bought.
+- **Buys** (regular session, on finished 5-minute bars): price above the open and VWAP, volume twice normal,
+  a pullback to within a quarter of a daily range of VWAP in the last 30 minutes, a close above the three
+  bars before it, no further than half a range above VWAP.
+- **Leaves:** stop one daily range under the entry; from one range up IB makes it a trail one range behind;
+  15:55 at the latest.
+- **Limits:** $1,500 a trade, one a stock a day, four a day, three at once, no buying after -$300.
+- **Back to the order book:** set `TTR_RULE` to `book` in its `run_env` and restart it.
+
+### `top_trade_rate_algo.py` with `TTR_RULE=book` — order-book imbalance (sessions switchable)
 
 Entries depend only on the order book. IBKR's TOP_TRADE_RATE scanner names the
 active stocks every minute, and IB allows only 3 concurrent Level 2 requests,

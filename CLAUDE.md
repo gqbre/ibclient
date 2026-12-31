@@ -1043,7 +1043,15 @@ enter through `BackendClient.enter_with_stop` (`buy_with_stop` for longs): an IB
 stop is live the instant the entry fills; the stop is priced off the limit
 (worst-case fill), resized on partial fills, and replaced if IB rejected it.
 
-- `top_trade_rate_algo.py` — enters on the order book alone. The
+- `top_trade_rate_algo.py` — paper runs `TTR_RULE=pullback` since 2026-12-31 (`utils/pullback.py`, pinned in
+  `run_env`, at the user's request, not backtested): from the scanner's names, common shares / ADRs at $5+,
+  $20M a day, spread <= 0.2%, company score (`utils/company_score.py`: sales growth, profit and cash flow over
+  assets, dilution, ranked against every company in the SEC file, so run `backtest fundamentals`; no file = no
+  buying) in the better half; buys a pullback to VWAP that breaks the last three 5-min highs (above the open
+  and VWAP, RVOL >= 2), stop one 14-day range under, which IB turns into a trail one range behind from one
+  range up; $1,500, 4 a day, 3 at once, stop buying after -$300, out 15:55, buys only, regular session. No
+  Level 2; the scanner ranking and its logs still run. The book rule (the script's default, `TTR_RULE=book`):
+  enters on the order book alone. The
   TOP_TRADE_RATE scanner names the active stocks; IB allows only 3 concurrent
   depth requests, so 3 are watched at a time (`TTR_DEPTH_LINES`). Which ones:
   the algo scores every eligible name each scan (`rank_score`) from its quote

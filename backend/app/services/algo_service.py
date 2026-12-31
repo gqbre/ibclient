@@ -123,18 +123,19 @@ ALGOS: list[dict] = [
     {
         "key": "top_trade_rate",
         "stage": "paper",
-        "verdict": "Lost at every simulated book edge (0-0.2); the measured edge is ~0.03, and its signal moves ~5 bps against a ~16 bps half-spread.",
+        "verdict": "New rule on paper from 2026-12-31 without a backtest; the order-book rule before it lost.",
         "title": "Top Trade Rate",
         "script": "top_trade_rate_algo.py",
-        "style": "Order book",
-        "summary": "Watches the most active stocks' order books and buys on a hard bid "
-        "imbalance, with a vol-scaled stop that moves to break-even after all costs, then "
-        "trails. Sell signals do nothing (TTR_SHORTS=1 sells them short).",
+        "style": "Pullback",
+        "summary": "From the most active stocks with good company figures, buys a pullback to "
+        "VWAP that turns up, with a stop one daily range away that becomes a trail. Untested "
+        "(TTR_RULE=book = the order-book rule).",
         "sessions": ["RTH"],  # default; choose per run (session_env)
         "configurable_sessions": ["RTH", "EXT", "OVERNIGHT"],
         "session_env": "TTR_SESSIONS",
         "horizon": "Intraday",
         "run_env": {
+            "TTR_RULE": "pullback",  # at the user's request, 2026-12-31
             "TTR_EXCLUDE": PAPER_EXCLUDE,
             "TTR_DEPTH_LINES": "1",
             "TTR_RECORD_BOOKS": "1",  # the books it really traded on
