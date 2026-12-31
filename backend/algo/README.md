@@ -1287,8 +1287,23 @@ start it with
 ```python
 import os, sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import BackendClient, run_algo  # noqa: E402
 ```
 
-Back the folder up yourself (for example a private repo): git won't.
+(`append`, not `insert`: the checks then test a script against the public code they mean to.)
+
+### Their own repository
+
+Make the folder a private git repository of its own; the public one never sees it. Keep in it the
+strategy scripts, their `tests/` and `registry.json`; anything that gives no edge away belongs in the
+public `algo/utils/`.
+
+- **Checks:** `scripts/private_check.sh` (also a step of `scripts/ci_check.sh`) lints them and runs
+  their tests against the public code of the checkout it is run from, with the public test fixtures
+  (logs and ledgers in a temporary folder), and prints both commits.
+- **Versions:** `"versions": [["2027-01-05", "what changed"]]` in a registry entry, oldest first; the
+  scorecard judges the current one only, as for public algos.
+- **A change to both:** a branch in each. Run `PRIVATE_ALGOS=<private branch folder>
+  scripts/ci_check.sh` in the public branch's worktree. Merge the public one first, then the private
+  one, and pull both: `./start.sh deploy` pulls only the public repository.

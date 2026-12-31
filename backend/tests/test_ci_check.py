@@ -55,7 +55,8 @@ def test_every_gate_runs_in_ci_order_and_passes(tmp_path):
         ["coverage", "combine"],
         ["coverage", "report"],
     ]
-    assert "all 6 passed" in out.stdout
+    assert "all 7 passed" in out.stdout
+    assert "private algos" in out.stdout and "no private algos" in out.stdout
     assert "PASS  ruff check" in out.stdout and "ruff output line" in out.stdout
 
 

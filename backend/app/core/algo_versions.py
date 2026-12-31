@@ -4,7 +4,17 @@ A new version means the entry, exit, size or choice of stocks changed; a fix or 
 Add the line in the change that alters the rules. A trade belongs to the version running on the day it
 was entered, and an algo is judged on its current version's trades only. The order tag stays
 ``algo:<key>``: the algos find their own orders by it.
+
+A private algo lists its own in its registry entry (backend/algo/private/registry.json):
+``"versions": [["2027-01-05", "what changed"], ...]``, oldest first.
 """
+
+import json
+import os
+
+PRIVATE_REGISTRY = os.path.join(
+    os.path.dirname(__file__), "..", "..", "algo", "private", "registry.json"
+)
 
 VERSIONS: dict[str, list[tuple[str, str]]] = {
     "top_trade_rate": [
@@ -67,6 +77,28 @@ VERSIONS: dict[str, list[tuple[str, str]]] = {
         ("2026-12-29", "bull call spreads only"),
     ],
 }
+
+
+def private_versions(path: str) -> dict[str, list[tuple[str, str]]]:
+    """The private registry's histories; an unreadable file or a malformed history is left out."""
+    try:
+        with open(path) as f:
+            entries = json.load(f)
+        found = {}
+        for e in entries:
+            history = e.get("versions") if isinstance(e, dict) else None
+            if history and all(
+                isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)
+                for v in history
+            ):
+                found[str(e.get("key"))] = [(since, what) for since, what in history]
+        return found
+    except OSError, ValueError, TypeError:
+        return {}
+
+
+for _key, _history in private_versions(PRIVATE_REGISTRY).items():
+    VERSIONS.setdefault(_key, _history)  # a shipped algo's key keeps its own
 
 
 def current(algo: str) -> tuple[int, str, str]:

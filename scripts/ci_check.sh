@@ -61,6 +61,7 @@ step "mypy" "${BIN}mypy"
 step "pytest" "${BIN}coverage" run -m pytest
 step "coverage data" "${BIN}coverage" combine -q
 step "coverage" "${BIN}coverage" report
+step "private algos" "$ROOT/scripts/private_check.sh"
 if [ $FRONTEND -eq 1 ]; then
     step "npm ci" npm --prefix frontend ci --no-audit --no-fund
     step "frontend lint" npm --prefix frontend run lint
