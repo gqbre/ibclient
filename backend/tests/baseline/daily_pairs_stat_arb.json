@@ -1,0 +1,837 @@
+{
+ "held": [
+  [
+   "BBB",
+   "long",
+   12
+  ],
+  [
+   "DDD",
+   "short",
+   9
+  ],
+  [
+   "EWA",
+   "short",
+   7
+  ],
+  [
+   "EWC",
+   "long",
+   5
+  ],
+  [
+   "XLK",
+   "short",
+   8
+  ]
+ ],
+ "requests": [
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 246.34, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 16.55, \"outside_rth\": false, \"quantity\": 60, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 130.33, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 255.18, \"outside_rth\": false, \"quantity\": 3, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 254.57, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 16.02, \"outside_rth\": false, \"quantity\": 60, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 168.89, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 217.53, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 260.45, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 132.58, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 243.14, \"outside_rth\": false, \"quantity\": 3, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 229.61, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 229.61, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 269.73, \"outside_rth\": false, \"quantity\": 3, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 134.83, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 244.62, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 153.68, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 217.68, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 217.68, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 173.65, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 269.51, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 76.3, \"outside_rth\": false, \"quantity\": 26, \"symbol\": \"AAA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 140.43, \"outside_rth\": false, \"quantity\": 14, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 240.32, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 240.32, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 253.12, \"outside_rth\": false, \"quantity\": 1, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 134.38, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 228.36, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 214.67, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 151.55, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 151.55, \"outside_rth\": false, \"quantity\": 13, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 269.43, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 266.22, \"outside_rth\": false, \"quantity\": 3, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 17.68, \"outside_rth\": false, \"quantity\": 56, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 139.87, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 213.34, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 154.82, \"outside_rth\": false, \"quantity\": 14, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 182.79, \"outside_rth\": false, \"quantity\": 13, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 182.79, \"outside_rth\": false, \"quantity\": 10, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 244.14, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 251.87, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 252.75, \"outside_rth\": false, \"quantity\": 3, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 128.16, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 238.18, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 156.46, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 170.45, \"outside_rth\": false, \"quantity\": 10, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 245.97, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 20.68, \"outside_rth\": false, \"quantity\": 56, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 241.11, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 20.55, \"outside_rth\": false, \"quantity\": 48, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 228.49, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 19.32, \"outside_rth\": false, \"quantity\": 48, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 195.59, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 195.59, \"outside_rth\": false, \"quantity\": 10, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 203.64, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 223.33, \"outside_rth\": false, \"quantity\": 18, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 113.13, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 242.69, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 177.71, \"outside_rth\": false, \"quantity\": 10, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 183.62, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 218.63, \"outside_rth\": false, \"quantity\": 13, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 160.75, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 155.93, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 237.98, \"outside_rth\": false, \"quantity\": 15, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 169.21, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 160.54, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 257.74, \"outside_rth\": false, \"quantity\": 13, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 117.18, \"outside_rth\": false, \"quantity\": 8, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 211.76, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 158.3, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 233.15, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 252.78, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 211.96, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 175.23, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 256.82, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 131.33, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 185.17, \"outside_rth\": false, \"quantity\": 5, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 135.73, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 180.24, \"outside_rth\": false, \"quantity\": 5, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 245.51, \"outside_rth\": false, \"quantity\": 1, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 133.63, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 182.07, \"outside_rth\": false, \"quantity\": 5, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 183.69, \"outside_rth\": false, \"quantity\": 11, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 213.45, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 127.52, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 196.48, \"outside_rth\": false, \"quantity\": 5, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 198.05, \"outside_rth\": false, \"quantity\": 1, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 249.77, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 204.06, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 196.4, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 130.93, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 223.04, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 132.79, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 211.77, \"outside_rth\": false, \"quantity\": 4, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 133.24, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"EWA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"exchange\": \"SMART\", \"limit_price\": 195.35, \"outside_rth\": false, \"quantity\": 5, \"symbol\": \"EWC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 202.49, \"outside_rth\": false, \"quantity\": 1, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 66.51, \"outside_rth\": false, \"quantity\": 26, \"symbol\": \"AAA\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 172.99, \"outside_rth\": false, \"quantity\": 2, \"symbol\": \"XLK\", \"tif\": \"DAY\", \"wait_fill\": true}"
+ ],
+ "trades": [
+  {
+   "entry": [
+    "2026-10-12T14:00:00+00:00",
+    246.46
+   ],
+   "exit": [
+    "2026-10-12T17:35:01+00:00",
+    254.44,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-12T14:00:00+00:00",
+    16.54
+   ],
+   "exit": [
+    "2026-10-12T17:35:01+00:00",
+    16.03,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 60,
+   "side": "long",
+   "symbol": "QQQ"
+  },
+  {
+   "entry": [
+    "2026-10-12T14:00:00+00:00",
+    130.4
+   ],
+   "exit": [
+    "2026-10-13T13:50:02+00:00",
+    132.5,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-10-12T14:00:01+00:00",
+    255.09
+   ],
+   "exit": [
+    "2026-10-13T13:50:02+00:00",
+    243.26,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 3,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-12T19:50:01+00:00",
+    217.42
+   ],
+   "exit": [
+    "2026-10-13T19:50:01+00:00",
+    229.72,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "long",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-12T19:50:01+00:00",
+    260.58
+   ],
+   "exit": [
+    "2026-10-13T19:50:01+00:00",
+    269.6,
+    "LMT"
+   ],
+   "fees": 1.67,
+   "shares": 2,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-12T19:50:01+00:00",
+    168.97
+   ],
+   "exit": [
+    "2026-10-14T19:50:01+00:00",
+    153.6,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 11,
+   "side": "short",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-13T19:50:01+00:00",
+    229.72
+   ],
+   "exit": [
+    "2026-10-14T19:50:01+00:00",
+    217.57,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 8,
+   "side": "short",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-13T19:50:01+00:00",
+    269.6
+   ],
+   "exit": [
+    "2026-10-14T19:50:02+00:00",
+    269.64,
+    "LMT"
+   ],
+   "fees": 0.83,
+   "shares": 1,
+   "side": "long",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-14T19:50:01+00:00",
+    217.57
+   ],
+   "exit": [
+    "2026-10-15T19:50:01+00:00",
+    240.44,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "long",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-14T14:00:02+00:00",
+    134.9
+   ],
+   "exit": [
+    "2026-10-16T16:00:02+00:00",
+    134.31,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-10-14T14:00:02+00:00",
+    244.5
+   ],
+   "exit": [
+    "2026-10-16T16:00:03+00:00",
+    228.47,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-15T19:50:02+00:00",
+    240.44
+   ],
+   "exit": [
+    "2026-10-16T19:50:01+00:00",
+    214.56,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 8,
+   "side": "short",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-14T19:50:02+00:00",
+    173.74
+   ],
+   "exit": [
+    "2026-10-16T19:50:01+00:00",
+    151.47,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 11,
+   "side": "short",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-14T19:50:02+00:00",
+    261.44
+   ],
+   "exit": [
+    "2026-10-16T19:50:02+00:00",
+    269.34,
+    "LMT"
+   ],
+   "fees": 2.5,
+   "shares": 2,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-15T19:50:01+00:00",
+    140.36
+   ],
+   "exit": [
+    "2026-10-19T19:50:01+00:00",
+    154.9,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 14,
+   "side": "long",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-16T19:50:01+00:00",
+    151.47
+   ],
+   "exit": [
+    "2026-10-19T19:50:01+00:00",
+    182.88,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 13,
+   "side": "long",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-19T14:02:01+00:00",
+    139.94
+   ],
+   "exit": [
+    "2026-10-21T15:00:01+00:00",
+    128.1,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-10-19T14:02:02+00:00",
+    213.25
+   ],
+   "exit": [
+    "2026-10-21T15:00:02+00:00",
+    238.28,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-19T19:50:01+00:00",
+    182.88
+   ],
+   "exit": [
+    "2026-10-21T19:50:01+00:00",
+    170.36,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 10,
+   "side": "short",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-19T14:02:01+00:00",
+    255.78
+   ],
+   "exit": [
+    "2026-10-21T19:50:01+00:00",
+    245.85,
+    "LMT"
+   ],
+   "fees": 4.0,
+   "shares": 8,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-19T14:02:01+00:00",
+    17.67
+   ],
+   "exit": [
+    "2026-10-21T19:55:02+00:00",
+    20.69,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 56,
+   "side": "long",
+   "symbol": "QQQ"
+  },
+  {
+   "entry": [
+    "2026-10-22T14:00:02+00:00",
+    241.23
+   ],
+   "exit": [
+    "2026-10-22T17:45:03+00:00",
+    228.4,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-22T14:00:02+00:00",
+    20.54
+   ],
+   "exit": [
+    "2026-10-22T17:45:03+00:00",
+    19.33,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 48,
+   "side": "long",
+   "symbol": "QQQ"
+  },
+  {
+   "entry": [
+    "2026-10-21T19:50:01+00:00",
+    156.38
+   ],
+   "exit": [
+    "2026-10-22T19:50:01+00:00",
+    195.69,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 12,
+   "side": "long",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-22T19:50:01+00:00",
+    195.69
+   ],
+   "exit": [
+    "2026-10-23T19:50:01+00:00",
+    177.62,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 10,
+   "side": "short",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-22T19:50:01+00:00",
+    203.74
+   ],
+   "exit": [
+    "2026-10-23T19:50:01+00:00",
+    183.53,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "short",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-22T19:50:02+00:00",
+    223.44
+   ],
+   "exit": [
+    "2026-10-26T19:50:01+00:00",
+    223.89,
+    "LMT"
+   ],
+   "fees": 2.33,
+   "shares": 18,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-26T19:50:01+00:00",
+    160.67
+   ],
+   "exit": [
+    "2026-10-27T19:50:01+00:00",
+    169.29,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 12,
+   "side": "long",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-26T19:50:01+00:00",
+    155.85
+   ],
+   "exit": [
+    "2026-10-27T19:50:01+00:00",
+    160.62,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 12,
+   "side": "long",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-26T19:50:01+00:00",
+    237.86
+   ],
+   "exit": [
+    "2026-10-27T19:50:01+00:00",
+    257.87,
+    "LMT"
+   ],
+   "fees": 1.44,
+   "shares": 10,
+   "side": "long",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-23T14:00:02+00:00",
+    113.07
+   ],
+   "exit": [
+    "2026-10-28T17:50:02+00:00",
+    117.23,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 8,
+   "side": "long",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-10-23T14:00:02+00:00",
+    242.81
+   ],
+   "exit": [
+    "2026-10-28T17:50:02+00:00",
+    211.65,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "short",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-20T19:50:01+00:00",
+    252.0
+   ],
+   "exit": [
+    "2026-10-28T19:50:01+00:00",
+    233.03,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-27T19:50:01+00:00",
+    257.87
+   ],
+   "exit": [
+    "2026-10-28T19:50:01+00:00",
+    252.65,
+    "LMT"
+   ],
+   "fees": 0.66,
+   "shares": 3,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-28T19:50:01+00:00",
+    252.65
+   ],
+   "exit": [
+    "2026-10-29T19:50:01+00:00",
+    256.95,
+    "LMT"
+   ],
+   "fees": 1.57,
+   "shares": 4,
+   "side": "long",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-10-30T17:20:02+00:00",
+    131.4
+   ],
+   "exit": [
+    "2026-10-30T19:48:02+00:00",
+    135.66,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-10-30T17:20:02+00:00",
+    185.08
+   ],
+   "exit": [
+    "2026-10-30T19:48:03+00:00",
+    180.38,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 5,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-29T19:50:01+00:00",
+    175.32
+   ],
+   "exit": [
+    "2026-11-02T20:50:01+00:00",
+    183.6,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 11,
+   "side": "short",
+   "symbol": "DDD"
+  },
+  {
+   "entry": [
+    "2026-10-30T19:50:01+00:00",
+    245.63
+   ],
+   "exit": [
+    "2026-11-02T20:50:01+00:00",
+    213.34,
+    "LMT"
+   ],
+   "fees": 1.25,
+   "shares": 1,
+   "side": "short",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-11-02T15:02:01+00:00",
+    133.7
+   ],
+   "exit": [
+    "2026-11-03T15:15:01+00:00",
+    127.46,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-11-02T15:02:01+00:00",
+    181.98
+   ],
+   "exit": [
+    "2026-11-03T15:15:02+00:00",
+    196.56,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 5,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-29T19:50:01+00:00",
+    211.85
+   ],
+   "exit": [
+    "2026-11-04T20:50:01+00:00",
+    249.89,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "long",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-11-02T20:50:01+00:00",
+    213.34
+   ],
+   "exit": [
+    "2026-11-04T20:50:01+00:00",
+    197.05,
+    "LMT"
+   ],
+   "fees": 2.04,
+   "shares": 3,
+   "side": "long",
+   "symbol": "XLK"
+  },
+  {
+   "entry": [
+    "2026-11-06T15:00:01+00:00",
+    131.0
+   ],
+   "exit": [
+    "2026-11-06T17:10:01+00:00",
+    132.72,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "short",
+   "symbol": "EWA"
+  },
+  {
+   "entry": [
+    "2026-11-06T15:00:01+00:00",
+    222.93
+   ],
+   "exit": [
+    "2026-11-06T17:10:11+00:00",
+    211.77,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 4,
+   "side": "long",
+   "symbol": "EWC"
+  },
+  {
+   "entry": [
+    "2026-10-15T19:50:01+00:00",
+    76.26
+   ],
+   "exit": [
+    "2026-11-11T20:50:01+00:00",
+    66.54,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 26,
+   "side": "long",
+   "symbol": "AAA"
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "held": [
+  [
+   "CCC",
+   "long",
+   8
+  ]
+ ],
+ "requests": [
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 165.89, \"quantity\": 12, \"symbol\": \"BBB\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 214.62, \"quantity\": 9, \"symbol\": \"CCC\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 154.8, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 229.1, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 18.14, \"quantity\": 110, \"symbol\": \"QQQ\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 160.75, \"quantity\": 12, \"symbol\": \"BBB\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 257.25, \"quantity\": 7, \"symbol\": \"CCC\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 16.68, \"outside_rth\": false, \"quantity\": 110, \"symbol\": \"QQQ\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 249.79, \"outside_rth\": false, \"quantity\": 7, \"symbol\": \"CCC\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 131.93, \"outside_rth\": false, \"quantity\": 12, \"symbol\": \"BBB\", \"tif\": \"DAY\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 230.46, \"quantity\": 8, \"symbol\": \"CCC\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"BUY\", \"limit_price\": 217.97, \"quantity\": 9, \"symbol\": \"DDD\", \"wait_fill\": true}",
+  "POST /orders/limit {\"action\": \"SELL\", \"exchange\": \"SMART\", \"limit_price\": 247.07, \"outside_rth\": false, \"quantity\": 9, \"symbol\": \"DDD\", \"tif\": \"DAY\", \"wait_fill\": true}"
+ ],
+ "trades": [
+  {
+   "entry": [
+    "2026-10-13T19:50:00+00:00",
+    165.81
+   ],
+   "exit": [
+    "2026-10-19T19:50:00+00:00",
+    154.88,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 12,
+   "side": "long",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-10-16T19:50:00+00:00",
+    214.51
+   ],
+   "exit": [
+    "2026-10-19T19:50:01+00:00",
+    229.21,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "long",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-23T19:50:01+00:00",
+    18.13
+   ],
+   "exit": [
+    "2026-10-30T19:50:02+00:00",
+    16.69,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 110,
+   "side": "long",
+   "symbol": "QQQ"
+  },
+  {
+   "entry": [
+    "2026-10-27T19:50:02+00:00",
+    256.92
+   ],
+   "exit": [
+    "2026-11-04T20:50:02+00:00",
+    249.91,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 7,
+   "side": "long",
+   "symbol": "CCC"
+  },
+  {
+   "entry": [
+    "2026-10-26T19:50:01+00:00",
+    160.67
+   ],
+   "exit": [
+    "2026-11-09T20:50:03+00:00",
+    131.98,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 12,
+   "side": "long",
+   "symbol": "BBB"
+  },
+  {
+   "entry": [
+    "2026-11-12T20:50:03+00:00",
+    217.86
+   ],
+   "exit": [
+    "2026-11-13T20:50:03+00:00",
+    247.19,
+    "LMT"
+   ],
+   "fees": 2.0,
+   "shares": 9,
+   "side": "long",
+   "symbol": "DDD"
+  }
+ ]
+}
