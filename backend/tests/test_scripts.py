@@ -4,6 +4,7 @@ aws_bootstrap, rotate_logs, and the masking they share. No AWS, no IBKR: stubs a
 import importlib.util
 import json
 import os
+import re
 import stat
 import subprocess
 import threading
@@ -875,3 +876,15 @@ def test_preflight_warns_when_an_owner_loses_its_stop_quotes():
     bad = [stop("algo:ttr", False)] * 4 + [stop("algo:ttr", True)] + [stop("algo:orb", False)] * 3
     [(level, text)] = preflight.check_stop_quotes([*days, ("2026-12-10", bad)])
     assert level == preflight.WARN and "algo:ttr 4 of 5" in text and "orb" not in text
+
+
+def test_after_close_finds_every_script_it_runs():
+    """It works from backend/, so a script named without $ROOT isn't found: the trade review
+    failed that way on 12-30."""
+    root = Path(__file__).resolve().parents[2]
+    lines = (root / "scripts" / "after_close.sh").read_text().splitlines()
+    code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    named = re.findall(r"(\$ROOT/)?\bscripts/(\w+\.(?:py|sh))", code)
+    assert named
+    assert [name for prefix, name in named if not prefix] == []
+    assert [name for _, name in named if not (root / "scripts" / name).exists()] == []
