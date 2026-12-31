@@ -17,16 +17,26 @@ const CHECK_NAME = [
 ]
 const checkName = (text) => CHECK_NAME.find(([start]) => text.startsWith(start))?.[1] ?? 'check'
 
+/** A row's totals "so far": its current version's (backend/app/core/algo_versions.py), else all of them. */
+const soFar = (r) => ({
+  trades: r.version_trades ?? r.all_trades,
+  net: r.version_net ?? r.all_net,
+  fixed: r.version_net_fixed ?? r.all_net_fixed ?? r.all_net,
+  tiered: r.version_net_tiered ?? r.all_net_tiered,
+  fees: r.version_fees ?? r.all_fees,
+})
+
 /** Net per trade so far vs the expectation written down before the paper run. Both at Fixed
  * fees: the expectations were written under Fixed, so a plan change can't pass for an edge
  * change (backtest/reconcile.round_trips). The tooltip has what IB charged and the net at
  * Tiered from each fill's liquidity: the live account's plan, whatever paper bills. */
 function PerTrade({ row }) {
   const exp = row.expectation
-  if (!row.all_trades) return <span className="text-ink-3">—</span>
-  const mean = (row.all_net_fixed ?? row.all_net) / row.all_trades
-  const charged = row.all_net / row.all_trades
-  const tiered = row.all_net_tiered != null ? row.all_net_tiered / row.all_trades : null
+  const s = soFar(row)
+  if (!s.trades) return <span className="text-ink-3">—</span>
+  const mean = s.fixed / s.trades
+  const charged = s.net / s.trades
+  const tiered = s.tiered != null ? s.tiered / s.trades : null
   const title = `at Fixed fees; as charged ${money(charged, { sign: true })}${
     tiered != null ? `; at Tiered ${money(tiered, { sign: true })}` : ''
   }`
@@ -79,6 +89,7 @@ export default function ScorecardCard({ titles = {} }) {
   const data = query.data
   const rows = (data?.rows ?? []).filter((r) => r.all_trades || r.trades || r.open.length)
   const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0)
+  const total = (k) => rows.reduce((a, r) => a + (soFar(r)[k] || 0), 0)
   const outside = rows.filter((r) => r.checks.some((c) => c.status === 'OUTSIDE')).map((r) => titles[r.algo] ?? r.algo)
 
   return (
@@ -136,6 +147,18 @@ export default function ScorecardCard({ titles = {} }) {
                 <tr key={r.algo} className="border-t border-line">
                   <td className={clsx(td, 'font-medium text-ink')}>
                     {titles[r.algo] ?? r.algo}
+                    {r.version != null && (
+                      <span
+                        className="ml-1.5 text-[11px] font-normal text-ink-3"
+                        title={`Version ${r.version}${r.version_since && `, since ${r.version_since}: ${r.version_what}`}${
+                          r.all_trades > r.version_trades
+                            ? `. Older versions, not counted: ${r.all_trades - r.version_trades} trades, ${money(r.all_net - r.version_net, { sign: true })}`
+                            : ''
+                        }`}
+                      >
+                        v{r.version}
+                      </span>
+                    )}
                     {r.by_hand > 0 && (
                       <span className="ml-1.5 text-[11px] font-normal text-ink-3" title="closed by hand, counted in the totals">
                         {r.by_hand} by hand
@@ -162,9 +185,9 @@ export default function ScorecardCard({ titles = {} }) {
                   </td>
                   <td className={clsx(td, 'num text-right')}>{r.trades}</td>
                   <td className={clsx(td, 'num text-right', tone(r.net))}>{r.trades ? money(r.net, { sign: true }) : '—'}</td>
-                  <td className={clsx(td, 'num text-right')}>{r.all_trades}</td>
-                  <td className={clsx(td, 'num text-right', tone(r.all_net))}>{money(r.all_net, { sign: true })}</td>
-                  <td className={clsx(td, 'num text-right text-ink-2')}>{money(r.all_fees)}</td>
+                  <td className={clsx(td, 'num text-right')}>{soFar(r).trades}</td>
+                  <td className={clsx(td, 'num text-right', tone(soFar(r).net))}>{money(soFar(r).net, { sign: true })}</td>
+                  <td className={clsx(td, 'num text-right text-ink-2')}>{money(soFar(r).fees)}</td>
                   <td className={clsx(td, 'text-right')}>
                     <PerTrade row={r} />
                   </td>
@@ -180,9 +203,9 @@ export default function ScorecardCard({ titles = {} }) {
                 <td className={td}>Total</td>
                 <td className={clsx(td, 'num text-right')}>{sum('trades')}</td>
                 <td className={clsx(td, 'num text-right', tone(sum('net')))}>{money(sum('net'), { sign: true })}</td>
-                <td className={clsx(td, 'num text-right')}>{sum('all_trades')}</td>
-                <td className={clsx(td, 'num text-right', tone(sum('all_net')))}>{money(sum('all_net'), { sign: true })}</td>
-                <td className={clsx(td, 'num text-right text-ink-2')}>{money(sum('all_fees'))}</td>
+                <td className={clsx(td, 'num text-right')}>{total('trades')}</td>
+                <td className={clsx(td, 'num text-right', tone(total('net')))}>{money(total('net'), { sign: true })}</td>
+                <td className={clsx(td, 'num text-right text-ink-2')}>{money(total('fees'))}</td>
                 <td colSpan={3} />
               </tr>
             </tbody>
@@ -190,7 +213,10 @@ export default function ScorecardCard({ titles = {} }) {
           {data.account && <TwsFigure account={data.account} />}
           <p className="border-t border-line px-3 py-2 text-[11px] text-ink-3">
             USD after commissions, {data.upto.length} saved day(s) to {data.day}. Saved after each close by{' '}
-            <code>python -m backtest scorecard</code> (IB keeps only today's fills), so today appears after that runs.
+            <code>python -m backtest scorecard</code> (IB keeps only today's fills), so today appears after that runs. "So far" counts each algo's current version only
+            {sum('all_trades') > total('trades') &&
+              ` (older versions: ${sum('all_trades') - total('trades')} trades, ${money(sum('all_net') - total('net'), { sign: true })})`}
+            .
             {outside.length > 0 && <span className="ml-1 text-loss">Outside its expectation: {outside.join(', ')}.</span>}
           </p>
         </>

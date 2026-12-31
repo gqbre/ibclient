@@ -728,6 +728,9 @@ contents (PR #88 wiped the backtest data this way).
   CLI as a detached process group writing `meta.json` + `console.log` into
   its folder (one at a time; 400 if it exits at once, e.g. no bars);
   `POST /backtests/{id}/stop`, `DELETE /backtests/{id}`
+  Versions (`app/core/algo_versions.py`): the first trading day each set of an algo's trading rules ran. The
+  scorecard judges and sums the current version only (`version*` fields; `all_*` = every version). A change to
+  entry, exit, size or stock choice adds a line there (and re-sets the expectation)
   `GET /backtests/scorecard?day=` is the paper scorecard (`backtest.scorecard`)
   read from the fills already saved in `backtest/data/executions` (no IB
   request; `day` = a saved day, default the latest, 404 otherwise): per algo
