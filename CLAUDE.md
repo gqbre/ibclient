@@ -201,6 +201,10 @@ python -m backtest exits replay --days 2026-12-16 --baseline x5 --ladder be=0.05
 replayed over 12 days, also with failures and restarts, in `tests/test_soxl_after_fall.py`. `tests/test_agents_workflow.py` does the same for the trading agents, from a piece of
 news to a closed position, on the simulated market and through the real app over a fake IB.
 
+`tests/test_refactor_baseline.py` compares what the platform does with `tests/baseline/*.json`: every trade of
+the intraday algos on the three synthetic days, and every REST route's and MCP tool's input names. A change meant
+to alter one rewrites them (`UPDATE_BASELINE=1 pytest backend/tests/test_refactor_baseline.py`); read the diff.
+
 Tests write algo ledgers/logs to a temp dir (`conftest.py`): never let a test
 write into the real `backend/algo/logs/` — a real algo would adopt the fake
 positions on restart. `test_repo_hygiene.py` fails if git would commit a

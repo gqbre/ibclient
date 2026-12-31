@@ -1,0 +1,142 @@
+{
+ "analyze_option_regime": {
+  "symbol": true
+ },
+ "cancel_all_orders": {},
+ "cancel_order": {
+  "order_id": true
+ },
+ "close_all_positions": {},
+ "close_option_position": {
+  "con_id": true,
+  "limit_price": false,
+  "price_mode": false
+ },
+ "close_position": {
+  "symbol": true
+ },
+ "connect": {},
+ "get_account_profile": {},
+ "get_earnings": {
+  "days": false,
+  "symbol": false
+ },
+ "get_executions": {},
+ "get_fundamentals": {
+  "as_of": false,
+  "quarters": false,
+  "symbol": true
+ },
+ "get_open_orders": {},
+ "get_option_chain": {
+  "symbol": true
+ },
+ "get_option_positions": {},
+ "get_option_quotes": {
+  "around": false,
+  "expiry": false,
+  "right": false,
+  "strikes": false,
+  "symbol": true
+ },
+ "get_order_status": {
+  "order_id": true
+ },
+ "get_pnl": {},
+ "get_portfolio": {},
+ "get_positions": {},
+ "get_quote": {
+  "symbol": true
+ },
+ "get_short_interest": {
+  "periods": false,
+  "symbol": true
+ },
+ "get_status": {},
+ "get_stock_price": {
+  "symbol": true
+ },
+ "get_top_trade_rate": {
+  "limit": false
+ },
+ "get_watchlist": {
+  "name": true
+ },
+ "list_option_strategies": {},
+ "list_watchlists": {},
+ "place_bracket_order": {
+  "action": true,
+  "limit_price": true,
+  "quantity": true,
+  "stop_loss_price": true,
+  "symbol": true,
+  "take_profit_price": false,
+  "tif": false
+ },
+ "place_limit_order": {
+  "action": true,
+  "limit_price": true,
+  "outside_rth": false,
+  "quantity": true,
+  "symbol": true,
+  "tif": false
+ },
+ "place_market_order": {
+  "action": true,
+  "quantity": true,
+  "symbol": true
+ },
+ "place_option_order": {
+  "allow_undefined_risk": false,
+  "legs": true,
+  "limit_price": false,
+  "price_mode": false,
+  "quantity": false,
+  "symbol": true,
+  "tif": false
+ },
+ "place_option_strategy": {
+  "back_expiry": false,
+  "dte": false,
+  "expiry": false,
+  "limit_price": false,
+  "max_risk": false,
+  "price_mode": false,
+  "quantity": false,
+  "strategy": false,
+  "symbol": true,
+  "tif": false
+ },
+ "place_quick_order": {
+  "action": true,
+  "symbol": true
+ },
+ "place_stop_order": {
+  "action": true,
+  "quantity": true,
+  "stop_price": true,
+  "symbol": true,
+  "tif": false
+ },
+ "place_trailing_stop_order": {
+  "action": true,
+  "quantity": true,
+  "symbol": true,
+  "tif": false,
+  "trailing_percent": true
+ },
+ "preview_option_order": {
+  "legs": true,
+  "quantity": false,
+  "symbol": true
+ },
+ "preview_option_strategy": {
+  "back_expiry": false,
+  "dte": false,
+  "expiry": false,
+  "max_risk": false,
+  "quantity": false,
+  "strategy": false,
+  "symbol": true
+ }
+}

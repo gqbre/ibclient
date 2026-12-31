@@ -1,0 +1,589 @@
+{
+ "DELETE /backtests/{run_id}": {
+  "body": {},
+  "params": {
+   "run_id": true
+  }
+ },
+ "GET /": {
+  "body": {},
+  "params": {}
+ },
+ "GET /account/pnl": {
+  "body": {},
+  "params": {}
+ },
+ "GET /account/portfolio": {
+  "body": {},
+  "params": {}
+ },
+ "GET /account/profile": {
+  "body": {},
+  "params": {}
+ },
+ "GET /agents/decisions": {
+  "body": {},
+  "params": {
+   "day": false
+  }
+ },
+ "GET /algos/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /algos/{key}/log": {
+  "body": {},
+  "params": {
+   "key": true,
+   "lines": false
+  }
+ },
+ "GET /allocator/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /allocator/size/{key}": {
+  "body": {},
+  "params": {
+   "key": true
+  }
+ },
+ "GET /backtests/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /backtests/bars/{symbol}": {
+  "body": {},
+  "params": {
+   "end": true,
+   "start": true,
+   "symbol": true
+  }
+ },
+ "GET /backtests/calendar": {
+  "body": {},
+  "params": {}
+ },
+ "GET /backtests/scorecard": {
+  "body": {},
+  "params": {
+   "day": false
+  }
+ },
+ "GET /backtests/{run_id}": {
+  "body": {},
+  "params": {
+   "run_id": true
+  }
+ },
+ "GET /earnings/": {
+  "body": {},
+  "params": {
+   "as_of": false,
+   "days": false
+  }
+ },
+ "GET /earnings/{symbol}": {
+  "body": {},
+  "params": {
+   "as_of": false,
+   "symbol": true
+  }
+ },
+ "GET /fundamentals/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /fundamentals/{symbol}": {
+  "body": {},
+  "params": {
+   "as_of": false,
+   "quarters": false,
+   "symbol": true
+  }
+ },
+ "GET /futures/active/{root}": {
+  "body": {},
+  "params": {
+   "root": true
+  }
+ },
+ "GET /futures/chain/{root}": {
+  "body": {},
+  "params": {
+   "expired": false,
+   "root": true
+  }
+ },
+ "GET /futures/history/{con_id}": {
+  "body": {},
+  "params": {
+   "bar_size": false,
+   "con_id": true,
+   "duration": false,
+   "end": false,
+   "use_rth": false
+  }
+ },
+ "GET /futures/markets": {
+  "body": {},
+  "params": {}
+ },
+ "GET /futures/positions": {
+  "body": {},
+  "params": {}
+ },
+ "GET /futures/quote/{con_id}": {
+  "body": {},
+  "params": {
+   "con_id": true
+  }
+ },
+ "GET /health": {
+  "body": {},
+  "params": {}
+ },
+ "GET /market/contract/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "GET /market/depth/active": {
+  "body": {},
+  "params": {}
+ },
+ "GET /market/depth/{symbol}": {
+  "body": {},
+  "params": {
+   "num_rows": false,
+   "peek": false,
+   "smart_depth": false,
+   "symbol": true
+  }
+ },
+ "GET /market/flow/{symbol}": {
+  "body": {},
+  "params": {
+   "anchor": false,
+   "seconds": false,
+   "symbol": true
+  }
+ },
+ "GET /market/history/{symbol}": {
+  "body": {},
+  "params": {
+   "adjusted": false,
+   "bar_size": false,
+   "duration": false,
+   "end": false,
+   "index": false,
+   "quotes": false,
+   "symbol": true,
+   "use_rth": false
+  }
+ },
+ "GET /market/price/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "GET /market/quote/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "GET /market/rvol/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true,
+   "use_rth": false
+  }
+ },
+ "GET /market/ssr/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "GET /market/ticks/{symbol}": {
+  "body": {},
+  "params": {
+   "limit": false,
+   "since": false,
+   "symbol": true
+  }
+ },
+ "GET /news/article/{provider_code}/{article_id}": {
+  "body": {},
+  "params": {
+   "article_id": true,
+   "provider_code": true
+  }
+ },
+ "GET /news/decisions": {
+  "body": {},
+  "params": {
+   "limit": false
+  }
+ },
+ "GET /news/feed": {
+  "body": {},
+  "params": {
+   "limit": false,
+   "since": false,
+   "symbols": false
+  }
+ },
+ "GET /news/headlines/{symbol}": {
+  "body": {},
+  "params": {
+   "end": false,
+   "provider_codes": false,
+   "start": false,
+   "symbol": true,
+   "total_results": false
+  }
+ },
+ "GET /news/providers": {
+  "body": {},
+  "params": {}
+ },
+ "GET /options/chain/{symbol}": {
+  "body": {},
+  "params": {
+   "expiry": false,
+   "symbol": true
+  }
+ },
+ "GET /options/positions": {
+  "body": {},
+  "params": {}
+ },
+ "GET /options/quotes/{symbol}": {
+  "body": {},
+  "params": {
+   "around": false,
+   "expiry": false,
+   "right": false,
+   "strikes": false,
+   "symbol": true
+  }
+ },
+ "GET /options/recommend/{symbol}": {
+  "body": {},
+  "params": {
+   "dte": false,
+   "quantity": false,
+   "symbol": true
+  }
+ },
+ "GET /options/regime/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "GET /options/strategies": {
+  "body": {},
+  "params": {}
+ },
+ "GET /orders/executions": {
+  "body": {},
+  "params": {}
+ },
+ "GET /orders/open": {
+  "body": {},
+  "params": {}
+ },
+ "GET /orders/{order_id}": {
+  "body": {},
+  "params": {
+   "order_id": true
+  }
+ },
+ "GET /positions/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /positions/hedge/{symbol}": {
+  "body": {},
+  "params": {
+   "price": false,
+   "quantity": true,
+   "symbol": true
+  }
+ },
+ "GET /short-interest/{symbol}": {
+  "body": {},
+  "params": {
+   "as_of": false,
+   "periods": false,
+   "symbol": true
+  }
+ },
+ "GET /watchlist/": {
+  "body": {},
+  "params": {}
+ },
+ "GET /watchlist/most-active": {
+  "body": {},
+  "params": {
+   "limit": false
+  }
+ },
+ "GET /watchlist/scan-codes": {
+  "body": {},
+  "params": {}
+ },
+ "GET /watchlist/scan/{scan_code}": {
+  "body": {},
+  "params": {
+   "avg_volume_above": false,
+   "filter": false,
+   "limit": false,
+   "location": false,
+   "market_cap_above_m": false,
+   "price_above": false,
+   "scan_code": true
+  }
+ },
+ "GET /watchlist/top-trade-rate": {
+  "body": {},
+  "params": {
+   "limit": false
+  }
+ },
+ "GET /watchlist/{name}": {
+  "body": {},
+  "params": {
+   "name": true
+  }
+ },
+ "POST /algos/{key}/start": {
+  "body": {},
+  "params": {
+   "key": true
+  }
+ },
+ "POST /algos/{key}/stop": {
+  "body": {},
+  "params": {
+   "flatten": false,
+   "key": true
+  }
+ },
+ "POST /allocator/settings": {
+  "body": {
+   "algos": false,
+   "by_risk": false,
+   "by_state": false,
+   "ceiling": false,
+   "state_sizes": false
+  },
+  "params": {}
+ },
+ "POST /backtests/run": {
+  "body": {
+   "algo": true,
+   "end": false,
+   "grid": false,
+   "hours": false,
+   "kind": false,
+   "overrides": false,
+   "start": false
+  },
+  "params": {}
+ },
+ "POST /backtests/{run_id}/stop": {
+  "body": {},
+  "params": {
+   "run_id": true
+  }
+ },
+ "POST /news/second-look": {
+  "body": {
+   "company": true,
+   "headline": true,
+   "holding": true,
+   "prev_close": false,
+   "price": false,
+   "price_then": false,
+   "symbol": true,
+   "tone": true
+  },
+  "params": {}
+ },
+ "POST /news/tone": {
+  "body": {
+   "headlines": true
+  },
+  "params": {}
+ },
+ "POST /options/order": {
+  "body": {
+   "allow_undefined_risk": false,
+   "legs": true,
+   "limit_price": false,
+   "price_mode": false,
+   "quantity": false,
+   "symbol": true,
+   "tif": false,
+   "wait_fill": false
+  },
+  "params": {}
+ },
+ "POST /options/order/preview": {
+  "body": {
+   "legs": true,
+   "quantity": false,
+   "symbol": true
+  },
+  "params": {}
+ },
+ "POST /options/positions/close/{con_id}": {
+  "body": {},
+  "params": {
+   "con_id": true
+  }
+ },
+ "POST /options/strategy": {
+  "body": {
+   "allow_undefined_risk": false,
+   "back_expiry": false,
+   "dte": false,
+   "expiry": false,
+   "limit_price": false,
+   "max_risk": false,
+   "price_mode": false,
+   "quantity": false,
+   "strategy": false,
+   "symbol": true,
+   "tif": false,
+   "wait_fill": false
+  },
+  "params": {}
+ },
+ "POST /options/strategy/preview": {
+  "body": {
+   "back_expiry": false,
+   "dte": false,
+   "expiry": false,
+   "max_risk": false,
+   "quantity": false,
+   "strategy": false,
+   "symbol": true
+  },
+  "params": {}
+ },
+ "POST /orders/bracket": {
+  "body": {
+   "action": true,
+   "exit_tif": false,
+   "limit_price": true,
+   "oca_type": false,
+   "outside_rth": false,
+   "quantity": true,
+   "stop_adjust_stop_price": false,
+   "stop_adjust_trailing_amount": false,
+   "stop_adjust_trigger_price": false,
+   "stop_loss_price": true,
+   "symbol": true,
+   "take_profit_price": false,
+   "tif": false,
+   "wait_fill": false
+  },
+  "params": {}
+ },
+ "POST /orders/cancel-all": {
+  "body": {},
+  "params": {}
+ },
+ "POST /orders/cancel/{order_id}": {
+  "body": {},
+  "params": {
+   "order_id": true
+  }
+ },
+ "POST /orders/limit": {
+  "body": {
+   "action": true,
+   "exchange": false,
+   "limit_price": true,
+   "oca_group": false,
+   "oca_type": false,
+   "outside_rth": false,
+   "quantity": true,
+   "symbol": true,
+   "tif": false,
+   "wait_fill": false
+  },
+  "params": {}
+ },
+ "POST /orders/market": {
+  "body": {
+   "action": true,
+   "quantity": true,
+   "symbol": true
+  },
+  "params": {}
+ },
+ "POST /orders/on-close": {
+  "body": {
+   "action": true,
+   "limit_price": false,
+   "oca_group": false,
+   "oca_type": false,
+   "quantity": true,
+   "symbol": true
+  },
+  "params": {}
+ },
+ "POST /orders/quick": {
+  "body": {
+   "action": true,
+   "symbol": true
+  },
+  "params": {}
+ },
+ "POST /orders/stop": {
+  "body": {
+   "action": true,
+   "limit_price": false,
+   "outside_rth": false,
+   "quantity": true,
+   "stop_price": true,
+   "symbol": true,
+   "tif": false
+  },
+  "params": {}
+ },
+ "POST /orders/trailing-stop": {
+  "body": {
+   "action": true,
+   "outside_rth": false,
+   "quantity": true,
+   "stop_price": false,
+   "symbol": true,
+   "tif": false,
+   "trailing_percent": true
+  },
+  "params": {}
+ },
+ "POST /positions/close-all": {
+  "body": {},
+  "params": {}
+ },
+ "POST /positions/close/{symbol}": {
+  "body": {},
+  "params": {
+   "symbol": true
+  }
+ },
+ "POST /watchlist/reload": {
+  "body": {},
+  "params": {}
+ }
+}
