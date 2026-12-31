@@ -418,16 +418,17 @@ EXPECTATIONS = {
     # a Treasury ETF was in 7 rows of 19 days of recorded scans. 2026-12-25: rsi_pullback's 28 new ETFs
     # joined them: 4 of its 811 journaled trades were in one of these. 2026-12-26: 14 stocks of
     # low_close_rebound joined: 14 of the 811. 2026-12-27: QQQM, vwap's, joined: in none of them.
-    # Set 2026-12-31 for the pullback rule (TTR_RULE=pullback), which was NOT backtested: about nothing
-    # before costs, less $2 of commissions and up to $3 of spread on $1,500; swings of ~3% a trade; a stop
-    # one daily range away is ~$75 on a 5% range. At most four a day. The book rule before lost $1.86 a buy.
+    # Set 2026-12-31 for the pullback rule (TTR_RULE=pullback): the shipped rule in the backtester on the
+    # 24 days with a recorded TOP_TRADE_RATE list, 2026-11-25..12-30: 22 trades (0.9 a day), at Fixed
+    # -$1.34 each (-$0.35 at Tiered), sd $23, t of the daily nets -0.1 at Tiered: no edge shown, and the
+    # best trade is +$40. At most four a day. The book rule before lost $1.86 a buy.
     "top_trade_rate": Expectation(
-        -3.5,
-        45.0,
+        -1.34,
+        23.0,
         (0, 4),
         150.0,
         40,
-        source="pullback rule, not backtested",
+        source="pullback rule, 24 recorded days replayed",
         since="2026-12-31",
         run_env="d4082dbe",
     ),
