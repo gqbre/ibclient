@@ -671,3 +671,15 @@ def test_ib_request_counts_restart_with_a_new_session_and_age_out(dn, monkeypatc
     assert mod.request_alerts([(0, "c", 0, 300, {}), (60, "c", 210, 300, {})])  # timed out / failed
     assert not mod.request_alerts([(0, "c", 0, 0, {}), (60, "c", 199, 200, {})])  # under 200
     assert not mod.request_alerts([(0, "c", 0, 0, {}), (60, "c", 300, 2000, {})])  # under a quarter
+
+
+def test_an_unanswered_open_order_list_alerts():
+    from utils import discord_notifier as mod
+
+    up = {"ib_connected": True, "ib_server_connected": True}
+    silent = {"open_orders": {"unanswered_s": 600}}
+    assert "10 min" in mod.health_alerts(up | silent, NOW)["open_orders"]
+    assert "open_orders" not in mod.health_alerts(up | {"open_orders": {"unanswered_s": 60}}, NOW)
+    assert "open_orders" not in mod.health_alerts(up | {"open_orders": {"unanswered_s": None}}, NOW)
+    # cut off from IB's servers already has its own alert
+    assert "open_orders" not in mod.health_alerts(up | silent | {"ib_server_connected": False}, NOW)

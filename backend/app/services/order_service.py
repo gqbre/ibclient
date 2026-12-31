@@ -3,10 +3,16 @@ import logging
 
 from ib_async import LimitOrder, MarketOrder, Order, StopLimitOrder, StopOrder
 
-from app.core import arrivals, day_loss, market_calendar, routing, stop_fills
+from app.core import arrivals, clock, day_loss, market_calendar, routing, stop_fills
 from app.core.config import get_quick_order_amount
 from app.core.contracts import contracts
-from app.core.errors import AppError, BadRequestError, NotConnectedError, NotFoundError
+from app.core.errors import (
+    AppError,
+    BadRequestError,
+    NotConnectedError,
+    NotFoundError,
+    UpstreamTimeoutError,
+)
 from app.core.ib_connection import ib_connection, ib_request
 from app.core.ib_numbers import num, qty
 from app.core.order_tags import tagged
@@ -20,6 +26,8 @@ log = logging.getLogger(__name__)
 WAIT_FILL_TIMEOUT = 20.0
 WAIT_FILL_POLL = 0.15
 OPEN_ORDERS_TIMEOUT = 5.0
+# s: an unanswered streak nobody has added to for this long is no longer reported
+OPEN_ORDERS_SILENT_STALE_S = 300.0
 
 
 def _price(value) -> float | None:
@@ -143,6 +151,9 @@ ON_CLOSE_OCA_TYPE = 3  # IB accepts an MOC / LOC in an OCA group only without bl
 class OrderService:
     def __init__(self) -> None:
         self._open_orders_lock = asyncio.Lock()
+        # The current run of unanswered open-order requests (clock.monotonic), for /health.
+        self._silent_since: float | None = None
+        self._silent_last = 0.0
 
     @staticmethod
     def _order_result(trade, **extra) -> dict:
@@ -439,7 +450,25 @@ class OrderService:
             async with self._open_orders_lock:
                 return await ib.reqAllOpenOrdersAsync()
 
-        return await ib_request(ask(), "open orders", OPEN_ORDERS_TIMEOUT)
+        try:
+            orders = await ib_request(ask(), "open orders", OPEN_ORDERS_TIMEOUT)
+        except UpstreamTimeoutError:
+            now = clock.monotonic()
+            # a miss long after the last one starts a new count: nobody asked in between
+            if self._silent_since is None or now - self._silent_last > OPEN_ORDERS_SILENT_STALE_S:
+                self._silent_since = now
+            self._silent_last = now
+            raise
+        self._silent_since = None
+        return orders
+
+    def open_orders_status(self) -> dict:
+        """``unanswered_s``: how long TWS has left the open-order list unanswered (None = it
+        answers, or nobody has asked lately). Meanwhile closing a position is refused."""
+        now = clock.monotonic()
+        if self._silent_since is None or now - self._silent_last > OPEN_ORDERS_SILENT_STALE_S:
+            return {"unanswered_s": None}
+        return {"unanswered_s": round(now - self._silent_since)}
 
     async def refresh_open_orders(self, strict: bool = False):
         """Sync open orders from TWS (incl. ones placed outside this session).

@@ -8,6 +8,7 @@ import re
 import stat
 import subprocess
 import threading
+import urllib.error
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -876,6 +877,18 @@ def test_preflight_warns_when_an_owner_loses_its_stop_quotes():
     bad = [stop("algo:ttr", False)] * 4 + [stop("algo:ttr", True)] + [stop("algo:orb", False)] * 3
     [(level, text)] = preflight.check_stop_quotes([*days, ("2026-12-10", bad)])
     assert level == preflight.WARN and "algo:ttr 4 of 5" in text and "orb" not in text
+
+
+def test_preflight_asks_for_the_open_order_list_itself():
+    def silent(url):
+        assert url == "http://b/orders/open"
+        raise urllib.error.HTTPError(url, 504, "Gateway Timeout", None, None)
+
+    [(level, text)] = preflight.check_open_orders("http://b", silent)
+    assert level == preflight.FAIL and "504" in text
+    assert preflight.check_open_orders("http://b", lambda url: {}) == [
+        (preflight.OK, "TWS answers the open-order list")
+    ]
 
 
 def test_after_close_finds_every_script_it_runs():

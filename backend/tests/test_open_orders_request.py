@@ -129,3 +129,42 @@ def test_every_caller_asks_tws_itself(monkeypatch, n):
         return ib.asked
 
     assert asyncio.run(run()) == n
+
+
+def test_an_unanswered_list_is_reported_until_tws_answers(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(order_mod.clock, "monotonic", lambda: now[0])
+    monkeypatch.setattr(order_mod, "OPEN_ORDERS_TIMEOUT", 0.05)
+    ib = SplitAnswerIB(silent=True)
+    service = install(monkeypatch, ib)
+
+    async def ask():
+        with pytest.raises(UpstreamTimeoutError):
+            await service.all_open_orders()
+
+    async def run():
+        seen = [service.open_orders_status()]
+        await ask()
+        now[0] += 200
+        await ask()
+        seen.append(service.open_orders_status())  # counted from the first one unanswered
+        now[0] += order_mod.OPEN_ORDERS_SILENT_STALE_S + 1
+        seen.append(service.open_orders_status())  # nobody asked since: not known any more
+        await ask()  # hours later: a new count, not one reaching back to the earlier misses
+        seen.append(service.open_orders_status())
+        ib.silent = False
+        # it answers the three requests it held first
+        monkeypatch.setattr(order_mod, "OPEN_ORDERS_TIMEOUT", 1.0)
+        await service.all_open_orders()
+        seen.append(service.open_orders_status())
+        return seen
+
+    assert [s["unanswered_s"] for s in asyncio.run(run())] == [None, 200, None, 0, None]
+    assert service._silent_since is None
+
+
+def test_health_reports_the_unanswered_list(monkeypatch):
+    from app.api import health as health_api
+
+    monkeypatch.setattr(health_api.order_service, "open_orders_status", lambda: {"unanswered_s": 7})
+    assert asyncio.run(health_api.health())["open_orders"] == {"unanswered_s": 7}

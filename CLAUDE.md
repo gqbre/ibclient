@@ -228,7 +228,9 @@ contents (PR #88 wiped the backtest data this way).
   on error 101 the process stops at 5 below what it held for 15 min)
 - IBKR connection via TWS/Gateway (login happens there, not in this app). The
   backend reconnects automatically if TWS/Gateway is down or restarts.
-  `GET /health` reports `ib_connected`, `ib_server_connected`, `mode` (paper_trading when every account
+  `GET /health` reports `open_orders.unanswered_s` (how long TWS has left the open-order list unanswered, null when it
+  answers: closing one position is refused meanwhile, cancel-all and close-all still work; the Discord notifier alerts after 2 min, `preflight.py`
+  fails), `ib_connected`, `ib_server_connected`, `mode` (paper_trading when every account
   TWS is logged in to is a paper one, `DU...`, else live_trading; null until connected; not the config
   section, which only warns in backend.log when it disagrees),
   `client_id`, `server_version` (TWS's API version: IBKR's `includeEarly`, which overnight orders
