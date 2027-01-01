@@ -147,7 +147,7 @@ def test_read_skips_unfinished_files_and_parses_floats(tmp_path):
 
 @pytest.fixture
 def recorder(tmp_path, monkeypatch):
-    from utils import tick_recorder as rec
+    from tools import tick_recorder as rec
 
     monkeypatch.setattr(rec, "SYMBOLS", ["AAA"])
     served = []
@@ -195,7 +195,7 @@ def test_recorder_appends_each_tick_once_and_never_trades(recorder):
 
 def _served_recorder(tmp_path, monkeypatch, answer):
     """A recorder of AAA whose backend answers ``answer(since)`` -> (seq, rows)."""
-    from utils import tick_recorder as rec
+    from tools import tick_recorder as rec
 
     monkeypatch.setattr(rec, "SYMBOLS", ["AAA"])
     asked = []
@@ -300,7 +300,7 @@ def test_a_restarted_backend_is_read_again_from_its_new_stream_start(tmp_path, m
 
 
 def test_tail_reads_back_far_enough_to_hold_the_whole_last_second(tmp_path, monkeypatch):
-    from utils import tick_recorder as rec
+    from tools import tick_recorder as rec
 
     monkeypatch.setattr(rec, "TAIL_BYTES", 64)
     rows = [[S - 1, 9.0, 9.01, 1, 1]] + [[S, 10.0 + i / 100, 10.5, 1, 1] for i in range(40)]
@@ -315,7 +315,7 @@ def test_tick_recorder_is_registered_as_a_non_trading_tool():
 
     entry = next(a for a in ALGOS if a["key"] == "tick_recorder")
     assert entry["trades"] is False and entry["stage"] == "tool"
-    assert entry["script"] == "utils/tick_recorder.py"
+    assert entry["script"] == "tools/tick_recorder.py"
     assert SimpleNamespace(**entry).records["dir"] == "ticks"
 
 

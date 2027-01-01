@@ -185,7 +185,7 @@ prints the commands, `--apply` runs them (see [docs/data.md](data.md)). All scri
 ## Phone: notifications and the conversation
 
 ```bash
-python backend/algo/utils/discord_notifier.py note "text"   # one note to #claude-updates
+python backend/algo/tools/discord_notifier.py note "text"   # one note to #claude-updates
 ./start.sh remote                                           # a Claude Code session the Claude phone app drives
 ```
 

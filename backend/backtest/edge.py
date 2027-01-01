@@ -3,7 +3,7 @@
 The simulator skews its modelled book by ``sim.edge`` x the price move over
 the next ``sim.edge_horizon`` seconds, expressed in units of the symbol's
 per-second volatility and clipped at 3. This module measures the same thing
-on books recorded live (``algo/utils/book_recorder.py``): the correlation between
+on books recorded live (``algo/tools/book_recorder.py``): the correlation between
 the imbalance the top trade rate algo computes and that normalized move.
 
 Three read-outs:
@@ -370,7 +370,7 @@ def format_report(result: dict) -> str:
     if not result["reads"]:
         return (
             f"no book recordings in {result['book_dir']} for that range — run "
-            "algo/utils/book_recorder.py during the regular session first"
+            "algo/tools/book_recorder.py during the regular session first"
         )
     lines = [
         f"Book recordings: {result['days']} day(s), {result['symbol_days']} symbol-day(s), "

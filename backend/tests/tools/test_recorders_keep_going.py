@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from utils import book_recorder, discord_notifier, memory_recorder, quote_recorder, tick_recorder
+from tools import book_recorder, discord_notifier, memory_recorder, quote_recorder, tick_recorder
 
 LOOPS = {
     memory_recorder: (memory_recorder.MemoryRecorder, ["poll", "report_and_prune"]),

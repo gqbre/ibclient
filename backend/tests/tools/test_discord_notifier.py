@@ -1,4 +1,4 @@
-"""The Discord notifier (algo/utils/discord_notifier.py): fills once, alerts, highlights."""
+"""The Discord notifier (algo/tools/discord_notifier.py): fills once, alerts, highlights."""
 
 import asyncio
 from datetime import datetime, timedelta
@@ -12,7 +12,7 @@ NOW = datetime(2026, 11, 30, 10, 5, tzinfo=NY)  # a Monday, RTH
 
 @pytest.fixture
 def dn(broker, monkeypatch, tmp_path):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     monkeypatch.setattr(mod, "now_ny", lambda: NOW)
     monkeypatch.setattr(
@@ -68,7 +68,7 @@ def test_each_fill_is_posted_once_and_the_first_run_skips_history(dn, broker):
 
 
 def test_alerts_fire_on_change_and_not_every_poll(dn, monkeypatch):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     algos = [{"key": "orb", "trades": True, "running": True,
@@ -102,7 +102,7 @@ def test_alerts_fire_on_change_and_not_every_poll(dn, monkeypatch):
 
 
 def test_the_tws_alert_says_why_tws_refused_the_connection():
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     err = {"code": 10141, "message": "Paper trading disclaimer must first be accepted",
            "hint": "accept the paper-trading disclaimer in TWS", "at": 1.0}  # fmt: skip
@@ -120,7 +120,7 @@ def test_the_tws_alert_says_why_tws_refused_the_connection():
 
 
 def test_a_restart_inside_the_grace_period_never_alerts(dn, monkeypatch):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 5000.0}
@@ -195,7 +195,7 @@ def test_the_highlight_ties_its_total_to_what_tws_shows(dn, broker, monkeypatch,
 
 
 def test_chunks_stay_under_discords_limit():
-    from utils.discord_notifier import chunks
+    from tools.discord_notifier import chunks
 
     parts = chunks(["x" * 1000] * 5)
     assert all(len(p) <= 1900 for p in parts) and sum(p.count("x") for p in parts) == 5000
@@ -205,11 +205,11 @@ def test_registered_as_a_non_trading_tool():
     from app.services.algo_service import ALGOS
 
     entry = next(a for a in ALGOS if a["key"] == "discord_notifier")
-    assert entry["trades"] is False and entry["script"] == "utils/discord_notifier.py"
+    assert entry["trades"] is False and entry["script"] == "tools/discord_notifier.py"
 
 
 def test_fill_kinds_tell_entries_from_exits():
-    from utils.discord_notifier import fill_kinds
+    from tools.discord_notifier import fill_kinds
 
     fills = [_fill(1), _fill(2, side="SLD", minutes=5), _fill(3, side="SLD", minutes=6),
              _fill(4, ref="algo:etf_dual_momentum", side="SLD", pnl=4.35, minutes=7)]  # fmt: skip
@@ -218,7 +218,7 @@ def test_fill_kinds_tell_entries_from_exits():
 
 
 def test_a_failing_channel_pauses_and_nothing_is_lost(dn, broker, monkeypatch):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 100.0}
@@ -306,7 +306,7 @@ def test_an_algo_failing_every_poll_alerts_once_per_realert_window(dn):
 
 
 def test_note_posts_to_claude_updates(monkeypatch):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     monkeypatch.setattr(mod, "webhooks", lambda env_path=None: {"claude": "c"})
     posted = []
@@ -323,7 +323,7 @@ def test_note_posts_to_claude_updates(monkeypatch):
 
 def test_a_stop_gap_from_the_algos_own_exit_never_alerts(dn, monkeypatch):
     """A time-stop close cancels the stop, then sells: a few seconds of "NO stop"."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 100.0}
@@ -372,7 +372,7 @@ def test_a_failed_post_is_not_logged_as_posted(dn, monkeypatch):
 def test_the_note_command_never_opens_a_run_log(monkeypatch):
     """A `note` run that logged would create a run-log file and rewrite the running notifier's pid
     marker (run_logger.write_line); a failed note did that before 12-01."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     to_run_log = []
     monkeypatch.setattr(mod, "log", to_run_log.append)  # the run-log logger
@@ -418,7 +418,7 @@ def test_a_pending_fresh_fill_is_not_a_stop_alert(dn):
     ledger kept the fresh fill while the account was flat, and /algos/ read "none" until the
     fresh-fill window ended, so #alerts said "ARM -2 sh has NO stop" for a closed trade.
     /algos/ now reports such a symbol as pending."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     algo = {"key": "top_trade_rate", "trades": True,
             "protection": {"ARM": {"shares": -2, "status": "pending", "expected": True},
@@ -427,7 +427,7 @@ def test_a_pending_fresh_fill_is_not_a_stop_alert(dn):
 
 
 def test_a_tws_too_old_for_include_early_alerts(monkeypatch):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     up = {"ib_connected": True, "ib_server_connected": True}
     text = mod.health_alerts({**up, "server_version": 227}, NOW)["tws_version"]
@@ -439,7 +439,7 @@ def test_a_tws_too_old_for_include_early_alerts(monkeypatch):
 
 
 def test_a_portfolio_gap_alerts_once_it_outlasts_a_fills_lag():
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     up = {"ib_connected": True, "ib_server_connected": True}
     gap = {"synced": False, "missing": ["EFA", "KO"], "missing_s": 1.0, "resyncs": 0}
@@ -457,7 +457,7 @@ def test_a_portfolio_gap_alerts_once_it_outlasts_a_fills_lag():
 def test_an_account_daily_loss_past_the_line_alerts_once_and_clears_with_hysteresis(
     dn, monkeypatch
 ):
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 1000.0}
@@ -503,7 +503,7 @@ def test_a_momentary_daily_pnl_dip_at_a_fill_posts_nothing(dn, monkeypatch):
     of a fill. A dip shorter than DAILY_LOSS_GRACE_SECONDS posts nothing, and the text queued while
     alerting is dropped once the loss clears (10:31: '-600.03 is past the -750 line' was such a text,
     posted after it had cleared)."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 1000.0}
@@ -527,7 +527,7 @@ def test_a_momentary_daily_pnl_dip_at_a_fill_posts_nothing(dn, monkeypatch):
 
 
 def test_the_daily_loss_alert_skips_missing_values_and_can_be_off():
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     assert mod.pnl_alerts([{"dailyPnL": float("nan")}, {"dailyPnL": None}, {}]) == {}
     assert mod.pnl_alerts(None) == {} and mod.pnl_alerts([{"dailyPnL": -5000.0}], limit=0) == {}
@@ -563,7 +563,7 @@ def test_an_alert_that_clears_never_posts_its_queued_repeat(dn, monkeypatch):
     the reconnect at 23:46:06: the repeat queued while it lasted went out once its key cleared, read
     as a new outage. A state alert's queued text is dropped when it clears; it alerts again when it
     comes back."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 1000.0}
@@ -592,7 +592,7 @@ def test_queued_error_counts_and_a_stopped_algo_still_post_after_their_key_clear
     """The two kinds kept queued (KEEP_QUEUED): an algo's error lines are found only in the poll
     that saw them, so their queued latest count must survive the quiet polls until the re-alert
     time; a stopped algo is told once even if it was restarted before the post went out."""
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     _, n = dn
     t = {"now": 1000.0}
@@ -674,7 +674,7 @@ def test_ib_request_counts_restart_with_a_new_session_and_age_out(dn, monkeypatc
 
 
 def test_an_unanswered_open_order_list_alerts():
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     up = {"ib_connected": True, "ib_server_connected": True}
     silent = {"open_orders": {"unanswered_s": 600}}

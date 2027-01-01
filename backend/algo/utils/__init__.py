@@ -1,7 +1,7 @@
 """Shared plumbing for the standalone trading algos (``backend/algo/*_algo.py``).
 
-Only real trading algos live in ``backend/algo/``; everything they share, and
-the non-trading tools, live here:
+Only real trading algos live in ``backend/algo/``; everything they share lives
+here (the programs that never trade, such as the recorders, are in ``tools/``):
 
   * ``client``       — ``BackendClient``, the async HTTP wrapper for the
                        backend's REST API (log-and-return-None on failure)
@@ -14,7 +14,6 @@ the non-trading tools, live here:
   * ``indicators``   — ``ema`` / ``rsi`` / ``book_imbalance``
   * ``fills``        — ``realized_today``: today's realized P&L from fills
   * ``run_logger``   — per-run log files, pid markers, journals (``logs/``)
-  * ``book_recorder``— non-trading tool: records Level 2 books for backtests
 
 The common names are re-exported here, so an algo needs one import:
 ``from utils import BackendClient, make_logger, run_algo, ...``. Patch a name

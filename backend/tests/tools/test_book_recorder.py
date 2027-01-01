@@ -50,7 +50,7 @@ def test_recordings_round_trip_and_survive_a_torn_line(tmp_path):
 
 @pytest.fixture
 def recorder(broker, tmp_path, monkeypatch):
-    from utils import book_recorder as rec
+    from tools import book_recorder as rec
 
     monkeypatch.setattr(rec, "RECORD_DIR", str(tmp_path / "book"))
     monkeypatch.setattr(rec, "PRE_DIR", str(tmp_path / "book_pre"))
@@ -225,7 +225,7 @@ def test_recorder_takes_hot_by_volume_when_the_list_is_empty_before_the_open(rec
     ],
 )
 def test_what_the_recorder_records_when(monkeypatch, start, hhmm, expected):
-    from utils import book_recorder as rec
+    from tools import book_recorder as rec
 
     monkeypatch.setattr(rec, "PRE_FROM", start)
     monkeypatch.setattr(rec, "now_ny", lambda: datetime(2026, 11, 10, *hhmm, tzinfo=NY))
@@ -237,7 +237,7 @@ def test_what_the_recorder_records_when(monkeypatch, start, hhmm, expected):
 def test_a_turn_ends_with_its_period(recorder, monkeypatch):
     """The five-minute turn begun at 09:25 must not run into the open: the loop refreshes at
     09:28 instead of 09:30."""
-    from utils import book_recorder as rec
+    from tools import book_recorder as rec
 
     recorder.now["t"] = datetime(2026, 11, 10, 9, 25, tzinfo=NY)
     refreshed, real = [], recorder.refresh_watch
@@ -275,7 +275,7 @@ def test_book_recorder_is_registered_as_a_non_trading_algo():
     from app.services.algo_service import ALGOS
 
     entry = next(a for a in ALGOS if a["key"] == "book_recorder")
-    assert entry["trades"] is False and entry["script"] == "utils/book_recorder.py"
+    assert entry["trades"] is False and entry["script"] == "tools/book_recorder.py"
 
 
 def _row(ts, mid, imbalance=None):

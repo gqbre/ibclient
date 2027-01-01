@@ -1,6 +1,6 @@
 """Recorded tick-by-tick quotes and trades.
 
-``algo/utils/tick_recorder.py`` polls ``/market/ticks`` for a couple of symbols
+``algo/tools/tick_recorder.py`` polls ``/market/ticks`` for a couple of symbols
 and appends every quote change and every print to
 ``backtest/data/ticks/<NY date>/<SYMBOL>_quotes.csv`` / ``_trades.csv``. Times
 are IB's tick timestamps (epoch seconds, millisecond resolution for the

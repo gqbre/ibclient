@@ -151,7 +151,7 @@ def test_book_recorder_names_its_reads():
     import sys
 
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "algo"))
-    from utils import book_recorder
+    from tools import book_recorder
 
     rec = book_recorder.BookRecorder()
     assert rec.backend.headers == {"X-Order-Ref": "algo:book_recorder"}

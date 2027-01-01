@@ -157,7 +157,7 @@ def test_the_notifier_and_preflight_report_a_source_that_is_down(monkeypatch):
     import sys
     from pathlib import Path
 
-    from utils import discord_notifier
+    from tools import discord_notifier
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
     import preflight

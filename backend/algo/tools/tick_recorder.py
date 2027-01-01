@@ -21,7 +21,7 @@ rows), until the first newer one (12-07 16:05: a restart appended ~31 s of
 SPY / QQQ ticks twice and that day failed `tickcheck`'s order check).
 
 Run (backend must be up):
-    python backend/algo/utils/tick_recorder.py
+    python backend/algo/tools/tick_recorder.py
 """
 
 import asyncio

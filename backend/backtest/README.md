@@ -602,12 +602,12 @@ after 20:00 (the 20:07 evening save) so no day is incomplete.
 
 ## Measuring the real edge
 
-`sim.edge` does not have to be guessed. `algo/utils/book_recorder.py` (the **Book
+`sim.edge` does not have to be guessed. `algo/tools/book_recorder.py` (the **Book
 Recorder** card on the dashboard; it places no orders) saves the live Level 2
 book of the top-trade-rate names during the regular session:
 
 ```bash
-python backend/algo/utils/book_recorder.py      # or Start on its dashboard card
+python backend/algo/tools/book_recorder.py      # or Start on its dashboard card
 cd backend && python -m backtest edge     # what the recordings say
 ```
 
@@ -629,7 +629,7 @@ cd backend && python -m backtest edge     # what the recordings say
 
 The spread model (`synth.py`: a base, a term for the bar's range and a
 liquidity term from the day's average dollar volume) was fitted on RTH
-books. `algo/utils/quote_recorder.py` (the **Quote Recorder** dashboard
+books. `algo/tools/quote_recorder.py` (the **Quote Recorder** dashboard
 card) records the real quote every 5 s in every session to
 `data/quotes/<date>/<SYMBOL>.csv` (`quotes.py`; with the touch's sizes,
 `bid_size` / `ask_size`), plus, once a second, the quote of every symbol
@@ -755,7 +755,7 @@ carry few (SPY 51, QQQ 66, IWM 53): news is per company.
 ## Recorded scans
 
 IB keeps no scanner history, so the Scan Recorder
-(`algo/utils/scan_recorder.py`) saves the scans in `backtest.scans.JOBS` on
+(`algo/tools/scan_recorder.py`) saves the scans in `backtest.scans.JOBS` on
 every trading day to `data/scans/<date>/<CODE>.csv` (see `scans.py`). Two
 pieces turn a recorded day into a backtestable one:
 

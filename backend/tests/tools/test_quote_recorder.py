@@ -114,7 +114,7 @@ def test_compare_puts_recorded_and_simulated_spreads_side_by_side(tmp_path):
 
 @pytest.fixture
 def recorder(broker, tmp_path, monkeypatch):
-    from utils import quote_recorder as rec
+    from tools import quote_recorder as rec
 
     monkeypatch.setattr(rec, "SYMBOLS", ["AAA", "BBB"])
     now = datetime(2026, 11, 10, 18, 30, tzinfo=NY)
@@ -159,7 +159,7 @@ def test_quote_recorder_is_registered_as_a_non_trading_tool():
 
     entry = next(a for a in ALGOS if a["key"] == "quote_recorder")
     assert entry["trades"] is False and entry["stage"] == "tool"
-    assert entry["script"] == "utils/quote_recorder.py"
+    assert entry["script"] == "tools/quote_recorder.py"
 
 
 def test_follow_mode_records_what_the_followed_ledgers_hold_each_second(
@@ -167,7 +167,7 @@ def test_follow_mode_records_what_the_followed_ledgers_hold_each_second(
 ):
     """Held positions' quotes with the touch's sizes go to their own folder: the followed algo's
     ledger (read only) says what it holds; a symbol it no longer holds stops being followed."""
-    from utils import quote_recorder as rec
+    from tools import quote_recorder as rec
 
     logs = tmp_path / "logs"
     logs.mkdir()
@@ -221,7 +221,7 @@ def test_a_file_started_without_sizes_keeps_its_columns(recorder, broker):
 
 def test_follow_mode_caps_the_symbols_newest_fills_first(recorder, tmp_path, monkeypatch):
     """Each followed symbol holds a quote line: past QREC_FOLLOW_MAX the newest fills win."""
-    from utils import quote_recorder as rec
+    from tools import quote_recorder as rec
 
     logs = tmp_path / "logs"
     logs.mkdir()

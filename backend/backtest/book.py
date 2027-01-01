@@ -1,5 +1,5 @@
 """Recorded Level 2 books: the file format shared by the recorder
-(``algo/utils/book_recorder.py``) and the edge measurement (``edge.py``).
+(``algo/tools/book_recorder.py``) and the edge measurement (``edge.py``).
 
 One CSV per symbol and day, ``data/book/<YYYY-MM-DD>/<SYMBOL>.csv``:
 

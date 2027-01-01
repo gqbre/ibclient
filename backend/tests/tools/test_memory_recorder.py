@@ -46,7 +46,7 @@ def test_redact_home_and_secrets():
 
 
 def test_sample_lists_by_footprint_over_resident(monkeypatch):
-    from utils import memory_recorder as rec
+    from tools import memory_recorder as rec
 
     system = {"free_pct": 18.0, "swap_used_mb": 1900.0, "swap_total_mb": 2048.0}
     row, listed = rec.sample(PS, TOP, system, min_mb=300)
@@ -65,7 +65,7 @@ def test_record_files_report_and_tight_log(tmp_path, monkeypatch):
     from datetime import datetime
 
     from app.core.market_calendar import NY
-    from utils import memory_recorder as rec
+    from tools import memory_recorder as rec
 
     logs = []
     monkeypatch.setattr(rec, "log", logs.append)
@@ -112,7 +112,7 @@ def test_cli(tmp_path, capsys):
 
 
 def test_swap_parse():
-    from utils import memory_recorder as rec
+    from tools import memory_recorder as rec
 
     used, total = rec._swap_mb("total = 2048.00M  used = 660.31M  free = 1387.69M  (encrypted)")
     assert total == 2048.0 and abs(used - 660.31) < 1e-9
@@ -123,7 +123,7 @@ def test_registered_as_a_recorder_around_the_clock():
     from app.services.algo_service import ALGOS
 
     entry = next(a for a in ALGOS if a["key"] == "memory_recorder")
-    assert entry["trades"] is False and entry["script"] == "utils/memory_recorder.py"
+    assert entry["trades"] is False and entry["script"] == "tools/memory_recorder.py"
     assert set(entry["records"]["sessions"]) == {"RTH", "EXT", "OVERNIGHT", "CLOSED"}
 
 
@@ -241,7 +241,7 @@ def test_report_posts_marks_and_retries(tmp_path, monkeypatch):
     from datetime import datetime
 
     from app.core.market_calendar import NY
-    from utils import memory_recorder as rec
+    from tools import memory_recorder as rec
 
     logs, posts = [], []
     monkeypatch.setattr(rec, "log", logs.append)

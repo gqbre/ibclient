@@ -15,7 +15,7 @@ def test_a_refused_connection_carries_the_login_hint():
 
 
 def test_the_alert_carries_it_without_a_fake_error_code():
-    from utils import discord_notifier as mod
+    from tools import discord_notifier as mod
 
     conn = IBConnection()
     conn._record_connect_error([(None, "ConnectionRefusedError: [Errno 61] Connection refused")])

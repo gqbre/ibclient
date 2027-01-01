@@ -4,7 +4,7 @@ IB keeps no scanner history, and a scan row is only a ranked symbol (no gap
 %, no relative volume), so the only way to backtest a universe picked by a
 scanner (market-wide stocks in play for ORB, the day's gap lists for gap
 continuation, closing imbalances) is to record the scans as they happen.
-``algo/utils/scan_recorder.py`` runs :data:`JOBS` on every trading day and
+``algo/tools/scan_recorder.py`` runs :data:`JOBS` on every trading day and
 appends one row per symbol per snapshot: ``ts``, ``ny``, ``slot`` (the
 scheduled New York time the snapshot belongs to), ``rank`` (0 = first) and
 ``symbol``. A scan that answered with no rows still writes one row with rank

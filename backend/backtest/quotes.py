@@ -1,6 +1,6 @@
 """Recorded top-of-book quotes, and the simulator's spread next to them.
 
-``algo/utils/quote_recorder.py`` polls ``/market/quote`` for a few symbols
+``algo/tools/quote_recorder.py`` polls ``/market/quote`` for a few symbols
 around the clock and appends one row per symbol per poll to
 ``backtest/data/quotes/<NY date>/<SYMBOL>.csv``. The simulator's spread model
 (``synth.DaySeries``) was fitted on regular-hours books only; these recordings

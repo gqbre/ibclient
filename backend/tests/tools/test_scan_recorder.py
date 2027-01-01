@@ -7,7 +7,7 @@ import pytest
 from backtest import scans
 
 from app.core.market_calendar import NY
-from utils import scan_recorder as sr
+from tools import scan_recorder as sr
 
 DAY = date(2026, 11, 24)  # a Tuesday
 
@@ -187,7 +187,7 @@ def test_scan_recorder_is_registered_as_a_non_trading_tool():
     from app.services.algo_service import ALGOS
 
     entry = next(a for a in ALGOS if a["key"] == "scan_recorder")
-    assert entry["script"] == "utils/scan_recorder.py"
+    assert entry["script"] == "tools/scan_recorder.py"
     assert entry["trades"] is False and entry["stage"] == "tool"
 
 
