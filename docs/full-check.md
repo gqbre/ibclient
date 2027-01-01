@@ -158,7 +158,7 @@ the API; "act" = it sends something. A row that keeps passing by hand is a candi
 | Order book card | open it while a book streams | ladder, spread, imbalance; no new depth line taken (`/market/depth/active`) |
 | Algo cards | open a log (filters "Trades & risk" and "All"), look at owned / protection lines | log tails; protection status matches `/algos/` |
 | Algo restart | after a deploy: `scripts/restart_algos.py --stale` (plan), then `--yes` (paper) | each algo back on current code, its owned symbols and stops re-adopted (one stop per position, `protection` ok) |
-| Stop & flatten | only when an algo holds a paper position you want closed: Stop & flatten on its card | log ends `flatten finished; stopping`; if a close keeps failing, after 2 min `flatten error: still holding ...` then a `put back` line per symbol (its own stop, or the one still working for its remaining shares). Unit tests cover the failing close (`tests/test_restore_stops.py`) |
+| Stop & flatten | only when an algo holds a paper position you want closed: Stop & flatten on its card | log ends `flatten finished; stopping`; if a close keeps failing, after 2 min `flatten error: still holding ...` then a `put back` line per symbol (its own stop, or the one still working for its remaining shares). Unit tests cover the failing close (`tests/algo_shared/test_restore_stops.py`) |
 | Data recorders | look | last write recent; amber only when actually stale |
 | Agent decisions card | switch days, click a reason (the card is there once the agent has decided something) | the cost matches the agent's `calls.jsonl`; the whole reason shows |
 | Allocator card | look; flip a switch, then Undo | sizes match `/allocator/`; nothing is sent before Save |

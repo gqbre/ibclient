@@ -20,7 +20,7 @@ from backtest.server import SimBackend
 
 import main
 import mcp_server
-from tests.test_algo_replay import DAYS, INTRADAY, day, replay  # noqa: F401  (``day``: the fixture)
+from tests.algo_shared.test_algo_replay import DAYS, INTRADAY, day, replay  # noqa: F401  (``day``: the fixture)
 
 FOLDER = Path(__file__).parent / "baseline"
 

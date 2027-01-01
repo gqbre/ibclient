@@ -12,18 +12,17 @@ from pathlib import Path
 import pytest
 from backtest.server import SimBackend
 
-from tests import (
-    test_agents_workflow,
+from tests.agent_desk import test_agents_workflow, test_release_orders
+from tests.scripts.test_algo_smoke_script import FakeIB, smoke  # noqa: F401  (fixtures)
+from tests.strategies import (
     test_news_drift,
     test_ofi_turn,
     test_option_regime,
-    test_release_orders,
     test_soxl_after_fall,
     test_ttr_pullback_orders,
 )
-from tests.test_algo_smoke_script import FakeIB, smoke  # noqa: F401  (fixtures)
-from tests.test_option_regime import desk  # noqa: F401  (fixture)
-from tests.test_ttr_pullback_orders import fake  # noqa: F401  (fixture)
+from tests.strategies.test_option_regime import desk  # noqa: F401  (fixture)
+from tests.strategies.test_ttr_pullback_orders import fake  # noqa: F401  (fixture)
 
 FOLDER = Path(__file__).parent / "baseline" / "orders"
 

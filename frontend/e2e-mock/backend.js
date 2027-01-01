@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
-/** What each action must send. backend/tests/test_dashboard_requests.py checks every one of these
+/** What each action must send. backend/tests/server/test_dashboard_requests.py checks every one of these
  * against the real routes and their request models, so the two sides can't drift apart. */
 export const REQUESTS = JSON.parse(readFileSync(new URL('./requests.json', import.meta.url), 'utf8'))
 

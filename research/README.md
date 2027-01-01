@@ -79,5 +79,5 @@ personal paths: `backend/backtest/redact.py` masks them in output, and the tests
 - The scripts print what they measured; saving the output and the verdict in the log is part of
   the run.
 
-`tests/test_algo_replay.py` (a synthetic day for every intraday algo) and `scripts/simulate_tick_day.py` are not judges: it is a regression test for the tick pipeline
+`tests/algo_shared/test_algo_replay.py` (a synthetic day for every intraday algo) and `scripts/simulate_tick_day.py` are not judges: it is a regression test for the tick pipeline
 (recorder, Parquet, S3). See [scripts/README.md](../scripts/README.md).

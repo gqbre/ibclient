@@ -97,7 +97,9 @@ backend/
   │                    #   the model is never told which kind of account it trades (a test reads all it is shown). Needs
   │                    #   requirements-agents.txt; the backend imports it only inside the news second look and the news feed's SEC reader (the Docker image lacks the SDK)
   ├── backtest/        # Backtester: runs the algos on a simulated backend (README.md)
-  ├── tests/           # pytest suite (no IBKR needed)
+  ├── tests/           # pytest suite (no IBKR needed), by subject: strategies/ algo_shared/ orders/ market/
+  │                    #   company/ server/ tools/ backtester/ agent_desk/ scripts/ research/; conftest.py, the two
+  │                    #   baseline tests and baseline/ at the top. No __init__.py in them; test file names stay unique
   ├── main.py          # FastAPI entry point (lifespan, error handlers, middleware, routers)
   ├── mcp_server.py    # MCP server for the Claude app / Claude Code
   └── config.json      # IBKR connection settings
@@ -109,7 +111,7 @@ docs/                  # setup.md (first-time guide), runbook.md (operating comm
 CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md   # community files
 Dockerfile             # the backend API only (docs/setup.md, "Docker")
 start.sh               # start | stop | restart backend + frontend (output in logs/); resume (algos a stop stopped); deploy; remote (phone)
-scripts/               # operations tools (index: scripts/README.md): ci_check.sh (CI's gates locally, stops at the first failure), preflight.py (pre-open check), after_close.sh (daily data routine), tick_close.sh (tick days to Parquet + S3 sync, after midnight NY), verify_backup.py (bucket vs what a sync promises), restore_from_s3.sh, aws_bootstrap.sh, disk_report.py, rotate_logs.sh, pnl_check.py (scorecard vs algo logs), algo_activity.py (each algo's day from its run logs; top skips on a day without a fill; IDLE after 3 / 10 / 20 / 45 / 65 trading days without one, by horizon), trade_review.py (every closed trade and passed-over signal with what the stock did around it, into `backtest/data/review/`), fee_probe.py (tagged paper round trips: charged commissions vs the fee model; paper + RTH only), agent_smoke.py (the trading agents against the real things: setup and Claude access free, `--claude` one paid run, `--orders SYM` the whole workflow with paper orders), algo_smoke.py SYM (paper orders: the algos' own classes restart and close beside shares and stops placed by hand; run it for every change to their order, stop or restart code; `tests/test_algo_smoke_script.py` runs all of it on a fake IB behind the real backend), agent_scores.py (did the agent's forecasts come true, free), smoke.py (every API route against the live backend, `--orders SYM` a paper order round trip, `--session-orders SYM` outside RTH a far paper limit through the session's venue, accepted then cancelled; the automated part of docs/full-check.md), sync_wiki.py (repo markdown -> GitHub wiki, run by .github/workflows/wiki.yml), restart_algos.py (`--stale`: restarts the running algos whose code / run_env is stale, one at a time, each checked for current code, its owned symbols and its stops; plan only without `--yes`; paper only). Their output goes through backtest/redact.py: no account numbers, keys, e-mails or home paths
+scripts/               # operations tools (index: scripts/README.md): ci_check.sh (CI's gates locally, stops at the first failure), preflight.py (pre-open check), after_close.sh (daily data routine), tick_close.sh (tick days to Parquet + S3 sync, after midnight NY), verify_backup.py (bucket vs what a sync promises), restore_from_s3.sh, aws_bootstrap.sh, disk_report.py, rotate_logs.sh, pnl_check.py (scorecard vs algo logs), algo_activity.py (each algo's day from its run logs; top skips on a day without a fill; IDLE after 3 / 10 / 20 / 45 / 65 trading days without one, by horizon), trade_review.py (every closed trade and passed-over signal with what the stock did around it, into `backtest/data/review/`), fee_probe.py (tagged paper round trips: charged commissions vs the fee model; paper + RTH only), agent_smoke.py (the trading agents against the real things: setup and Claude access free, `--claude` one paid run, `--orders SYM` the whole workflow with paper orders), algo_smoke.py SYM (paper orders: the algos' own classes restart and close beside shares and stops placed by hand; run it for every change to their order, stop or restart code; `tests/scripts/test_algo_smoke_script.py` runs all of it on a fake IB behind the real backend), agent_scores.py (did the agent's forecasts come true, free), smoke.py (every API route against the live backend, `--orders SYM` a paper order round trip, `--session-orders SYM` outside RTH a far paper limit through the session's venue, accepted then cancelled; the automated part of docs/full-check.md), sync_wiki.py (repo markdown -> GitHub wiki, run by .github/workflows/wiki.yml), restart_algos.py (`--stale`: restarts the running algos whose code / run_env is stale, one at a time, each checked for current code, its owned symbols and its stops; plan only without `--yes`; paper only). Their output goes through backtest/redact.py: no account numbers, keys, e-mails or home paths
 .mcp.json              # MCP server for Claude Code sessions in this repo
 .env                   # Optional IB_* overrides (copy from .env.example)
 ```
@@ -155,7 +157,7 @@ ruff format backend scripts             # CI checks the format of these (researc
 
 # Frontend
 cd frontend && npm run lint && npm run build
-cd frontend && npm run e2e:mock   # Playwright against a SIMULATED backend (e2e-mock/): every dashboard button's exact request (requests.json, checked against the real routes by tests/test_dashboard_requests.py) and the error cases: refused.spec.js refuses every route the page uses (a new route must be added there, or named in that test with who uses it); sends nothing; in CI (Node 24)
+cd frontend && npm run e2e:mock   # Playwright against a SIMULATED backend (e2e-mock/): every dashboard button's exact request (requests.json, checked against the real routes by tests/server/test_dashboard_requests.py) and the error cases: refused.spec.js refuses every route the page uses (a new route must be added there, or named in that test with who uses it); sends nothing; in CI (Node 24)
 cd frontend && npm run e2e   # Playwright against the RUNNING dashboard + backend (read-only; E2E_ORDERS=1 adds a paper order); not in CI
 
 # Backtest (from backend/; see backend/backtest/README.md)
@@ -197,8 +199,8 @@ python -m backtest exits replay --days 2026-11-24,2026-11-25 --ladder be=0.05,lo
 python -m backtest exits replay --days 2026-12-16 --baseline x5 --ladder be=0.05,lock=0.5:0.25,trail=1.5,w=0.75   # from 12-16 the algo runs X5: judge a challenger against it (default baseline: the pre-ladder exit)
 ```
 
-`tests/test_algo_replay.py` replays every intraday algo (top trade rate, ORB, VWAP, gap, order flow's and SOXL/SOXS's old rules; order flow's new one: `tests/test_ofi_turn.py`) for one synthetic day and one half day (13:00 close) through the simulated backend and checks that it finishes without error, is flat by the close, tags its orders, books every trade consistently and is reproducible: a change to an algo, the client, the ledger, the broker simulation or the clock can't silently break a whole algo. `tests/test_algo_failures.py` runs them through days on which requests fail and the algo restarts (`sim.fail`, `sim.restarts`): nothing may be left behind. The daily algos have their own tests; SOXL's overnight rule is
-replayed over 12 days, also with failures and restarts, in `tests/test_soxl_after_fall.py`. `tests/test_agents_workflow.py` does the same for the trading agents, from a piece of
+`tests/algo_shared/test_algo_replay.py` replays every intraday algo (top trade rate, ORB, VWAP, gap, order flow's and SOXL/SOXS's old rules; order flow's new one: `tests/strategies/test_ofi_turn.py`) for one synthetic day and one half day (13:00 close) through the simulated backend and checks that it finishes without error, is flat by the close, tags its orders, books every trade consistently and is reproducible: a change to an algo, the client, the ledger, the broker simulation or the clock can't silently break a whole algo. `tests/algo_shared/test_algo_failures.py` runs them through days on which requests fail and the algo restarts (`sim.fail`, `sim.restarts`): nothing may be left behind. The daily algos have their own tests; SOXL's overnight rule is
+replayed over 12 days, also with failures and restarts, in `tests/strategies/test_soxl_after_fall.py`. `tests/agent_desk/test_agents_workflow.py` does the same for the trading agents, from a piece of
 news to a closed position, on the simulated market and through the real app over a fake IB.
 
 `tests/test_refactor_baseline.py` compares what the platform does with `tests/baseline/*.json`: every trade and
@@ -388,12 +390,12 @@ contents (PR #88 wiped the backtest data this way).
   at fills). Then on a live account `day_loss.refuse_new` answers 403 to market, limit, on-close, bracket, quick and option orders that
   do more than reduce what is held, until the next trading day (from 20:30, when IB's figure has turned); closes, stops and
   trails never ask it. Paper: a warning only (`/health` `day_loss`, banner, Discord) unless `IB_DAY_LOSS_BLOCK_PAPER=1`. Kept in `logs/day_loss.json`, which the MCP servers
-  read too. A new function that sends an order must call it or be listed in `tests/test_day_loss.py`
+  read too. A new function that sends an order must call it or be listed in `tests/orders/test_day_loss.py`
 - Agents are paper only: an algo whose trades a language model decides has a key starting `agent_`, and
   `order_ib()`, which every new order passes, answers its orders with a 403 unless every account TWS is
   logged in to is a paper one (`order_tags.paper_only`); Start refuses it the same way. No setting lifts it:
   an agent goes live by being added to `order_tags.LIVE_AGENTS` (empty) in a reviewed change, one by one.
-  `tests/test_paper_only.py` fails on a function that sends an order without `order_ib()`
+  `tests/orders/test_paper_only.py` fails on a function that sends an order without `order_ib()`
 
 ## Core Features
 
@@ -1374,7 +1376,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   `BackendClient(owner=..., ledger=False)` — tagged `algo:option_regime` but
   no share ledger, which is keyed by stock symbol. Journal:
   `logs/option_regime_journal.csv`. Tested end to end against the real app
-  over a fake IB (`tests/test_option_regime.py`).
+  over a fake IB (`tests/strategies/test_option_regime.py`).
 
 - `agent_desk_algo.py` — the agents' process (`backend/agents`, its README): a collect loop puts new filings about
   listed companies (8-K, 6-K, Schedule 13D) into the inbox (`backtest/data/agent_inbox/`, a JSON file each; news counts for one trading day,
@@ -1389,7 +1391,7 @@ stop is live the instant the entry fills; the stop is priced off the limit
   positions with their reasons, written before each order goes out: a lost answer or a crash is settled from the account
   a minute later. Closes sell its own shares only (`fill_limit`). Without access to Claude it only watches what it holds
   (nothing held: it doesn't start). Stage `idea`: `preflight.py` doesn't expect it to run. Paper only
-  (`order_tags.paper_only`); tests over whole simulated days in `tests/test_agent_desk_algo.py`.
+  (`order_tags.paper_only`); tests over whole simulated days in `tests/agent_desk/test_agent_desk_algo.py`.
 - `futures_trend_algo.py` (key `futures_trend`) — SHADOW, places no orders: after CME's close (17:30 ET) it fetches the eight
   markets' contracts (`futures_data.fetch`), runs `backtest/futures_trend.py` (long/short trend over 63 / 126 / 252 sessions, USD
   170k, whole micro contracts) and logs what it would hold, the next trades and its P&L since 2026-12-28. No state file; each
@@ -1401,8 +1403,8 @@ stop is live the instant the entry fills; the stop is priced off the limit
   (`config.RELEASE_LIMITS`: $1,000, stop 3 ranges, no cap on positions, paper only). Outside RTH `Account.enter` sends a limit
   order, then a GTC stop-limit (`TradeLimits.extended`); no stop works 20:00-04:00. `Idea.patient` = retried for 5 min, and a
   Rule 201 short rests above the bid. Evening positions are held overnight. The watch / score / flatten loops are
-  `agents/trader.py` `Trader`, shared with the desk. Every call is scored, traded or not. Tests: `tests/test_release_orders.py`,
-  `tests/test_release_reader.py`.
+  `agents/trader.py` `Trader`, shared with the desk. Every call is scored, traded or not. Tests: `tests/agent_desk/test_release_orders.py`,
+  `tests/agent_desk/test_release_reader.py`.
 
 All algos can run at once on the one paper account: `algo_service.PAPER_SYMBOLS`
 gives each a set of stocks no other trades (IB nets an account's shares by
