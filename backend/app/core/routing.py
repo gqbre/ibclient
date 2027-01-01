@@ -20,8 +20,8 @@ at import, so restart the backend and the algos after changing them.
 
 import os
 from datetime import datetime, time
-from pathlib import Path
 
+from app.core import paths
 from app.core.market_calendar import NY, now_ny, session
 
 VENUES = ("OVERNIGHT", "SMART")
@@ -37,7 +37,7 @@ EARLY_SESSION_SERVER_VERSION = 228
 def _setting(name: str) -> str | None:
     value = os.environ.get(name)
     if not value:
-        env = Path(__file__).resolve().parents[3] / ".env"
+        env = paths.ENV
         try:
             for line in env.read_text().splitlines():
                 key, _, val = line.partition("=")

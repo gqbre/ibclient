@@ -12,16 +12,15 @@ import json
 import logging
 import os
 import time
-from pathlib import Path
 from typing import Any
 
-from app.core import clock
+from app.core import clock, paths
 from app.core.errors import ModelUnavailableError
 from app.core.ib_connection import account_mode, ib_connection
 
 log = logging.getLogger(__name__)
 
-DIR = Path(__file__).resolve().parents[2] / "backtest" / "data" / "news_escalation"
+DIR = paths.DATA / "news_escalation"
 DEFAULT_CAP_USD = 0.25
 RETRY_S = 600.0  # after a model that wouldn't load
 MAX_TOKENS = 2000  # thinking included

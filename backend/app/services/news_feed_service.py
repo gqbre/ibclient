@@ -19,9 +19,8 @@ import os
 import re
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
-from pathlib import Path
 
-from app.core import clock
+from app.core import clock, paths
 from app.core.errors import ModelUnavailableError, NotFoundError
 from app.core.market_calendar import now_ny
 from app.core.news_feed import feed
@@ -44,7 +43,7 @@ SYMBOL = re.compile(r"[A-Z][A-Z0-9. ]{0,11}")
 
 
 # written by algo/news_sentiment_algo.py, one line a story
-DECISIONS = Path(__file__).resolve().parents[2] / "algo" / "logs" / "news_sentiment.decisions.jsonl"
+DECISIONS = paths.ALGO_LOGS / "news_sentiment.decisions.jsonl"
 
 
 class NewsFeedService:

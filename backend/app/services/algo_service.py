@@ -26,7 +26,7 @@ import time
 from collections import deque
 from datetime import datetime, timedelta
 
-from app.core import code_age
+from app.core import code_age, paths
 from app.core.errors import BadRequestError, NotFoundError, PaperOnlyError
 from app.core.ib_connection import ib_connection
 from app.core.market_calendar import NY, now_ny
@@ -35,10 +35,10 @@ from app.core.order_tags import algo_ref, paper_only
 
 logger = logging.getLogger(__name__)
 
-ALGO_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "algo"))
-LOG_DIR = os.path.join(ALGO_DIR, "logs")
-REPO_ROOT = os.path.dirname(os.path.dirname(ALGO_DIR))
-DATA_DIR = os.path.join(os.path.dirname(ALGO_DIR), "backtest", "data")  # the recorders' output
+ALGO_DIR = str(paths.ALGO)
+LOG_DIR = str(paths.ALGO_LOGS)
+REPO_ROOT = str(paths.REPO)
+DATA_DIR = str(paths.DATA)  # the recorders' output
 
 START_CHECK_SECONDS = 1.5  # an import/config error kills the process this fast
 STOP_WAIT_SECONDS = 8.0  # plain stop: wait this long for a clean exit

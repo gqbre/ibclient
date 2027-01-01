@@ -10,14 +10,11 @@ import os
 from datetime import date
 from functools import lru_cache
 
-from app.core import fundamentals
+from app.core import fundamentals, paths
 from app.core.errors import BadRequestError, NotFoundError
 from app.core.market_calendar import now_ny
 
-FOLDER = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "backtest", "data", "fundamentals",
-)  # fmt: skip
+FOLDER = str(paths.DATA / "fundamentals")
 COLUMNS = ("item", "tag", "unit", "start", "end", "value", "filed", "form")
 HOW = "no company figures yet: run `python -m backtest fundamentals` in backend/ (about 2 minutes)"
 

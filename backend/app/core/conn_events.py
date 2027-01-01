@@ -32,13 +32,13 @@ import logging
 import os
 import time
 from datetime import datetime
-from pathlib import Path
 
+from app.core import paths
 from app.core.market_calendar import NY
 
 log = logging.getLogger(__name__)
 
-DIR = Path(__file__).resolve().parents[2] / "backtest" / "data" / "ib_events"
+DIR = paths.DATA / "ib_events"
 
 _enabled = False
 _last_failure: str | None = None

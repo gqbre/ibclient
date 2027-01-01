@@ -8,14 +8,12 @@ import os
 from datetime import date, timedelta
 from functools import lru_cache
 
+from app.core import paths
 from app.core.errors import NotFoundError
 from app.core.market_calendar import now_ny
 from app.services.fundamentals_service import a_day
 
-FOLDER = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "backtest", "data", "short_interest",
-)  # fmt: skip
+FOLDER = str(paths.DATA / "short_interest")
 KNOWN_AFTER = 9  # weekdays after the settlement day; a holiday makes it one trading day fewer
 HOW = "no short interest yet: run `python -m backtest short-interest` in backend/"
 COLUMNS = ["symbol", "short", "average_volume", "split"]

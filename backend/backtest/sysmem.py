@@ -31,9 +31,11 @@ import statistics
 from datetime import date
 from pathlib import Path
 
+from app.core import paths
+
 from . import columnar
 
-DIR = Path(__file__).resolve().parent / "data" / "sysmem"
+DIR = paths.DATA / "sysmem"
 
 SYSTEM_FIELDS = [
     "ts",

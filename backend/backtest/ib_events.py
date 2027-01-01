@@ -22,9 +22,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+from app.core import paths
 from app.core.market_calendar import NY, RTH_OPEN, is_trading_day, rth_close
 
-DIR = Path(__file__).resolve().parent / "data" / "ib_events"
+DIR = paths.DATA / "ib_events"
 LOOKBACK_DAYS = 7
 
 

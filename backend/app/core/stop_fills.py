@@ -26,7 +26,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from app.core import arrivals
+from app.core import arrivals, paths
 from app.core.ib_numbers import num
 from app.core.market_calendar import NY
 
@@ -37,7 +37,7 @@ STOP_TYPES = ("STP", "STP LMT", "TRAIL", "TRAIL LIMIT")
 # conversion it is a STP (its adjustedOrderType the target type).
 CONVERTED_TYPES = ("FIX PEGGED",)
 MAX_KEPT = 20_000
-DIR = Path(__file__).resolve().parents[2] / "backtest" / "data" / "stopfills"
+DIR = paths.DATA / "stopfills"
 
 _fills: OrderedDict[str, dict] = OrderedDict()
 _read: dict[str, float] = {}  # file -> mtime when last read

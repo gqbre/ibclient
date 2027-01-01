@@ -15,9 +15,8 @@ import json
 import logging
 import os
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
-from app.core import clock
+from app.core import clock, paths
 from app.core.errors import DayLossError
 from app.core.ib_connection import account_mode
 from app.core.ib_numbers import num
@@ -31,7 +30,7 @@ ON_PAPER = os.environ.get("IB_DAY_LOSS_BLOCK_PAPER", "0") == "1"
 HOLD_S = 60.0
 # IB's daily P&L turns to the next trading day in the evening (2026-12-23: between 19:11 and 20:18).
 NEXT_DAY_AFTER = timedelta(hours=3, minutes=30)  # 20:30
-PATH = Path(__file__).resolve().parents[3] / "logs" / "day_loss.json"
+PATH = paths.SERVER_LOGS / "day_loss.json"
 
 
 def trading_day(now: datetime) -> date:

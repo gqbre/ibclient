@@ -11,15 +11,14 @@ import logging
 import re
 from collections import deque
 from datetime import datetime, timedelta
-from pathlib import Path
 
-from app.core import clock
+from app.core import clock, paths
 from app.core.market_calendar import NY, now_ny
 from app.core.news_kinds import classify
 
 log = logging.getLogger(__name__)
 
-DIR = Path(__file__).resolve().parents[2] / "backtest" / "data" / "news_feed"
+DIR = paths.DATA / "news_feed"
 KEEP = 5000
 SAME_STORY = 0.8  # share of words two titles of one symbol have in common (Jaccard)
 SAME_STORY_WITHIN = timedelta(hours=24)
