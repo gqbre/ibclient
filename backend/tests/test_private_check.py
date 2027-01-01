@@ -5,6 +5,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from app.core import algo_versions
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +75,23 @@ def test_a_broken_script_or_registry_fails(tmp_path):
     (tmp_path / "registry.json").write_text(json.dumps([{"key": "gone", "script": "gone_algo.py"}]))
     got = check(tmp_path)
     assert got.returncode == 1 and "no script for ['gone']" in got.stderr
+
+
+@pytest.mark.parametrize(
+    ("history", "says"),
+    [
+        ([["2027-01-05"]], 'is not ["YYYY-MM-DD"'),
+        ([["2027-1-5", "first"]], "not a YYYY-MM-DD date"),
+        ([["2027-02-01", "second"], ["2027-01-05", "first"]], "oldest first"),
+        ("2027-01-05", "not a list"),
+    ],
+)
+def test_a_malformed_version_history_fails(tmp_path, history, says):
+    private(tmp_path)
+    entry = {"key": "my_edge", "script": "my_edge_algo.py", "versions": history}
+    (tmp_path / "registry.json").write_text(json.dumps([entry]))
+    got = check(tmp_path)
+    assert got.returncode == 1 and "versions of my_edge" in got.stderr and says in got.stderr
 
 
 def test_private_algos_carry_their_own_versions(tmp_path):

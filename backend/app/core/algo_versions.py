@@ -11,6 +11,7 @@ A private algo lists its own in its registry entry (backend/algo/private/registr
 
 import json
 import os
+from datetime import date
 
 PRIVATE_REGISTRY = os.path.join(
     os.path.dirname(__file__), "..", "..", "algo", "private", "registry.json"
@@ -79,6 +80,27 @@ VERSIONS: dict[str, list[tuple[str, str]]] = {
 }
 
 
+def history_problem(history) -> str | None:
+    """What is wrong with a registry entry's ``versions``, None when it is [["2027-01-05", "what"], ...]
+    with the oldest first (the last one is the version running now)."""
+    if not isinstance(history, list):
+        return "not a list"
+    since = ""
+    for v in history:
+        if not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)):
+            return f'{v!r} is not ["YYYY-MM-DD", "what changed"]'
+        try:
+            valid = date.fromisoformat(v[0]).isoformat() == v[0]
+        except ValueError:
+            valid = False
+        if not valid:
+            return f"{v[0]!r} is not a YYYY-MM-DD date"
+        if v[0] < since:
+            return f"{v[0]} comes after {since}: oldest first"
+        since = v[0]
+    return None
+
+
 def private_versions(path: str) -> dict[str, list[tuple[str, str]]]:
     """The private registry's histories; an unreadable file or a malformed history is left out."""
     try:
@@ -87,10 +109,7 @@ def private_versions(path: str) -> dict[str, list[tuple[str, str]]]:
         found = {}
         for e in entries:
             history = e.get("versions") if isinstance(e, dict) else None
-            if history and all(
-                isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)
-                for v in history
-            ):
+            if history and not history_problem(history):
                 found[str(e.get("key"))] = [(since, what) for since, what in history]
         return found
     except OSError, ValueError, TypeError:
