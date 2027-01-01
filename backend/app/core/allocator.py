@@ -26,7 +26,7 @@ RISK_DAYS = 126  # sessions of results a risk weight needs, as tested
 PREVIEW_DAYS = 20  # from here on the dashboard shows what it would be
 # Every trading algo asks for its size, and for each part somebody has decided whether it follows it (while
 # the part's switch is on): None = it does, else the reason why not, which the dashboard shows beside the
-# owner's own choice. A new algo needs a line here (tests/test_allocator.py). One that trades both ways, or
+# owner's own choice. A new algo needs a line here (tests/server/test_allocator.py). One that trades both ways, or
 # buys as well as sells options, isn't one bet on the market's state: it follows it only once a test has
 # shown that for each of its sides.
 _YOUNG = "not tested: too few stressed days in its real trades so far"

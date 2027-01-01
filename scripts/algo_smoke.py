@@ -27,7 +27,7 @@ What it checks:
 - SOXL/SOXS: a start cancels its own old order, not one placed by hand, and keeps its working stop.
 - Close on the dashboard (no share count) still closes everything.
 
-Exit status 1 on any FAIL. The output is masked. ``tests/test_algo_smoke_script.py`` runs all of it on a
+Exit status 1 on any FAIL. The output is masked. ``tests/scripts/test_algo_smoke_script.py`` runs all of it on a
 fake IB behind the real backend.
 """
 

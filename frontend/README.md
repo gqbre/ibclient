@@ -182,7 +182,7 @@ route the page uses once: an action says why and not that it went through, a rea
 dash. `choices.spec.js`: what a choice (time in force, hours, size, price, legs) changes in the request
 that follows it. `clicks.spec.js` clicks every control with an order ready in the ticket: only the few it
 names may send something by a click alone. A call the simulated backend doesn't know fails the test.
-`backend/tests/test_dashboard_requests.py` checks the same `requests.json` against the real routes and
+`backend/tests/server/test_dashboard_requests.py` checks the same `requests.json` against the real routes and
 their models, and fails when a route is neither in `refused.spec.js` nor named there with who uses it, so
 none is forgotten. The simulated answers are written by hand: a change in what
 the real API returns shows in `npm run e2e`, not here.

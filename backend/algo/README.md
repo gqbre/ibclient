@@ -79,7 +79,7 @@ trades its usual size, and the card shows what each part would give.
 Every algo has a line in `DECIDED` that says for each part whether it follows it, or why not; the card shows the reason beside the
 algo's two boxes, where the owner can decide otherwise. By state only the two rebound algos follow. An algo that trades both ways, or
 buys as well as sells options, isn't one bet on the market's state: it joins once a test has shown that for each of its sides. By risk
-all follow but dual momentum, month-end and options. `tests/test_allocator.py` fails for a new algo without its line.
+all follow but dual momentum, month-end and options. `tests/server/test_allocator.py` fails for a new algo without its line.
 
 | Six algos' replayed trades, 2010-04..2026-12, after costs (Tiered) | Result | Mean / sd a year | Largest drawdown |
 |---|---|---|---|
@@ -1205,13 +1205,13 @@ each algo file, documented inline.
 
 ## Testing
 
-Strategy behavior is covered by `backend/tests/test_algos.py`, which drives
+Strategy behavior is covered by `backend/tests/algo_shared/test_algos.py`, which drives
 the real cycle/monitor code against a mocked backend (`MockBroker` in
 `conftest.py`) — entries, gates, ratchets, graduations, and exit accounting
 all round-trip without IBKR:
 
 The option-regime algo is tested end to end instead
-(`backend/tests/test_option_regime.py`): the algo drives the real FastAPI
+(`backend/tests/strategies/test_option_regime.py`): the algo drives the real FastAPI
 app in-process, whose real options routes and service run over a fake IB
 that quotes options off Black-Scholes, fills (or rests) orders and keeps
 positions.

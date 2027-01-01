@@ -1,6 +1,6 @@
 // Every route the page uses, answered with a refusal. An action says why, and not that it went through; a read
 // says why or shows a dash, never something that looks like an answer. No route can be left out:
-// backend/tests/test_dashboard_requests.py compares the names below with the backend's own list.
+// backend/tests/server/test_dashboard_requests.py compares the names below with the backend's own list.
 import { expect, test } from '@playwright/test'
 import { ALGOS, CREDIT, RUNS, card, checkDesk, fail, ok, openDesk, runList } from './backend.js'
 

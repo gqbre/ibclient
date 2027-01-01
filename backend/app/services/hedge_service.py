@@ -13,7 +13,7 @@ The hedge ETFs are VOO (S&P 500) and IYW (US technology, 0.98 correlated with
 QQQ over 2026), not SPY / QQQ: the algos trade SPY, QQQ and QQQM, and IB nets
 one account's shares, so a manual SPY short would offset an algo's SPY fills
 and shrink its ownership ledger. No algo trades VOO or IYW
-(tests/test_paper_symbols.py).
+(tests/algo_shared/test_paper_symbols.py).
 """
 
 import asyncio

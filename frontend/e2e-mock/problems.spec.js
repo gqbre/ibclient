@@ -30,7 +30,7 @@ for (const [what, answer, text] of [
 }
 
 test('flatten-all names what it did not close', async ({ page }) => {
-  // a partial close answers 200 with success false (backend/tests/test_close_all_route.py)
+  // a partial close answers 200 with success false (backend/tests/orders/test_close_all_route.py)
   const detail = 'Failed to close: GME (Residual)'
   const data = [{ symbol: 'AAPL', status: 'Submitted' }, { symbol: 'GME', status: 'Residual' }]
   await openDesk(page, { 'POST /positions/close-all': { status: 200, body: { success: false, data, detail } } })

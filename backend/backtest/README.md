@@ -597,8 +597,8 @@ after 20:00 (the 20:07 evening save) so no day is incomplete.
   recorded books, the edge measurement and the simulated-vs-recorded comparison.
   `daily.py` / `daily_strategies.py` — the daily-close portfolio backtester.
   `reconcile.py` — today's simulated trades vs the algo's real fills.
-  Tests: `tests/test_backtest.py`, `tests/test_book_recorder.py`,
-  `tests/test_backtest_daily.py`, `tests/test_backtest_reconcile.py`.
+  Tests: `tests/backtester/test_backtest.py`, `tests/tools/test_book_recorder.py`,
+  `tests/backtester/test_backtest_daily.py`, `tests/backtester/test_backtest_reconcile.py`.
 
 ## Measuring the real edge
 
