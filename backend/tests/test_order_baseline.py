@@ -7,11 +7,15 @@ meant to alter one rewrites the files: ``UPDATE_BASELINE=1 pytest backend/tests/
 import json
 import os
 import re
+import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from backtest.server import SimBackend
 
+from app.core import clock
+from app.core.market_calendar import NY
 from tests.agent_desk import test_agents_workflow, test_release_orders
 from tests.scripts.test_algo_smoke_script import FakeIB, smoke  # noqa: F401  (fixtures)
 from tests.strategies import (
@@ -124,7 +128,17 @@ def test_news_drift_rule(monkeypatch, sent):
           + [line("close", *c) for c in backend.closes])  # fmt: skip
 
 
-def test_options_entry_and_profit_close(desk, sent):  # noqa: F811
+@pytest.fixture
+def morning():
+    """The clock from 2026-12-30 11:00 New York on: an option's limit price depends on the hours left to
+    its expiry. Asked for before ``desk``, which picks the expiries from today."""
+    offset = datetime(2026, 12, 30, 11, 0, tzinfo=NY).timestamp() - time.time()
+    clock.use(lambda: time.time() + offset)
+    yield
+    clock.use(None)
+
+
+def test_options_entry_and_profit_close(morning, desk, sent):  # noqa: F811
     test_option_regime.test_profit_target_closes_with_reversed_legs(desk)
     check("option_regime", sent)
 
