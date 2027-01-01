@@ -75,8 +75,16 @@ def test_report_shows_idle_algos_totals_and_alarms(tmp_path):
 
 def test_an_options_fill_is_not_a_stock_trade(tmp_path):
     leg = fill(1, "option_regime", "SPY", "SLD", 1, 2.0, "2026-11-24T15:00:00+00:00")
-    scorecard.save(str(tmp_path), [leg | {"secType": "OPT"}])
-    assert row(scorecard.build(str(tmp_path), "2026-11-24"), "option_regime")["open"] == []
+    share = fill(2, "option_regime", "SPY", "BOT", 1, 500.0, "2026-11-24T16:00:00+00:00")
+    local = {"secType": "OPT", "localSymbol": "SPY   261218C00600000"}
+    scorecard.save(str(tmp_path), [leg | local, share])
+    got = row(scorecard.build(str(tmp_path), "2026-11-24"), "option_regime")
+    # the shares don't close the contract, nor does the contract count as a stock short
+    assert got["trades"] == 0
+    assert sorted((o["symbol"], o["side"]) for o in got["open"]) == [
+        ("SPY", "long"),
+        ("SPY 261218C00600000", "short"),
+    ]
 
 
 def hand(n, symbol, side, shares, price, time, fee=1.0, ref=None):

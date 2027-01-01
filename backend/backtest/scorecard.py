@@ -15,6 +15,10 @@ the algo's lot. Such trades count in the algo's totals and checks (leaving them
 out would hide whichever trades a person chose to cut) and are reported as
 closed by hand.
 
+Option trades count too, a spread as one trade (``reconcile.round_trips``). Not covered: an option leg
+closed by hand is not matched to the algo's lot, and one that expires or is assigned has no fill, so
+both stay listed as open.
+
 Test fills are left out: an end-to-end test of an algo's order path on paper
 trades under that algo's tag, but isn't one of its trades. ``excluded.json`` in
 the same folder lists them as ``[{"execId": ..., "reason": ...}]``; each algo's
@@ -588,6 +592,7 @@ def build(folder: str, day: str, live: list[dict] | None = None) -> list[dict]:
             1
             for e in fills
             if e.get("orderRef") == PREFIX + algo
+            and e.get("secType") != "BAG"  # a combo's summary row: its commissions are on the legs
             and e.get("commission") is None
             and ny_day(e["time"]) == day
         )
