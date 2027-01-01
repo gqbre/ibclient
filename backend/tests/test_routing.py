@@ -5,7 +5,7 @@ from datetime import datetime
 
 import pytest
 
-from app.core import routing
+from app.core import paths, routing
 from app.core.market_calendar import NY
 from utils import market_hours
 
@@ -16,8 +16,7 @@ def ny(text):
 
 def test_the_pinned_venue_reads_env_or_dotenv(monkeypatch, tmp_path):
     monkeypatch.delenv("IB_OVERNIGHT_VENUE", raising=False)
-    # the module finds the repo-root .env 3 folders above its own: here tmp/a/.env
-    monkeypatch.setattr(routing, "Path", lambda *_: tmp_path / "a" / "b" / "c" / "d" / "x.py")
+    monkeypatch.setattr(paths, "ENV", tmp_path / "a" / ".env")  # the repo-root .env
     assert routing._venue() is None  # nothing pinned: follow the cutover
     (tmp_path / "a").mkdir()
     (tmp_path / "a" / ".env").write_text("IB_PRICING=tiered\nIB_OVERNIGHT_VENUE = smart  # 12-06\n")

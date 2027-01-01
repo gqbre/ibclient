@@ -8,10 +8,11 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from app.core import paths
 from app.core.errors import NotFoundError
 from app.core.market_calendar import NY
 
-JOURNAL = Path(__file__).resolve().parents[2] / "backtest" / "data" / "agent_desk"
+JOURNAL = paths.DATA / "agent_desk"
 SAID = {
     "routine": "routine",
     "worth_reading": "waiting",  # for the study

@@ -288,7 +288,8 @@ contents (PR #88 wiped the backtest data this way).
 
 ## Backend Layout (`backend/app/`)
 
-- `core/`: `ib_connection` (single IB session + auto-reconnect, client-id
+- `core/`: `paths` (where the repository's folders are: code that reads or writes a file takes its location from
+  here, never by counting folders up from `__file__`), `ib_connection` (single IB session + auto-reconnect, client-id
   pool, `ib_request` timeout wrapper — every IB request goes through it,
   timeout → 504; tracks TWS↔IB server connectivity codes 1100/1101/1102 (on 1101, "data
   lost", IB has dropped every subscription: the stream pools cancel theirs, which clears

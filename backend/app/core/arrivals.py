@@ -25,6 +25,7 @@ from collections import OrderedDict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from app.core import paths
 from app.core.market_calendar import NY
 from app.core.market_data import market_data, market_depth
 
@@ -32,7 +33,7 @@ log = logging.getLogger(__name__)
 
 STAMPED_TYPES = ("MKT", "LMT")
 MAX_KEPT = 20_000  # a busy paper day sends a few thousand orders
-DIR = Path(__file__).resolve().parents[2] / "backtest" / "data" / "arrivals"
+DIR = paths.DATA / "arrivals"
 
 _arrivals: OrderedDict[tuple[int, int], dict] = OrderedDict()
 _read: dict[str, float] = {}  # file -> mtime when last read

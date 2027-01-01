@@ -9,14 +9,12 @@ import os
 from datetime import date, timedelta
 from functools import lru_cache
 
+from app.core import paths
 from app.core.errors import NotFoundError
 from app.core.market_calendar import now_ny
 from app.services.fundamentals_service import a_day
 
-FOLDER = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "backtest", "data", "earnings",
-)  # fmt: skip
+FOLDER = str(paths.DATA / "earnings")
 HOW = "no earnings calendar yet: run `python -m backtest earnings` in backend/ (the backend must be up)"
 MAX_AGE = 7  # days: an older calendar isn't an answer any more
 

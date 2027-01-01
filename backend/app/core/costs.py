@@ -25,7 +25,8 @@ just the entry price).
 
 import math
 import os
-from pathlib import Path
+
+from app.core import paths
 
 FEE_PER_SHARE = 0.005  # fixed
 FEE_MIN = 1.0
@@ -43,7 +44,7 @@ PLANS = ("fixed", "tiered")
 def _plan() -> str:
     value = os.environ.get("IB_PRICING")
     if not value:
-        env = Path(__file__).resolve().parents[3] / ".env"
+        env = paths.ENV
         try:
             for line in env.read_text().splitlines():
                 key, _, val = line.partition("=")
