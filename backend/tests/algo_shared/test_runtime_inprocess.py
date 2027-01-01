@@ -249,7 +249,7 @@ def test_an_imported_algo_module_never_takes_the_running_algos_log_or_marker(rea
     /algos showed the recorder stopped while it kept recording."""
     marker = real_sink / "quote_recorder.pid"
     marker.write_text("89250")  # the running recorder's
-    log = _logger_made_in("utils.quote_recorder", "quote_recorder")
+    log = _logger_made_in("tools.quote_recorder", "quote_recorder")
     log("9 held symbols: following the 8 newest (QREC_FOLLOW_MAX)")
     assert capsys.readouterr().out.strip().endswith("(QREC_FOLLOW_MAX)")  # still on the console
     assert sorted(p.name for p in real_sink.iterdir()) == ["quote_recorder.pid"]

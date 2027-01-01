@@ -23,7 +23,7 @@ which program had started them. ``python -m backtest memory DAY`` now answers th
 Each sample costs about 0.3 s of CPU (``ps`` + ``top``).
 
 Run:
-    python backend/algo/utils/memory_recorder.py
+    python backend/algo/tools/memory_recorder.py
 """
 
 import asyncio
@@ -141,7 +141,7 @@ def sample(
 
 async def discord_post(channel: str, lines: list[str]) -> bool | None:
     """Post through the Discord notifier's webhooks; None when the channel has none."""
-    from utils.discord_notifier import DiscordNotifier, webhooks
+    from tools.discord_notifier import DiscordNotifier, webhooks
 
     if channel not in webhooks():
         return None

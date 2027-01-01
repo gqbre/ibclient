@@ -25,7 +25,7 @@ couldn't fill are still written, with the error in ``data_type``, so gaps
 can be told from a quiet market.
 
 Run (backend must be up):
-    python backend/algo/utils/quote_recorder.py
+    python backend/algo/tools/quote_recorder.py
 """
 
 import asyncio

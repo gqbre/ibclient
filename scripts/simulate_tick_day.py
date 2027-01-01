@@ -38,7 +38,7 @@ from backtest import datasets, offsite, ticks  # noqa: E402
 from backtest.redact import mask  # noqa: E402
 
 from app.core.market_calendar import NY  # noqa: E402
-from utils import tick_recorder as rec  # noqa: E402
+from tools import tick_recorder as rec  # noqa: E402
 
 DAY = date(2019, 3, 4)  # a Monday long ago: never collides with real data or real keys
 NEXT = DAY + timedelta(days=1)

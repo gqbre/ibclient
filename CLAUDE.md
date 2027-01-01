@@ -66,7 +66,7 @@ backend/
   ├── app/             # FastAPI application code (api/ core/ models/ services/)
   ├── algo/            # Standalone trading algos (HTTP clients of the backend):
   │   │                #   only real algos (*_algo.py) live here
-  │   ├── utils/          # everything else: shared plumbing + non-trading tools
+  │   ├── utils/          # what the algos and tools share
   │   │   ├── __init__.py    # re-exports the common names: `from utils import ...`
   │   │   ├── client.py      # BackendClient (async REST wrapper)
   │   │   ├── ledger.py      # OwnershipLedger (<key>.owned.json)
@@ -74,7 +74,8 @@ backend/
   │   │   ├── runtime.py     # run_algo (stop / flatten signals), make_logger
   │   │   ├── market_hours.py # clock, session calendar, order_flags
   │   │   ├── indicators.py  # ema, rsi, book_imbalance
-  │   │   ├── run_logger.py  # per-run logs, pid markers, trade journal CSV
+  │   │   └── run_logger.py  # per-run logs, pid markers, trade journal CSV
+  │   ├── tools/          # programs that never trade, started like algos (they import `utils`)
   │   │   ├── book_recorder.py # non-trading: records Level 2 books (dashboard card)
   │   │   ├── quote_recorder.py # non-trading: records bid/ask in every session (dashboard card)
   │   │   ├── memory_recorder.py # non-trading, no IB: which processes hold the Mac's memory, by minute; daily Discord report, kept 3 days, never backed up (dashboard card)
@@ -147,7 +148,7 @@ pytest
 # What the tests don't run (CI fails under 90%, .coveragerc; lines and both ways of each branch count)
 coverage run -m pytest && coverage combine -q && coverage report --show-missing
 
-# Type check (mypy.ini: the app, algo/utils and the data modules; the modules with known errors are listed
+# Type check (mypy.ini: the app, algo/utils, algo/tools and the data modules; the modules with known errors are listed
 # there with ignore_errors and skipped; fix one and delete its section, never add one for new code)
 mypy
 
@@ -875,7 +876,7 @@ time (about a second per trading day). `SimHTTP` replaces
   run, never `backend/algo/logs/`.
 - `/market/history` durations in seconds count trading time, as IB's do
   ("3600 S" just after the open reaches into the previous session).
-- Measuring `sim.edge`: `algo/utils/book_recorder.py` (dashboard card "Book
+- Measuring `sim.edge`: `algo/tools/book_recorder.py` (dashboard card "Book
   Recorder", registered with `trades: False`; places no orders) saves the live
   book of the top-trade-rate names once a second to
   `backtest/data/book/<date>/<SYMBOL>.csv` (`backtest/book.py`), rotating 3
@@ -894,7 +895,7 @@ time (about a second per trading day). `SimHTTP` replaces
   book model's `sim.imb_*` defaults and the quote that holds still between
   trade-throughs (`sim.quote_hold`, for multi-tick names) come from it. Depth is not fitted: the depth feed shows
   only part of the market.
-- Spreads outside RTH: `algo/utils/quote_recorder.py` (dashboard card "Quote
+- Spreads outside RTH: `algo/tools/quote_recorder.py` (dashboard card "Quote
   Recorder", `trades: False`) saves `/market/quote` every 5 s for
   `QREC_SYMBOLS` (SOXL SOXS SPY QQQ TSLA NVDA) in every session to
   `backtest/data/quotes/<date>/<SYMBOL>.csv` (`backtest/quotes.py`).
@@ -914,7 +915,7 @@ time (about a second per trading day). `SimHTTP` replaces
   exit research (ttr stops reading a symbol's book once it enters: 2 of 236 real
   trades 11-25..12-04 had a recorded book for most of the hold).
 - Scanner universes: IB keeps no scanner history, so
-  `algo/utils/scan_recorder.py` (dashboard card "Scan Recorder", `trades:
+  `algo/tools/scan_recorder.py` (dashboard card "Scan Recorder", `trades:
   False`) snapshots `backtest.scans.JOBS` on trading days through
   `/watchlist/scan` (price > $5, avg volume > 1M, market cap > $1B):
   HIGH/LOW_OPEN_GAP 09:31-10:31 every 15 min, SCAN_stVolumeVsAvg5min_DESC
@@ -983,8 +984,9 @@ runs once, and a failed read taken for flat left positions unmanaged for the who
 holding check `owned_positions()`, so a position placed by hand — e.g. from the Claude app
 — never gets an algo's stops, profit-taking or end-of-day flatten.
 
-Only real trading algos live in `backend/algo/`; shared mechanics and
-non-trading tools live in the `backend/algo/utils/` package, whose
+Only real trading algos live in `backend/algo/`; the programs that never trade
+(the recorders, the Discord notifier) live in `backend/algo/tools/`, and what both
+share in the `backend/algo/utils/` package, whose
 `__init__` re-exports the common names (`from utils import BackendClient,
 run_algo, ...`; patch a name in its defining module, e.g.
 `utils.ledger.OWNED_SETTLE_SECONDS`). Algos import `clock` from `utils` too,
@@ -1433,10 +1435,10 @@ python backend/algo/option_regime_algo.py
 python backend/algo/agent_desk_algo.py          # Claude decides; paper only, needs requirements-agents.txt
 python backend/algo/futures_trend_algo.py       # shadow: what the futures trend rule would hold; no orders
 python backend/algo/release_reader_algo.py      # Claude reads results releases; paper only, up to $1 a day of Claude
-python backend/algo/utils/book_recorder.py      # no trading: records Level 2 books (see Backtesting)
-python backend/algo/utils/quote_recorder.py     # no trading: records quotes in every session, and 1-s quotes of what ttr holds (see Backtesting)
-python backend/algo/utils/memory_recorder.py    # no trading, no IB: free memory + processes over 300 MB with who started them, every minute (10 s while tight); after midnight posts the day's summary to Discord (#alerts if memory got tight, else one #highlights line), keeps 3 days (MEMREC_KEEP_DAYS)
-python backend/algo/utils/scan_recorder.py      # no trading: records IB scanner results (see Backtesting)
-python backend/algo/utils/discord_notifier.py   # no trading: fills, hourly highlights, alerts to Discord (webhooks in .env)
-python backend/algo/utils/discord_notifier.py note "text"   # one status note to #claude-updates
+python backend/algo/tools/book_recorder.py      # no trading: records Level 2 books (see Backtesting)
+python backend/algo/tools/quote_recorder.py     # no trading: records quotes in every session, and 1-s quotes of what ttr holds (see Backtesting)
+python backend/algo/tools/memory_recorder.py    # no trading, no IB: free memory + processes over 300 MB with who started them, every minute (10 s while tight); after midnight posts the day's summary to Discord (#alerts if memory got tight, else one #highlights line), keeps 3 days (MEMREC_KEEP_DAYS)
+python backend/algo/tools/scan_recorder.py      # no trading: records IB scanner results (see Backtesting)
+python backend/algo/tools/discord_notifier.py   # no trading: fills, hourly highlights, alerts to Discord (webhooks in .env)
+python backend/algo/tools/discord_notifier.py note "text"   # one status note to #claude-updates
 ```

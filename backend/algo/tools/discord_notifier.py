@@ -29,12 +29,12 @@ Discord server through incoming webhooks, one per channel, from the repo-root
 
 - ``DISCORD_WEBHOOK_CLAUDE``: never posted by the loop. ``note`` posts one
   status note there (the research loop's updates):
-  ``python backend/algo/utils/discord_notifier.py note "text"``.
+  ``python backend/algo/tools/discord_notifier.py note "text"``.
 
 A channel without a webhook is skipped. The account number is never posted.
 
 Run (backend must be up):
-    python backend/algo/utils/discord_notifier.py
+    python backend/algo/tools/discord_notifier.py
 """
 
 import asyncio

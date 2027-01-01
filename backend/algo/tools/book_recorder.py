@@ -36,7 +36,7 @@ REC_DEPTH_LINES=1): past the limit IB rejects the extra books (error 309) and
 both sides get holes.
 
 Run (backend must be up):
-    python backend/algo/utils/book_recorder.py
+    python backend/algo/tools/book_recorder.py
 """
 
 import asyncio

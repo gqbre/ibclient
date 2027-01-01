@@ -190,8 +190,8 @@ Make a **private** server just for yourself:
    Treat them as secrets: anyone holding a URL can post to that channel. A
    channel whose URL is empty is skipped, so you can start with just `alerts`.
 5. Start the notifier: **Data recorders → Discord Notifier → Start** on the
-   dashboard, or `python backend/algo/utils/discord_notifier.py`.
-6. Test it: `python backend/algo/utils/discord_notifier.py note "hello"` posts
+   dashboard, or `python backend/algo/tools/discord_notifier.py`.
+6. Test it: `python backend/algo/tools/discord_notifier.py note "hello"` posts
    to `claude-updates`.
 7. On your phone install the Discord app and set notifications per channel:
    *alerts* on for everything, *fills* and *highlights* as you like.

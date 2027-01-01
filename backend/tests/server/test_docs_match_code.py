@@ -71,6 +71,7 @@ def sources() -> list[str]:
         *(ROOT / "backend/agents").glob("*.py"),
         *(ROOT / "backend/algo").glob("*.py"),  # not algo/private: those are the user's own
         *(ROOT / "backend/algo/utils").glob("*.py"),
+        *(ROOT / "backend/algo/tools").glob("*.py"),
         *(ROOT / "backend").glob("*.py"),
     ]
     return [p.read_text() for p in files]

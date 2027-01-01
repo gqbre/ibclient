@@ -1,4 +1,4 @@
-"""Machine memory over time, from the Memory Recorder (``algo/utils/memory_recorder.py``).
+"""Machine memory over time, from the Memory Recorder (``algo/tools/memory_recorder.py``).
 
 The recorder appends, by New York date, to ``backtest/data/sysmem/<day>/``:
 

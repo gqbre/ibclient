@@ -398,7 +398,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Research tool: records order books, places no orders.",
         "title": "Book Recorder",
-        "script": "utils/book_recorder.py",
+        "script": "tools/book_recorder.py",
         "style": "Research",
         "summary": "Places no orders. Saves the live Level 2 book of the top-trade-rate "
         "names once a second, before the open too (07:00-09:28), to measure whether book "
@@ -418,7 +418,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Research tool: records quotes around the clock, places no orders.",
         "title": "Quote Recorder",
-        "script": "utils/quote_recorder.py",
+        "script": "tools/quote_recorder.py",
         "style": "Research",
         "summary": "Places no orders. Saves the bid/ask of SOXL, SOXS, SPY, QQQ, TSLA and "
         "NVDA every 5 s in every session, to check the simulator's spreads outside regular "
@@ -434,7 +434,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Research tool: records every quote change and trade, places no orders.",
         "title": "Tick Recorder",
-        "script": "utils/tick_recorder.py",
+        "script": "tools/tick_recorder.py",
         "style": "Research",
         "summary": "Places no orders. Saves every quote change and every print of SPY and QQQ "
         "(IB's tick-by-tick stream), so lead-lag between names and a passive order's queue "
@@ -452,7 +452,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Research tool: records IB scanner results, places no orders.",
         "title": "Scan Recorder",
-        "script": "utils/scan_recorder.py",
+        "script": "tools/scan_recorder.py",
         "style": "Research",
         "summary": "Places no orders. On trading days saves IB's gap lists, market-wide "
         "stocks in play (09:30-11:30), opening (09:00-09:29) and closing (15:45-16:00) "
@@ -469,7 +469,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Tool: records which processes hold the machine's memory, places no orders.",
         "title": "Memory Recorder",
-        "script": "utils/memory_recorder.py",
+        "script": "tools/memory_recorder.py",
         "style": "Monitoring",
         "summary": "Places no orders, needs no IB. Saves free memory, swap and every process "
         "over 300 MB (with who started it) every minute, every 10 s while memory is tight, "
@@ -492,7 +492,7 @@ ALGOS: list[dict] = [
         "stage": "tool",
         "verdict": "Tool: posts fills, hourly highlights and alerts to Discord, places no orders.",
         "title": "Discord Notifier",
-        "script": "utils/discord_notifier.py",
+        "script": "tools/discord_notifier.py",
         "style": "Monitoring",
         "summary": "Places no orders. Posts every fill, an hourly highlight (04-20 ET on "
         "trading days) and alerts (disconnects, data not live, missing or doubled stops, an "

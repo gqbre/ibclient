@@ -19,7 +19,7 @@ as an error ("N slots failed to record"), once per slot. Slots that closed befor
 the recorder started are not counted (whoever stopped it knows).
 
 Run (backend must be up):
-    python backend/algo/utils/scan_recorder.py
+    python backend/algo/tools/scan_recorder.py
 """
 
 import asyncio

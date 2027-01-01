@@ -290,7 +290,7 @@ def test_every_function_that_sends_an_order_asks_or_only_ends_a_position():
 
 
 def test_health_and_discord(clock, monkeypatch):
-    from utils.discord_notifier import health_alerts
+    from tools.discord_notifier import health_alerts
 
     see(-400.0)
     monkeypatch.setattr(ib_connection, "mode", "live_trading")

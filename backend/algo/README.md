@@ -115,11 +115,11 @@ python backend/algo/order_flow_imbalance_algo.py
 python backend/algo/option_regime_algo.py
 python backend/algo/agent_desk_algo.py          # paper only; needs requirements-agents.txt and access to Claude
 python backend/algo/release_reader_algo.py      # the same; results releases
-python backend/algo/utils/book_recorder.py      # records Level 2 books; never trades
-python backend/algo/utils/quote_recorder.py     # records bid/ask in every session; never trades
-python backend/algo/utils/memory_recorder.py    # records which processes hold the machine's memory; never trades, no IB
-python backend/algo/utils/scan_recorder.py      # records IB scanner results; never trades
-python backend/algo/utils/discord_notifier.py   # fills, hourly highlights, alerts to Discord; never trades
+python backend/algo/tools/book_recorder.py      # records Level 2 books; never trades
+python backend/algo/tools/quote_recorder.py     # records bid/ask in every session; never trades
+python backend/algo/tools/memory_recorder.py    # records which processes hold the machine's memory; never trades, no IB
+python backend/algo/tools/scan_recorder.py      # records IB scanner results; never trades
+python backend/algo/tools/discord_notifier.py   # fills, hourly highlights, alerts to Discord; never trades
 ```
 
 Or from the dashboard: each algo card has **Start**, and while running
@@ -969,7 +969,7 @@ evidence of an edge yet; every call is scored, traded or not (`scripts/agent_sco
 orders outside the regular session: [agents/README.md](../agents/README.md#the-release-reader-results-read-traded-on-paper-and-scored).
 Its positions are in `logs/agent_releases.book.json`. It costs up to $1 a day (`AGENT_DAILY_USD`, shared with the agent desk).
 
-### `utils/book_recorder.py` — Level 2 recorder (07:00-09:28 and RTH, no trading)
+### `tools/book_recorder.py` — Level 2 recorder (07:00-09:28 and RTH, no trading)
 
 Not a strategy: it places no orders and owns nothing. It saves the live book
 of the top-trade-rate names once a second (3 symbols at a time, rotating
@@ -988,7 +988,7 @@ the lines back at 09:28. Settings: `REC_PRE_FROM` (07:00; empty = off),
 (180), `REC_DEPTH_LINES` (3), `REC_SYMBOLS` (a fixed list instead of the
 scanner), `REC_DIR`.
 
-### `utils/quote_recorder.py` — quote recorder (every session, no trading)
+### `tools/quote_recorder.py` — quote recorder (every session, no trading)
 
 Not a strategy: it places no orders. Every 5 s it saves `/market/quote`
 (bid, ask, last, data type, live) for a few symbols to
@@ -1000,7 +1000,7 @@ reads as a gap. It holds one quote line per symbol. Settings: `QREC_SYMBOLS`
 (SOXL,SOXS,SPY,QQQ,TSLA,NVDA), `QREC_SECONDS` (5), `QREC_DIR`. Its
 recordings can't be re-fetched from IB: back them up.
 
-### `utils/memory_recorder.py` — memory recorder (no trading, no IB)
+### `tools/memory_recorder.py` — memory recorder (no trading, no IB)
 
 Not a strategy: it places no orders and doesn't talk to the backend. Every
 minute it saves the machine's free memory and swap, and every process holding
@@ -1025,7 +1025,7 @@ backed up (`state` in the data catalogue). Settings: `MEMREC_SECONDS` (60),
 `MEMREC_TIGHT_SECONDS` (10), `MEMREC_TIGHT_PCT` (25), `MEMREC_MIN_MB` (300),
 `MEMREC_KEEP_DAYS` (3), `MEMREC_DIR`.
 
-### `utils/tick_recorder.py` — tick recorder (no trading)
+### `tools/tick_recorder.py` — tick recorder (no trading)
 
 Not a strategy: it places no orders. Every 2 s it reads the backend's live
 tick-by-tick stream (`GET /market/ticks/{symbol}`) for SPY and QQQ and appends
@@ -1220,7 +1220,7 @@ positions.
 pytest
 ```
 
-## Discord notifier (`utils/discord_notifier.py`, dashboard card "Discord Notifier")
+## Discord notifier (`tools/discord_notifier.py`, dashboard card "Discord Notifier")
 
 Places no orders. Posts to a private Discord server through incoming webhooks
 read from the repo-root `.env` (git-ignored, never logged):
@@ -1252,7 +1252,7 @@ read from the repo-root `.env` (git-ignored, never logged):
   re-alert time drops the repeat it had queued (an algo's new error lines and a stopped algo excepted: those
   still post). Alert only: nothing is stopped.
 - `DISCORD_WEBHOOK_CLAUDE`: never posted by the loop; `python
-  backend/algo/utils/discord_notifier.py note "text"` posts one status note
+  backend/algo/tools/discord_notifier.py note "text"` posts one status note
   (the research loop's updates); it prints instead of logging, so it never opens a run log or
   touches the running notifier's pid marker.
 
