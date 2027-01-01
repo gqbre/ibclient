@@ -740,7 +740,8 @@ contents (PR #88 wiped the backtest data this way).
   entry, exit, size or stock choice adds a line there (and re-sets the expectation)
   `GET /backtests/scorecard?day=` is the paper scorecard (`backtest.scorecard`)
   read from the fills already saved in `backtest/data/executions` (no IB
-  request; `day` = a saved day, default the latest, 404 otherwise): per algo
+  request; `day` = a saved day, default the latest, 404 otherwise; option trades count too, a spread as one,
+  paired by contract, combo summary rows skipped): per algo
   the day's and all closed trades with net / fees, open lots, the
   expectation and its checks (OK / OUTSIDE / WAIT); the net-per-trade check judges each trade
   re-priced at IBKR Fixed (`pnl_fixed`: the expectations were written under Fixed; the paper
