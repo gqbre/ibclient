@@ -34,19 +34,26 @@ def _when(text: str) -> datetime:
     return datetime.fromisoformat(str(text).replace("Z", "+00:00"))
 
 
+OPTION_FEE = 0.65  # a contract, about IBKR's, while a fill's commission hasn't arrived
+
+
 def _spreads(legs: dict[tuple, list[dict]]) -> list[dict]:
-    """One trade per (underlying, opening order, closing order) of the option legs' trips. ``shares`` is
-    the number of units, the prices are the net premium per unit, ``side`` long for a net debit."""
+    """One trade per (underlying, opening order) of the option legs' trips, however many orders closed it,
+    on the day of the last. ``shares`` is the number of units (1 x 2 ratio legs are one unit), the prices
+    are the net premium per unit, ``side`` long for a net debit."""
     out = []
-    for (underlying, _, _), trips in legs.items():
-        units = max(t["shares"] for t in trips)
+    for trips in legs.values():
+        contracts: dict[str, float] = defaultdict(float)
+        for t in trips:
+            contracts[t["symbol"]] += t["shares"]
+        units = math.gcd(*(round(n) for n in contracts.values()))
         entry, exit_ = (
             sum((1 if t["side"] == "long" else -1) * t[field] * t["shares"] for t in trips) / units
             for field in ("entry_price", "exit_price")
         )
         out.append(
             {
-                "symbol": underlying,
+                "symbol": trips[0]["underlying"],
                 "side": "long" if entry > 0 else "short",
                 "shares": units,
                 "entry_time": min((t["entry_time"] for t in trips), key=_when),
@@ -76,8 +83,10 @@ def round_trips(executions: list[dict], order_ref: str) -> tuple[list[dict], lis
     (every saved day 2026-11-24..12-02), so ``pnl_fixed`` and ``pnl`` agree to the cent.
 
     Options: each contract is matched on its own (the combo's summary row, ``BAG``, is not a fill),
-    and the legs that one order opened and one order closed are one trade (``_spreads``), with the
-    charged commissions in all three fee figures. A lot still open is listed by its contract."""
+    and the legs that one order opened are one trade (``_spreads``), with the charged commissions in all
+    three fee figures. It is a trade only once everything that order opened is closed: until then the
+    parts already closed are left out and the open lots are listed by contract. The multiplier is 100
+    (IB's executions carry none; the platform trades equity options only)."""
     orders: dict = {}
     for e in executions:
         kind = e.get("secType", "STK")
@@ -107,7 +116,12 @@ def round_trips(executions: list[dict], order_ref: str) -> tuple[list[dict], lis
         o["time"] = min(o.get("time", e["time"]), e["time"], key=_when)
     for o in orders.values():
         if o["multiplier"]:  # the option plans aren't modelled
-            o["fixed"] = o["tiered"] = o["fees"]
+            o["fixed"] = o["tiered"] = sum(
+                OPTION_FEE * float(e["shares"])
+                if e.get("commission") is None
+                else float(e["commission"])
+                for e in o["fills"]
+            )
             continue
         o["fixed"] = costs.commission(o["shares"], o["value"] / o["shares"], plan="fixed") + (
             costs.SEC_FEE_RATE * o["value"] if o["sign"] < 0 else 0.0
@@ -150,7 +164,7 @@ def round_trips(executions: list[dict], order_ref: str) -> tuple[list[dict], lis
                 "by_hand": o["by_hand"],  # set by scorecard.attribute_hand_closes
             }
             if o["multiplier"]:
-                legs[(o["underlying"], lot["order"], o["order"])].append(trip)
+                legs[(o["underlying"], lot["order"])].append(trip | {"underlying": o["underlying"]})
             else:
                 closed.append(trip)
             lot["shares"] -= qty
@@ -167,10 +181,13 @@ def round_trips(executions: list[dict], order_ref: str) -> tuple[list[dict], lis
                     "fixed_per_share": fixed_per_share,
                     "tiered_per_share": tiered_per_share,
                     "order": o["order"],
+                    "underlying": o["underlying"],
                     "time": o["time"],
                 }
             )
-    closed = sorted(closed + _spreads(legs), key=lambda t: _when(t["exit_time"]))
+    unfinished = {(lot["underlying"], lot["order"]) for book in lots.values() for lot in book}
+    done = {key: trips for key, trips in legs.items() if key not in unfinished}
+    closed = sorted(closed + _spreads(done), key=lambda t: _when(t["exit_time"]))
     still_open = [
         {"symbol": s, "side": "long" if lot["sign"] > 0 else "short", "shares": lot["shares"],
          "entry_time": lot["time"], "entry_price": lot["price"]}

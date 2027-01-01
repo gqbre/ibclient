@@ -72,3 +72,41 @@ def test_the_scorecard_and_calendar_show_it_and_ask_for_no_commission(tmp_path):
     # an open option leg is not priced off a stock position of the same name
     open_legs = round_trips(OPENED, REF)[1]
     assert scorecard.open_results(open_legs, {"IWM": [100.0, 250.0]}) == (0, 0.0)
+
+
+def units(n, rows, shares):
+    return [r | {"execId": f"{r['execId']}-{n}", "shares": shares} for r in rows]
+
+
+def test_a_spread_closed_in_parts_is_one_trade_once_it_is_all_closed():
+    opened = units(1, OPENED, 2.0)
+    first = units(2, CLOSED, 1.0)
+    rest = [r | {"orderId": 3, "permId": 3, "time": "2027-01-04T15:00:00+00:00"} for r in units(3, CLOSED, 1.0)]  # fmt: skip
+    closed, still_open = round_trips(opened + first, REF)
+    assert closed == [] and [x["shares"] for x in still_open] == [1, 1]
+    (trade,), still_open = round_trips(opened + first + rest, REF)
+    assert still_open == [] and trade["exit_time"] == "2027-01-04T15:00:00+00:00"
+    assert (trade["shares"], trade["entry_price"], trade["exit_price"]) == (2, 2.27, 3.33)
+
+
+def test_one_leg_closed_alone_is_not_yet_a_trade():
+    closed, still_open = round_trips(OPENED + CLOSED[:2], REF)
+    assert closed == [] and [x["symbol"] for x in still_open] == [" ".join(LOW.split())]
+
+
+def test_ratio_legs_are_counted_in_units():
+    opened = [fill(2, "2026-12-28", "BOT", HIGH, 7.00, 1), fill(3, "2026-12-28", "SLD", LOW, 3.00, 1, shares=2.0)]  # fmt: skip
+    back = [fill(5, "2026-12-31", "SLD", HIGH, 9.00, 2), fill(6, "2026-12-31", "BOT", LOW, 3.50, 2, shares=2.0)]  # fmt: skip
+    (trade,), _ = round_trips(opened + back, REF)
+    assert (trade["shares"], trade["side"], trade["entry_price"], trade["exit_price"]) == (
+        1,
+        "long",
+        1.0,
+        2.0,
+    )
+
+
+def test_a_missing_option_commission_is_estimated_at_fixed():
+    rows = [r | {"commission": None} for r in OPENED + CLOSED]
+    (trade,), _ = round_trips(rows, REF)
+    assert (trade["fees"], trade["fees_fixed"]) == (0, 2.6)
