@@ -7,7 +7,7 @@ yield) less 0.1357% a year; IEF before 2002-07 = a par bond of 8.5 years priced 
 correlation with IEF 0.95, volatility 6.7% vs 6.8%, 0.5% a year less return); before 2003 mutual funds stand in for
 the stock ETFs. VFINX vs the S&P 500 with dividends, 1988-2026: 11.17% vs 11.32% a year.
 
-SIMULATION. backtest/daily.py: decided and filled at the close, earning from the next session, 7 bp per traded leg
+SIMULATION. backtest/daily/engine.py: decided and filled at the close, earning from the next session, 7 bp per traded leg
 ($1 commission on $2,000 plus a 2 bp half-spread). A holding is left to drift until the decision changes.
 
 RULE (written 2026-12-28 before any price was read; the history itself is well known, which no split cures).
@@ -84,7 +84,8 @@ DATA = os.path.join(ROOT, "backend", "backtest", "data", "dm_judge")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import multiplicity  # noqa: E402
-from backtest import columnar, daily  # noqa: E402
+from backtest import columnar  # noqa: E402
+from backtest.daily import engine as daily  # noqa: E402
 
 FUNDS = ["SPY", "QQQ", "IWM", "DIA", "MDY", "SCHX", "EFA", "EWJ", "EZU", "EEM", "IEF", "BIL",
          "VFINX", "VWIGX", "FOSFX", "PRITX", "VEURX", "VPACX"]  # fmt: skip

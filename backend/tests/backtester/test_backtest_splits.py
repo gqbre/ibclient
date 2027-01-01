@@ -6,8 +6,9 @@ import json
 from datetime import date, datetime, timedelta
 
 import pytest
-from backtest import columnar, report
-from backtest.data import FAULTS, FIELDS, DataStore
+from backtest import columnar
+from backtest.bars import FAULTS, FIELDS, DataStore
+from backtest.sim import report
 
 from app.core.market_calendar import NY
 

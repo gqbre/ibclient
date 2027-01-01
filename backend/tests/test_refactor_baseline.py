@@ -14,9 +14,10 @@ from datetime import date, time
 from pathlib import Path
 
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
-from backtest.server import SimBackend
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sim.server import SimBackend
+from backtest.sources import fetch
 
 import main
 import mcp_server

@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 import agent_smoke
 import paper_checks
-from backtest import vclock
+from backtest.sim import vclock
 
 from agents import config
 from agents.journal import Journal

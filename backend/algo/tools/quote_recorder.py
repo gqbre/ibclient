@@ -6,7 +6,7 @@ the regular session, where it was never fitted: every QREC_SECONDS (default
 QQQ, TSLA, NVDA: what the extended-hours algos trade, plus the index ETFs)
 and appends a row per symbol to
 ``backend/backtest/data/quotes/<NY date>/<SYMBOL>.csv`` (see
-``backtest/quotes.py``). ``python -m backtest spreads`` compares them with the
+``backtest/recordings/quotes.py``). ``python -m backtest spreads`` compares them with the
 simulator by time window (overnight, pre-market, regular, after hours).
 
 Follow mode (``QREC_FOLLOW``, default ``top_trade_rate``; empty = off): every
@@ -40,7 +40,7 @@ from utils import BackendClient, OwnershipLedger, clock, make_logger, now_ny, ru
 from utils import session as market_session
 
 # isort: split
-from backtest.quotes import FIELDS, HELD_DIR, QUOTE_DIR
+from backtest.recordings.quotes import FIELDS, HELD_DIR, QUOTE_DIR
 
 DEFAULT_SYMBOLS = "SOXL,SOXS,SPY,QQQ,TSLA,NVDA"
 SYMBOLS = [

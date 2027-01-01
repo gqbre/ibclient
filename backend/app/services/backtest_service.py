@@ -24,10 +24,10 @@ from collections import deque
 from datetime import date, datetime, timedelta
 
 from backtest import BACKEND_DIR, DATA_DIR, RESULTS_DIR, columnar
-from backtest import scorecard as paper_scorecard
-from backtest.data import DataStore
-from backtest.reconcile import EXPECTATIONS
-from backtest.runner import ALGOS, MULTI_DAY
+from backtest.bars import DataStore
+from backtest.performance import scorecard as paper_scorecard
+from backtest.performance.reconcile import EXPECTATIONS
+from backtest.sim.runner import ALGOS, MULTI_DAY
 
 from app.core.errors import AppError, BadRequestError, NotFoundError
 from app.core.market_calendar import NY, is_trading_day, now_ny

@@ -9,7 +9,7 @@ never commit it)::
     definition.parquet   symbol -> last trade date, sampled on the first weekday of each month
     settle.parquet       the outrights' final settlement by trading day (made from statistics)
 
-``python -m backtest.futures_vendor download ES,GC,...`` needs ``DATABENTO_API_KEY`` in ``.env`` and
+``python -m backtest.sources.futures_vendor download ES,GC,...`` needs ``DATABENTO_API_KEY`` in ``.env`` and
 spends credit: everything still to buy is quoted first, and nothing is bought when the total is over
 ``--max-usd``. A file already there is kept; ``request.json`` says which markets and end date the
 folder's files were bought for, and another market is refused there.
@@ -37,9 +37,8 @@ from datetime import date, timedelta
 import httpx
 
 from app.core import futures as fut
-
-from . import columnar
-from .futures_data import Stitched, stitch
+from backtest import columnar
+from backtest.sources.futures_data import Stitched, stitch
 
 # Not under FUTURES_DIR: the backup packs a folder into one archive, rebuilt on any change, and the
 # futures shadow changes that one every weekday

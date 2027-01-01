@@ -1,7 +1,7 @@
 """Every intraday algo replayed for a synthetic trading day, and for a half day, through the simulated
 backend.
 
-The algos run unmodified against ``SimBackend`` on simulated time (``backtest.runner``). The data is
+The algos run unmodified against ``SimBackend`` on simulated time (``backtest.sim.runner``). The data is
 synthetic (``fetch.generate``), so this says nothing about profit; it is the regression net that a
 change to an algo, the client, the ledger, the broker simulation or the clock cannot silently break
 a whole algo: each must finish the day without an error, be out of everything by the close (these are
@@ -17,9 +17,10 @@ The daily algos (dual momentum, pairs, RSI) hold for days and are covered by the
 from datetime import date, datetime, time
 
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
-from backtest.server import SimBackend
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sim.server import SimBackend
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY, rth_close
 

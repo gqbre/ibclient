@@ -6,8 +6,8 @@ from datetime import timedelta
 
 import pytest
 import release_reader_algo as module
-from backtest import vclock
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sim import vclock
 
 from agents import config
 from agents.account import Holding, may_enter

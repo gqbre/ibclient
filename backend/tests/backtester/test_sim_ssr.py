@@ -2,8 +2,8 @@
 or adds to a short can't execute at or below the bid: it is re-priced a tick above and rests."""
 
 import pytest
-from backtest.broker import SimBroker
-from backtest.synth import MarketSim, SimParams
+from backtest.sim.broker import SimBroker
+from backtest.sim.synth import MarketSim, SimParams
 
 from tests.backtester.test_backtest import OPEN, flat, make_store, order
 

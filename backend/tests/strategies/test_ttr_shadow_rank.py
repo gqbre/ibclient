@@ -5,7 +5,7 @@ import math
 
 import pytest
 import top_trade_rate_algo as ttr
-from backtest import runner
+from backtest.sim import runner
 
 from tests.strategies.test_ttr_ranking import ranked_algo  # noqa: F401 - a fixture
 

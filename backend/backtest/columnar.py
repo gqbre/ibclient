@@ -15,7 +15,7 @@ reads back with the same values as its CSV, checked cell by cell:
   (``RaggedCSV``) and it stays as it is.
 
 Everything streams in blocks of rows, so memory doesn't grow with the file. Compression: zstd level 9,
-text columns dictionary-encoded, as ``backtest/ticks.py``.
+text columns dictionary-encoded, as ``backtest/recordings/ticks.py``.
 """
 
 from __future__ import annotations
@@ -320,7 +320,7 @@ def convert_in_place(path: str) -> str:
 
 # --- converting the finished files ----------------------------------------------------------------------
 IDLE_SECONDS = 600  # a file written to in the last 10 minutes may still be growing
-SKIP_TOP = ("ticks",)  # tick days have their own converter (backtest/ticks.py)
+SKIP_TOP = ("ticks",)  # tick days have their own converter (backtest/recordings/ticks.py)
 WAIT_BELOW_FREE_PCT = (
     40  # memory: pause while free memory is under this (the Mac also runs TWS and the algos)
 )

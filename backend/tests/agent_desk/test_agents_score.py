@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 import pytest
-from backtest.data import DataStore
+from backtest.bars import DataStore
 
 from agents import score
 from agents.journal import Journal

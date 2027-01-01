@@ -1,6 +1,6 @@
 """SEC Rule 201, the short sale restriction (SSR): the pure rule behind ``GET /market/ssr/{symbol}``.
 
-The backtester's ``backtest.execq.SsrBook`` applies the same rule to saved bars (a test pins that they
+The backtester's ``backtest.performance.execq.SsrBook`` applies the same rule to saved bars (a test pins that they
 agree; it keeps its own copy until the judges reading it have run).
 
 A stock's short sales are restricted (they can't take the bid, so a short rests a tick above it)

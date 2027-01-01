@@ -15,7 +15,7 @@ from pathlib import Path
 import agent_desk_algo as module
 import httpx
 import pytest
-from backtest import vclock
+from backtest.sim import vclock
 
 from agents import config, trader
 from agents.account import Book, NotNow

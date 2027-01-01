@@ -6,7 +6,7 @@ from datetime import datetime
 
 import httpx
 import pytest
-from backtest import vclock
+from backtest.sim import vclock
 
 from agents import sec
 from agents.sec import Edgar

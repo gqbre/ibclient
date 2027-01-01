@@ -38,8 +38,7 @@ from datetime import date, datetime
 from typing import Any
 
 from app.core.market_calendar import NY
-
-from . import DATA_DIR
+from backtest import DATA_DIR
 
 TICK_DIR = os.path.join(DATA_DIR, "ticks")
 QUOTE_FIELDS = ["ts", "bid", "ask", "bid_size", "ask_size"]

@@ -8,11 +8,12 @@ import time as wall
 from datetime import date, datetime, timedelta
 
 import pytest
-from backtest import fetch, report, runner, vclock
-from backtest.broker import SimBroker
-from backtest.data import DataStore, ny_date
-from backtest.server import SimBackend
-from backtest.synth import MarketSim, SimParams
+from backtest.bars import DataStore, ny_date
+from backtest.sim import report, runner, vclock
+from backtest.sim.broker import SimBroker
+from backtest.sim.server import SimBackend
+from backtest.sim.synth import MarketSim, SimParams
+from backtest.sources import fetch
 
 from app.core import clock
 from app.core.market_calendar import NY, now_ny
@@ -1175,7 +1176,7 @@ def test_a_run_and_a_sweep_record_the_settings_they_ran_under(generated, monkeyp
     import json
 
     import backtest.__main__ as cli
-    from backtest.synth import SimParams
+    from backtest.sim.synth import SimParams
 
     def fake_run_many(tasks, jobs, progress):
         out = []

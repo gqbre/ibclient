@@ -90,7 +90,7 @@ flowchart LR
   written file against the CSV; a day that does not match exactly (a price with more than 4
   decimals, a NaN, an unparseable file) is gzipped instead. A simulated day of 3.5 million ticks
   went from 137.5 MB of CSV to 16.8 MB. pyarrow is in `requirements.txt`; without it days are gzipped.
-- **Reading it.** `backtest.ticks.read(day, symbol, "quotes" | "trades")` opens a day in any form
+- **Reading it.** `backtest.recordings.ticks.read(day, symbol, "quotes" | "trades")` opens a day in any form
   and returns the same rows. In pandas or DuckDB the columns are the stored integers:
 
 ```python

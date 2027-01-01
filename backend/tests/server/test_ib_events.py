@@ -1,9 +1,9 @@
-"""The backend's IB connection history (app/core/conn_events.py) and its outage report (backtest/ib_events.py)."""
+"""The backend's IB connection history (app/core/conn_events.py) and its outage report (backtest/recordings/ib_events.py)."""
 
 import json
 from datetime import datetime
 
-from backtest import ib_events
+from backtest.recordings import ib_events
 
 from app.core import conn_events
 from app.core.ib_connection import ERR_SERVER_LOST, ERR_SERVER_RESTORED, IBConnection

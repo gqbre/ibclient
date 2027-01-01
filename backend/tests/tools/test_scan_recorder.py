@@ -4,7 +4,7 @@ import asyncio
 from datetime import date, datetime
 
 import pytest
-from backtest import scans
+from backtest.recordings import scans
 
 from app.core.market_calendar import NY
 from tools import scan_recorder as sr

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from backtest.data import NY, Bar, DataStore
+from backtest.bars import NY, Bar, DataStore
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 

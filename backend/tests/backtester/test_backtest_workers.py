@@ -1,4 +1,4 @@
-"""The backtest pool sizes itself from free memory (backtest/workers.py).
+"""The backtest pool sizes itself from free memory (backtest/sim/workers.py).
 
 2026-12-02 08:02: 13 Python workers of 3-5 GB froze the 24 GB Mac. ``--jobs`` (default: one
 per CPU) used to start that many workers whatever they weighed."""
@@ -6,8 +6,8 @@ per CPU) used to start that many workers whatever they weighed."""
 import itertools
 import time
 
-from backtest import runner
-from backtest.workers import Memory, WorkerCap
+from backtest.sim import runner
+from backtest.sim.workers import Memory, WorkerCap
 
 GB = 1024.0
 

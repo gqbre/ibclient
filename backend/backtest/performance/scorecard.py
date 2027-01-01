@@ -52,9 +52,8 @@ from app.core.market_calendar import (
     is_trading_day,
 )
 from app.core.order_tags import ALGO_PREFIX
-
-from . import DATA_DIR
-from .reconcile import EXPECTATIONS, _when, check, round_trips
+from backtest import DATA_DIR
+from backtest.performance.reconcile import EXPECTATIONS, _when, check, round_trips
 
 EXECUTIONS_DIR = os.path.join(DATA_DIR, "executions")
 PREFIX = ALGO_PREFIX

@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from . import DATA_DIR
+from backtest import DATA_DIR
 
 NEWS_DIR = os.path.join(DATA_DIR, "news")
 PAGE = 300  # IB's maximum per request

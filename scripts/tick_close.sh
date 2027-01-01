@@ -2,7 +2,7 @@
 # Close the finished tick days: convert them (Parquet when pyarrow is installed, else gzip), convert the other
 # finished data CSVs to Parquet (`backtest data --parquet`: the recorders' finished days), then copy everything backed
 # up to S3. READ-ONLY on the account (no orders, no backend calls).
-# A tick day is closed once its New York date is over and its files were idle for 5 minutes (backtest/ticks.py
+# A tick day is closed once its New York date is over and its files were idle for 5 minutes (backtest/recordings/ticks.py
 # is_closed), so run it after midnight New York, e.g. 00:30, once a day. Idempotent: a closed day is converted
 # once and uploaded once (a failed upload is retried next run). Output: backend/backtest/results/after_close/<today>/.
 set -u
@@ -14,7 +14,7 @@ mkdir -p $OUT
 export PYTHONDONTWRITEBYTECODE=1
 cd $B
 # analytics data is Parquet only (docs/data.md), so no gzip size comparison any more
-$PY -c "from backtest import ticks; print(ticks.compress(), 'tick files converted')" >> $OUT/ticks_close.txt 2>&1
+$PY -c "from backtest.recordings import ticks; print(ticks.compress(), 'tick files converted')" >> $OUT/ticks_close.txt 2>&1
 # the whole day just closed, after-hours included: after_close.sh's tickcheck (16:37) sees the after-hours
 # session only up to its own run (ext_max_silence_s: what the Tick Recorder's staleness alert sees)
 PREV=$(TZ=America/New_York date -v-1d +%F)

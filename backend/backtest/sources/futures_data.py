@@ -32,8 +32,7 @@ from datetime import date, timedelta
 import httpx
 
 from app.core import futures as fut
-
-from . import columnar
+from backtest import columnar
 
 FUTURES_DIR = "backtest/data/futures"
 BAR_COLUMNS = ["date", "open", "high", "low", "close", "volume"]

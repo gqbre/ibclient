@@ -67,7 +67,7 @@ SYMBOLS = [
 ]
 
 # Universe from an IB scan instead of SYMBOLS ("" = the fixed list). The
-# filters match backtest.scans.JOBS (the Scan Recorder), so the live scan and
+# filters match backtest.recordings.scans.JOBS (the Scan Recorder), so the live scan and
 # the recorded one a backtest replays ask IB the same question.
 UNIVERSE_SCAN = os.environ.get("ORB_UNIVERSE_SCAN", "").strip()
 UNIVERSE_TOP = int(os.environ.get("ORB_UNIVERSE_TOP", "20"))

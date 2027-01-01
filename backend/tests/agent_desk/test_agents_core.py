@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import anthropic
 import httpx2
 import pytest
-from backtest import vclock
+from backtest.sim import vclock
 from pydantic import BaseModel, Field
 
 from agents import config

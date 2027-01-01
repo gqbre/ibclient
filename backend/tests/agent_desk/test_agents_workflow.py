@@ -14,11 +14,11 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from backtest import vclock
-from backtest.broker import SimBroker
-from backtest.data import DataStore
-from backtest.server import SimBackend
-from backtest.synth import MarketSim, SimParams
+from backtest.bars import DataStore
+from backtest.sim import vclock
+from backtest.sim.broker import SimBroker
+from backtest.sim.server import SimBackend
+from backtest.sim.synth import MarketSim, SimParams
 from eventkit import Event as Signal
 from ib_async import Stock
 

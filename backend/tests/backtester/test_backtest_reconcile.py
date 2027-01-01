@@ -1,7 +1,7 @@
-"""Simulated vs real round trips (backtest/reconcile.py)."""
+"""Simulated vs real round trips (backtest/performance/reconcile.py)."""
 
 import pytest
-from backtest import reconcile
+from backtest.performance import reconcile
 
 
 def _fill(order, symbol, side, shares, price, time, ref="algo:orb", fee=1.0):
@@ -184,8 +184,8 @@ def test_reconcile_command_records_the_day_in_the_tally(tmp_path):
     import sys
     from datetime import date
 
-    from backtest import fetch
-    from backtest.data import DataStore
+    from backtest.bars import DataStore
+    from backtest.sources import fetch
 
     store = DataStore(str(tmp_path / "data"))
     fetch.generate(store, ["AAA"], 1, date(2026, 12, 29), seed=3, say=lambda _: None)
@@ -265,7 +265,7 @@ def test_entry_gap_splits_into_timing_and_fill(tmp_path):
 def test_reconcile_leaves_out_the_listed_e2e_test_fills(tmp_path):
     import json
 
-    from backtest import scorecard
+    from backtest.performance import scorecard
 
     (tmp_path / "excluded.json").write_text(json.dumps([{"execId": "t1", "reason": "e2e"}]))
     fills = [{"execId": "t1", "orderRef": "algo:orb"}, {"execId": "r1", "orderRef": "algo:orb"}]

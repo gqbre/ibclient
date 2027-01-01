@@ -36,8 +36,7 @@ from datetime import date, datetime
 from itertools import pairwise
 
 from app.core.market_calendar import NY, RTH_OPEN, is_trading_day, rth_close
-
-from . import ticks as T
+from backtest.recordings import ticks as T
 
 TICK = 0.01
 GAP_WARN, GAP_FAIL = 60.0, 300.0  # seconds without a quote in the regular session

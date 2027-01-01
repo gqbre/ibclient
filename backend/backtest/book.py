@@ -22,8 +22,9 @@ import os
 from datetime import date
 from typing import NamedTuple
 
+from backtest.bars import ny_date
+
 from . import DATA_DIR, columnar
-from .data import ny_date
 
 BOOK_DIR = os.path.join(DATA_DIR, "book")
 TTR_BOOK_DIR = os.path.join(DATA_DIR, "book_ttr")  # what top trade rate itself read

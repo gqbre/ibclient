@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from backtest import ticks
+from backtest.recordings import ticks
 from ib_async import Contract, TickByTickAllLast, TickByTickBidAsk, Ticker
 from ib_async.objects import TickAttribBidAsk, TickAttribLast
 

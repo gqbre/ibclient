@@ -7,8 +7,9 @@ from datetime import date, datetime, time, timedelta
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 from utils import company_score, pullback

@@ -8,12 +8,12 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from backtest import scans
 from backtest.__main__ import fetch_scans
-from backtest.broker import SimBroker
-from backtest.data import DataStore
-from backtest.server import SimBackend
-from backtest.synth import MarketSim, SimParams
+from backtest.bars import DataStore
+from backtest.recordings import scans
+from backtest.sim.broker import SimBroker
+from backtest.sim.server import SimBackend
+from backtest.sim.synth import MarketSim, SimParams
 
 from app.core import clock
 from app.core.market_calendar import NY
@@ -170,7 +170,7 @@ def test_a_day_without_a_recording_uses_the_fixed_names_and_says_so(tmp_path, mo
     backend, get = _top_trade_rate(tmp_path, monkeypatch, [])
     assert get(at("09:45")) == ["CCC", "BBB", "AAA"]
     assert backend.screener["fixed"] == 1 and backend.screener["recorded"] == 0
-    from backtest import report
+    from backtest.sim import report
 
     empty = report.summarize([], [])
     assert "not the real screener" in report.format_summary(empty | {"screener": backend.screener})

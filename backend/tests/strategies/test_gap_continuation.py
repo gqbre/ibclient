@@ -8,8 +8,9 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import gap_continuation_algo as gap
-from backtest import fetch, runner
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sources import fetch
 
 NY = ZoneInfo("America/New_York")
 NOW = datetime(2026, 7, 2, 10, 0, 5, tzinfo=NY)  # Thursday, just after 10:00

@@ -482,7 +482,7 @@ def ib_servers_up(monkeypatch):
 def no_fetch_retry_pause(monkeypatch):
     """The fetcher asks an empty history page again after a pause; tests
     don't wait for it."""
-    from backtest import fetch
+    from backtest.sources import fetch
 
     monkeypatch.setattr(fetch, "RETRY_PAUSE", 0.0)
 

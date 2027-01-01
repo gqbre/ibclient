@@ -1,4 +1,4 @@
-"""The daily paper scorecard (backtest/scorecard.py)."""
+"""The daily paper scorecard (backtest/performance/scorecard.py)."""
 
 import dataclasses
 from datetime import datetime, timedelta
@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from backtest import __main__ as cli
-from backtest import reconcile, scorecard
+from backtest.performance import reconcile, scorecard
 
 from app.core import algo_versions
 from app.core.market_calendar import NY

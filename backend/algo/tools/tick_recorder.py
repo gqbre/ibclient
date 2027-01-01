@@ -7,7 +7,7 @@ of SPY quotes). This reads the backend's live tick-by-tick stream
 (``/market/ticks``) every TREC_SECONDS (default 2) for TREC_SYMBOLS (default
 SPY,QQQ: IB allows 5 tick-by-tick requests per account and a symbol takes 2)
 and appends to ``backend/backtest/data/ticks/<NY date>/<SYMBOL>_quotes.csv``
-and ``_trades.csv`` (see ``backtest/ticks.py``).
+and ``_trades.csv`` (see ``backtest/recordings/ticks.py``).
 
 It records through the regular and extended sessions (IB sends no overnight
 ticks for most names). Ticks that arrive while it is stopped are lost: the
@@ -38,8 +38,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import BackendClient, clock, make_logger, run_algo
 
 # isort: split
-from backtest.ticks import QUOTE_FIELDS, TICK_DIR, TRADE_FIELDS
-from backtest.ticks import path as tick_path
+from backtest.recordings.ticks import QUOTE_FIELDS, TICK_DIR, TRADE_FIELDS
+from backtest.recordings.ticks import path as tick_path
 
 from app.core.market_calendar import NY
 

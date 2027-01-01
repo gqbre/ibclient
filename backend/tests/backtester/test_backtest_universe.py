@@ -1,4 +1,4 @@
-"""Point-in-time index membership in the daily backtester (backtest/universe.py)."""
+"""Point-in-time index membership in the daily backtester (backtest/sources/universe.py)."""
 
 import json
 import subprocess
@@ -6,9 +6,11 @@ import sys
 from datetime import date
 
 import pytest
-from backtest import columnar, daily, daily_strategies
-from backtest.data import DataStore
-from backtest.universe import Membership
+from backtest import columnar
+from backtest.bars import DataStore
+from backtest.daily import engine as daily
+from backtest.daily import strategies as daily_strategies
+from backtest.sources.universe import Membership
 
 from tests.backtester.test_backtest_daily import BACKEND, _dates
 

@@ -1,10 +1,11 @@
-"""Fama-French factor regression of daily strategy returns (backtest/factors.py, `daily --factors`)."""
+"""Fama-French factor regression of daily strategy returns (backtest/daily/factors.py, `daily --factors`)."""
 
 import math
 import random
 from datetime import date, timedelta
 
-from backtest import columnar, factors
+from backtest import columnar
+from backtest.daily import factors
 
 DAYS = [date(2020, 1, 1) + timedelta(days=i) for i in range(800)]
 

@@ -30,8 +30,7 @@ from datetime import date, datetime
 
 from app.core.market_calendar import NY, RTH_OPEN, is_trading_day, rth_close
 from app.core.order_flow import MAX_QUOTE_AGE
-
-from . import ticks as T
+from backtest.recordings import ticks as T
 
 QUOTE_AGE_S = MAX_QUOTE_AGE.total_seconds()
 FLOW_WINDOWS = (5, 30)

@@ -17,7 +17,8 @@ import os
 from datetime import date, timedelta
 from pathlib import Path
 
-from backtest import DATA_DIR, scorecard
+from backtest import DATA_DIR
+from backtest.performance import scorecard
 
 from app.core import allocator as rules
 from app.core.errors import AppError, BadRequestError, NotFoundError

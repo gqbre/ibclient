@@ -5,7 +5,7 @@ a ``Strategy`` out. Add a new idea here, with its schedule, then run it
 against the baselines. ``hold:SYM`` and ``mix:SYM=W,...`` are baselines.
 """
 
-from .daily import Context, Strategy
+from backtest.daily.engine import Context, Strategy
 
 
 def hold(symbol: str) -> Strategy:

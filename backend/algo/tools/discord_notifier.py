@@ -12,7 +12,7 @@ Discord server through incoming webhooks, one per channel, from the repo-root
   execIds already sent are kept in ``logs/discord_notifier.state.json``.
 - ``DISCORD_WEBHOOK_HIGHLIGHTS``: once an hour (DN_HIGHLIGHT_HOURS, default
   04-20 New York time) on trading days: health, today's closed trades and net
-  per algo the scorecard's way (``backtest.scorecard.build`` on the saved and
+  per algo the scorecard's way (``backtest.performance.scorecard.build`` on the saved and
   live fills: matched by algo tag, test fills in ``excluded.json`` left out),
   open positions with their owner and stop status, the hour's
   fill count, and anything that needs the user.
@@ -55,7 +55,7 @@ from utils import BackendClient, algo_key, clock, make_logger, now_ny, run_algo,
 from utils import session as market_session
 
 # isort: split
-from backtest import scorecard
+from backtest.performance import scorecard
 
 from app.core.market_calendar import NY, is_trading_day
 from app.core.routing import EARLY_ENABLED, EARLY_SESSION_SERVER_VERSION

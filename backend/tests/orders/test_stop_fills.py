@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from backtest import datasets, scorecard
+from backtest import datasets
+from backtest.performance import scorecard
 from eventkit import Event
 from ib_async import (
     CommissionReport,

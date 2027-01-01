@@ -11,7 +11,7 @@ import backtest.__main__ as cli
 import httpx
 import pytest
 from backtest import columnar
-from backtest.data import DataStore
+from backtest.bars import DataStore
 
 DAY = date(2026, 12, 21)
 
@@ -305,7 +305,7 @@ def test_a_sync_or_a_conversion_that_failed_ends_with_an_error(run, monkeypatch)
 
 
 def test_a_bad_tick_day_ends_with_an_error(run, monkeypatch):
-    from backtest import tickcheck
+    from backtest.recordings import tickcheck
 
     for ok in (True, False):
         monkeypatch.setattr(

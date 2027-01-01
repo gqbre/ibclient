@@ -7,9 +7,10 @@ from datetime import date, datetime, time, timedelta
 
 import low_close_rebound_algo as lcr
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
-from backtest.server import SimBackend
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sim.server import SimBackend
+from backtest.sources import fetch
 
 from app.core import allocator
 from app.core.market_calendar import NY

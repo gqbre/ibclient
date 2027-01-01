@@ -27,9 +27,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from app.core.market_calendar import NY
-
-from .data import DataStore
-from .universe import Membership
+from backtest.bars import DataStore
+from backtest.sources.universe import Membership
 
 TRADING_DAYS = 252
 SCHEDULES = ("daily", "weekly", "monthly")

@@ -91,7 +91,7 @@ CATALOG: list[Dataset] = [
     _rec("scans", "IB scanner snapshots (scan_recorder)"),
     _rec(
         "earnings",
-        "each day's view of who reports when: IB keeps no history (backtest/earnings.py)",
+        "each day's view of who reports when: IB keeps no history (backtest/sources/earnings.py)",
     ),
     _rec("scanner", "each day's scanner universe"),
     _rec("executions", "today's fills, saved nightly: IB keeps one day", sensitive=True),
@@ -248,7 +248,7 @@ CATALOG: list[Dataset] = [
     _mkt(
         "futures_databento",
         "bought CME history (futures_vendor.py), licensed to its buyer: never publish it",
-        "python -m backtest.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A (spends Databento credit)",
+        "python -m backtest.sources.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A (spends Databento credit)",
     ),
     # --- derived ---------------------------------------------------------------------------
     Dataset(

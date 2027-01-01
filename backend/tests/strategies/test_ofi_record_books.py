@@ -8,7 +8,8 @@ from pathlib import Path
 
 import order_flow_imbalance_algo as ofi
 import pytest
-from backtest import book, runner
+from backtest import book
+from backtest.sim import runner
 
 from app.core.market_calendar import NY
 from app.services.algo_service import ALGOS

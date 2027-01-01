@@ -6,8 +6,9 @@ from datetime import date, datetime, time, timedelta
 
 import pytest
 import soxl_soxs_momentum_algo as sx
-from backtest import fetch, runner
-from backtest.data import DataStore, ny_date
+from backtest.bars import DataStore, ny_date
+from backtest.sim import runner
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 

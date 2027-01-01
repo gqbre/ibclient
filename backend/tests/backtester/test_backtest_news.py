@@ -1,4 +1,4 @@
-"""The news archive (``backtest/news.py``) against a fake of IB's paging:
+"""The news archive (``backtest/sources/news.py``) against a fake of IB's paging:
 ``start`` is an exclusive "before" cursor, 300 per page, minute-resolution
 UTC times, newest first."""
 
@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime, time, timedelta
 
 import httpx
-from backtest import news
+from backtest.sources import news
 
 from app.services.news_service import _utc
 
@@ -148,8 +148,9 @@ def test_sim_news_serves_a_headline_only_after_its_delay(tmp_path):
 
 
 def test_news_sentiment_backtests_on_the_archive(tmp_path):
-    from backtest import fetch, runner
-    from backtest.data import DataStore
+    from backtest.bars import DataStore
+    from backtest.sim import runner
+    from backtest.sources import fetch
 
     from app.core.market_calendar import NY
 
