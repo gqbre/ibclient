@@ -51,6 +51,12 @@ if os.path.exists(path):
     missing = [e.get("key") for e in entries if not os.path.isfile(os.path.join(folder, e.get("script") or "?"))]
     if missing:
         sys.exit(f"registry.json: no script for {missing}")
+    # The app leaves a malformed history out without a word, and the scorecard then mixes versions
+    from app.core.algo_versions import history_problem
+
+    for e in entries:
+        if "versions" in e and (problem := history_problem(e["versions"])):
+            sys.exit(f"registry.json: versions of {e.get('key')}: {problem}")
 PY
 
 TESTED="no tests of their own"

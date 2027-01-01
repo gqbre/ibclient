@@ -1303,7 +1303,8 @@ public `algo/utils/`.
   their tests against the public code of the checkout it is run from, with the public test fixtures
   (logs and ledgers in a temporary folder), and prints both commits.
 - **Versions:** `"versions": [["2027-01-05", "what changed"]]` in a registry entry, oldest first; the
-  scorecard judges the current one only, as for public algos.
+  scorecard judges the current one only, as for public algos. The app leaves a malformed history out,
+  so the local check fails on one (not a list of date and text, a date not `YYYY-MM-DD`, not oldest first).
 - **A change to both:** a branch in each. Run `PRIVATE_ALGOS=<private branch folder>
   scripts/ci_check.sh` in the public branch's worktree. Merge the public one first, then the private
   one, and pull both: `./start.sh deploy` pulls only the public repository.
