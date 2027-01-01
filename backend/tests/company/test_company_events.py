@@ -6,7 +6,7 @@ import httpx
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from backtest import earnings, short_interest
+from backtest.sources import earnings, short_interest
 from fastapi.testclient import TestClient
 
 from app.core.errors import NotFoundError
@@ -342,7 +342,7 @@ def test_the_routes(shorts, saved, monkeypatch):
 
 
 def test_the_simulator_knows_only_what_was_known(shorts, monkeypatch):
-    from backtest.server import SimBackend
+    from backtest.sim.server import SimBackend
 
     sim = SimBackend.__new__(SimBackend)
     now = datetime(2026, 12, 11, 10, 0, tzinfo=NY).timestamp()

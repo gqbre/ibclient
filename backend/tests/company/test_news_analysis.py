@@ -4,7 +4,7 @@ import asyncio
 
 import news_sentiment_algo as algo
 import pytest
-from backtest import server
+from backtest.sim import server
 
 from app.api import news as api
 from app.core import finbert

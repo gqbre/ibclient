@@ -3,8 +3,10 @@
 import re
 from datetime import date, datetime, time
 
-from backtest import fetch, runner, scans
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.recordings import scans
+from backtest.sim import runner
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 

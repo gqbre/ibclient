@@ -11,8 +11,9 @@ from datetime import date, datetime, time, timedelta
 
 import order_flow_imbalance_algo as ofi
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sources import fetch
 
 import utils.client as client
 from app.core.market_calendar import rth_close

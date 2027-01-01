@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 import rsi_pullback_algo as rsi
-from backtest import scorecard
+from backtest.performance import scorecard
 from pydantic import ValidationError
 
 import tests.strategies.test_low_close_rebound as low

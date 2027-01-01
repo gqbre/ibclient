@@ -4,7 +4,7 @@ It places no orders and needs no backend. Every MEMREC_SECONDS (default 60) it
 samples the machine (free memory %, swap) and every process holding at least
 MEMREC_MIN_MB (default 300) of memory, with its command line and its lineage
 (``pycharm>zsh>Python``: who started it), into
-``backend/backtest/data/sysmem/<NY date>/`` (see ``backtest/sysmem.py``). While
+``backend/backtest/data/sysmem/<NY date>/`` (see ``backtest/recordings/sysmem.py``). While
 free memory is under MEMREC_TIGHT_PCT (default 25%) it samples every
 MEMREC_TIGHT_SECONDS (default 10), since that's when it matters, and logs the top
 holders once per tight spell.
@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import clock, make_logger, now_ny, run_algo
 
 # isort: split
-from backtest import sysmem
+from backtest.recordings import sysmem
 
 POLL_SECONDS = float(os.environ.get("MEMREC_SECONDS", "60"))
 TIGHT_SECONDS = float(os.environ.get("MEMREC_TIGHT_SECONDS", "10"))

@@ -2,7 +2,7 @@
 
 Everything that asks "what time is it" goes through here — the session
 calendar's ``now_ny``, the algos' cooldowns and caches — so a backtest can
-replace the wall clock with simulated time (``backtest.vclock``). Live, it is
+replace the wall clock with simulated time (``backtest.sim.vclock``). Live, it is
 just ``time.time`` / ``time.monotonic``.
 """
 
@@ -20,7 +20,7 @@ def use(source: Callable[[], float] | None) -> None:
 
 
 def simulated() -> bool:
-    """True in a backtest, where only timers move time (``backtest.vclock``)."""
+    """True in a backtest, where only timers move time (``backtest.sim.vclock``)."""
     return _source is not None
 
 

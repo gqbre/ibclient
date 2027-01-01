@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from statistics import stdev
 
-from .futures_sim import Result, Sizing, Traded, simulate
+from backtest.daily.futures_sim import Result, Sizing, Traded, simulate
 
 CAPITAL = 170_000.0
 IDM = 1.5  # scales positions up for the diversification between markets

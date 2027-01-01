@@ -6,8 +6,9 @@ import time
 from datetime import date, datetime, timedelta
 
 import pytest
-from backtest import columnar, fetch
-from backtest.data import DataStore
+from backtest import columnar
+from backtest.bars import DataStore
+from backtest.sources import fetch
 
 from app.services.backtest_service import BacktestService
 from conftest import api_request
@@ -200,7 +201,7 @@ def test_scorecard_reads_the_saved_fills_only(service):
     """GET /backtests/scorecard: per algo, the day's and all closed trades with
     fees, open lots, the expectation and its checks, from data/executions.
     Not shadowed by /{run_id}; an unsaved day is a 404."""
-    from backtest import scorecard
+    from backtest.performance import scorecard
 
     empty = api_request("GET", "/backtests/scorecard").json()["data"]
     assert empty == {"day": None, "days": [], "rows": [], "account": None}
@@ -232,7 +233,7 @@ def test_scorecard_reads_the_saved_fills_only(service):
 
 def test_calendar_has_the_scorecards_total_for_every_saved_day(service, monkeypatch):
     """GET /backtests/calendar: a trade counts on the day it closed, a saved day without one is 0."""
-    from backtest import scorecard
+    from backtest.performance import scorecard
 
     from app.services import backtest_service as module
 
@@ -275,7 +276,7 @@ def test_calendar_has_the_scorecards_total_for_every_saved_day(service, monkeypa
 def test_calendar_shows_today_as_it_stands(service, monkeypatch):
     """Today from the IB session: closed trades per algo, and what each still holds, only as far as
     the account holds it, at the account's price."""
-    from backtest import scorecard
+    from backtest.performance import scorecard
 
     folder = service.data_dir + "/executions"
     scorecard.save(folder, [

@@ -11,8 +11,9 @@ It says nothing about profit (made-up prices), and the troubles are far denser t
 from datetime import date, time
 
 import pytest
-from backtest import fetch, runner
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sim import runner
+from backtest.sources import fetch
 
 from tests.algo_shared.test_algo_replay import INTRADAY, NAMES
 

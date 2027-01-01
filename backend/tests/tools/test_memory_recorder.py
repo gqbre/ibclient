@@ -3,7 +3,7 @@
 import argparse
 import csv
 
-from backtest import sysmem
+from backtest.recordings import sysmem
 
 PS = """\
     1     0   20000   0.0 13-01:00:00 /sbin/launchd

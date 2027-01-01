@@ -2,7 +2,7 @@
 simulator falls back to its own synthetic book."""
 
 from backtest.book import BookWriter, RecordedBooks
-from backtest.synth import MarketSim, SimParams
+from backtest.sim.synth import MarketSim, SimParams
 
 from tests.backtester.test_backtest import DAY, OPEN, flat, make_store
 

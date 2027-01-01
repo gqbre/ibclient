@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from backtest import fees
+from backtest.performance import fees
 
 
 def _fill(

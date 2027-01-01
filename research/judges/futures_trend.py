@@ -3,7 +3,7 @@
     python research/judges/futures_trend.py screen   # data only: coverage, bad prints, vendor vs IB
     python research/judges/futures_trend.py once     # the one judge run (2026-12-28: FAIL)
 
-Needs the bought history (backend/backtest/futures_vendor.py, not in the repo: licensed to its buyer) and,
+Needs the bought history (backend/backtest/sources/futures_vendor.py, not in the repo: licensed to its buyer) and,
 for `screen`, IB's contract bars (`python -m backtest fetch --futures ...`). BACKTEST_DATA = the data folder.
 
 RULE, written before any bar was downloaded.
@@ -37,9 +37,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BACKEND = os.path.join(ROOT, "backend")
 sys.path.insert(0, BACKEND)
 
-from backtest import futures_data as fd  # noqa: E402
-from backtest import futures_sim as sim  # noqa: E402
-from backtest import futures_vendor as fv  # noqa: E402
+from backtest.daily import futures_sim as sim  # noqa: E402
+from backtest.sources import futures_data as fd  # noqa: E402
+from backtest.sources import futures_vendor as fv  # noqa: E402
 
 from app.core import futures as fut  # noqa: E402
 

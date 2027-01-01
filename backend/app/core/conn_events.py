@@ -24,7 +24,7 @@ outage at 01:35 was in neither). Each change is appended to
 
 Only the backend writes (``enable`` in its lifespan); the MCP servers share the
 code but not the file. A failed write is logged and never breaks the
-connection handling. ``backtest/ib_events.py`` turns a day into outage spans.
+connection handling. ``backtest/recordings/ib_events.py`` turns a day into outage spans.
 """
 
 import json

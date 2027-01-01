@@ -4,9 +4,9 @@ from datetime import datetime, timedelta
 
 import httpx
 import pytest
-from backtest import fetch
-from backtest.data import DataStore
-from backtest.synth import MarketSim, SimParams
+from backtest.bars import DataStore
+from backtest.sim.synth import MarketSim, SimParams
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 

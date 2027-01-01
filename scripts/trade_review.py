@@ -27,9 +27,11 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
 from algo_activity import reason  # noqa: E402
-from backtest import columnar, fetch, scorecard  # noqa: E402
-from backtest.data import NY, DataStore  # noqa: E402
+from backtest import columnar  # noqa: E402
+from backtest.bars import NY, DataStore  # noqa: E402
+from backtest.performance import scorecard  # noqa: E402
 from backtest.redact import mask  # noqa: E402
+from backtest.sources import fetch  # noqa: E402
 from pnl_check import day_lines  # noqa: E402
 
 from app.services.algo_service import ALGOS, parse_line  # noqa: E402

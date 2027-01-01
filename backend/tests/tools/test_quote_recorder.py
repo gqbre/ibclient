@@ -6,8 +6,9 @@ from datetime import date, datetime
 
 import httpx
 import pytest
-from backtest import fetch, quotes
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.recordings import quotes
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 

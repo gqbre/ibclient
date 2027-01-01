@@ -57,6 +57,13 @@ can start a run or a sweep itself: it launches this same command with
 `--out`, and adds `meta.json` (what was asked) and `console.log` to the
 folder. API: `/backtests/*` (`app/services/backtest_service.py`).
 
+## Where the code is
+
+`sim/` the simulated backend and the runner; `recordings/` reading what the recorders saved; `sources/` data
+from outside (IB bars and news, SEC, FINRA, futures); `daily/` strategies on daily closes; `performance/`
+scorecard, reconcile, exits and execution quality. `bars.py`, `book.py`, `columnar.py`, `datasets.py`,
+`offsite.py`, `redact.py` and `__main__.py` stay at the top.
+
 ## What is real and what is modelled
 
 | Layer | Source |
@@ -113,7 +120,7 @@ are wrong. Put the splits in the data folder's `splits.json` (ex-date, new
 shares per old share):
 
 **Splits IB got wrong.** Daily bars of GOOG, IJR, OKE, SCHX and VFC carry one split left out or applied twice
-(`backtest.data.FAULTS`, found 2026-12-28). It is repaired on read, only while the data still has the jump; the files
+(`backtest.bars.FAULTS`, found 2026-12-28). It is repaired on read, only while the data still has the jump; the files
 keep IB's prices. `daily` and `fetch` report other split-sized jumps: check them before trusting a result.
 
 ```json
@@ -126,7 +133,7 @@ stays adjusted. The CSVs always keep IB's prices. Every run prints the gross P&L
 and the fees in bp of notional, and warns when a symbol's median trade is under
 5 shares.
 
-The splits are in the bars themselves (`splits.py`): IB divides the volumes by
+The splits are in the bars themselves (`sources/splits.py`): IB divides the volumes by
 what it multiplies the prices with, and real volumes are whole shares.
 
 ```bash
@@ -182,7 +189,7 @@ Simulation parameters:
 
 ## Order simulation
 
-Orders are evaluated once per simulated second (`broker.py`):
+Orders are evaluated once per simulated second (`sim/broker.py`):
 
 - A limit takes liquidity from the book on arrival, level by level up to its
   price; the rest rests and fills at its limit once the touch crosses it.
@@ -232,7 +239,7 @@ outside the session (every earlier `soxl_soxs` run on RTH bars traded only
 
 ## Daily strategies
 
-`python -m backtest daily` (`daily.py`, strategies in `daily_strategies.py`)
+`python -m backtest daily` (`daily/engine.py`, strategies in `daily_strategies.py`)
 tests strategies that hold for days to months on daily closes only, years
 in under a second. A strategy is a function of a `Context` (closes, returns
 and volatility up to today, never later) that returns target weights. The
@@ -310,7 +317,7 @@ alpha t stays near 0 earns its return from the betas (`hold:SPY` reads beta 1, a
 A stock list picked today (today's large caps) holds the later winners and
 none of the companies that dropped out, so equal-weighting it looks great
 and any cross-sectional rule is skewed toward what the winners had in
-common. `--universe CSV` (`universe.py`) gives the strategy the index as it
+common. `--universe CSV` (`sources/universe.py`) gives the strategy the index as it
 was: `ctx.members` is that day's members with a bar that day, and
 `ew:members` is the matching baseline (equal weight across them, monthly).
 The CSV has `date,tickers` rows (members on that date, comma-joined;
@@ -371,7 +378,7 @@ daily correlation 0.996, tracking error 1.5%/y, +0.9%/y ahead (RSP's fee
 and the survivorship that remains); a low-vol N100 / 252-day, inverse-vol,
 quarterly strategy vs SPLV: 0.993, 1.7%/y, +0.5%/y.
 
-## Futures daily history (`futures_data.py`)
+## Futures daily history (`sources/futures_data.py`)
 
 `python -m backtest fetch --futures MES,MGC,10Y` asks the running backend for every contract of the
 months each market holds (`app/core/futures.py`), the expired ones IB still lists included (about two
@@ -390,13 +397,13 @@ by ratio: within each contract held, IB's price / ours was constant to 2.2e-4, s
 contracts on the same days. IB's history is too short for a judge (MES from 2025-03); a vendor's
 files would be imported beside it.
 
-### Longer history from a vendor (`futures_vendor.py`, `futures_sim.py`)
+### Longer history from a vendor (`sources/futures_vendor.py`, `daily/futures_sim.py`)
 
 IB keeps about two years of expired contracts. Databento's CME feed (`GLBX.MDP3`) starts 2010-06 and
 is bought per download (`DATABENTO_API_KEY` in `.env`):
 
 ```bash
-python -m backtest.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A   # about USD 22 for all of it, 4 GB
+python -m backtest.sources.futures_vendor download ES,RTY,ZN,GC,SI,CL,6E,6A   # about USD 22 for all of it, 4 GB
 ```
 
 Everything still to buy is priced first and nothing is bought when the total is over `--max-usd` (25);
@@ -408,7 +415,7 @@ series with a day's close = the settlement, and `futures_sim.simulate` runs a fo
 markets in whole contracts, volatility-sized, with per-contract costs and rolls. The files are
 licensed to their buyer: they stay in the git-ignored data folder.
 
-`futures_trend.py` is the trend rule on eight micro markets, and `algo/futures_trend_algo.py` its
+`daily/futures_trend.py` is the trend rule on eight micro markets, and `algo/futures_trend_algo.py` its
 shadow: it works out the book each evening and places no orders. Its one test (2011-2026, USD 170k)
 failed: +0.44% a year after costs, t 0.60 against 2.13.
 
@@ -431,7 +438,7 @@ fees the simulator charged (`sim_plan` in the tally: Fixed -> `pnl_fixed`, Tiere
 the simulator prices Tiered as all-taker, so real resting fills look better than the sim).
 Tally rows written before these columns are Fixed days and sum as their `real_pnl`.
 
-`python -m backtest reconcile ALGO` (`reconcile.py`) re-runs the algo on
+`python -m backtest reconcile ALGO` (`performance/reconcile.py`) re-runs the algo on
 today's bars and lines its simulated round trips up with the real ones. The
 real ones come from `/orders/executions` filtered by `orderRef algo:<key>`:
 partial fills are merged per order and paired first in, first out, longs and
@@ -580,23 +587,23 @@ after 20:00 (the 20:07 evening save) so no day is incomplete.
 
 ## How it fits together
 
-- `vclock.py` — an asyncio loop whose clock jumps to the next timer, wired
+- `sim/vclock.py` — an asyncio loop whose clock jumps to the next timer, wired
   into `app.core.clock` (which `now_ny()` and the algos' timers read).
-- `data.py` — bar files. `fetch.py` — pulls them from the backend (paging
+- `bars.py` — bar files. `sources/fetch.py` — pulls them from the backend (paging
   back with `GET /market/history?end=`), or generates fake ones.
-- `synth.py` — the market model. `broker.py` — orders, fills, positions.
-- `server.py` — the backend's REST surface over those two (`SimHTTP` replaces
+- `sim/synth.py` — the market model. `sim/broker.py` — orders, fills, positions.
+- `sim/server.py` — the backend's REST surface over those two (`SimHTTP` replaces
   `BackendClient.http`).
-- `runner.py` — runs an algo for a window; workers are fresh processes.
-- `workers.py` — how many workers run at once: `--jobs` is the upper bound; it starts 2,
+- `sim/runner.py` — runs an algo for a window; workers are fresh processes.
+- `sim/workers.py` — how many workers run at once: `--jobs` is the upper bound; it starts 2,
   learns each finished worker's peak memory and adds workers only while free memory (minus a
   4 GB reserve, `BACKTEST_MEM_RESERVE_GB`) fits one more; nothing new below 25% free.
   The algo's ledger / journal / open-trade files go to a temp folder per run,
   never `backend/algo/logs/`.
 - `report.py` — statistics. `book.py` / `edge.py` / `calibrate.py` —
   recorded books, the edge measurement and the simulated-vs-recorded comparison.
-  `daily.py` / `daily_strategies.py` — the daily-close portfolio backtester.
-  `reconcile.py` — today's simulated trades vs the algo's real fills.
+  `daily/engine.py` / `daily_strategies.py` — the daily-close portfolio backtester.
+  `performance/reconcile.py` — today's simulated trades vs the algo's real fills.
   Tests: `tests/backtester/test_backtest.py`, `tests/tools/test_book_recorder.py`,
   `tests/backtester/test_backtest_daily.py`, `tests/backtester/test_backtest_reconcile.py`.
 
@@ -627,7 +634,7 @@ cd backend && python -m backtest edge     # what the recordings say
 
 ### Spreads outside the regular session
 
-The spread model (`synth.py`: a base, a term for the bar's range and a
+The spread model (`sim/synth.py`: a base, a term for the bar's range and a
 liquidity term from the day's average dollar volume) was fitted on RTH
 books. `algo/tools/quote_recorder.py` (the **Quote Recorder** dashboard
 card) records the real quote every 5 s in every session to
@@ -725,7 +732,7 @@ saves the numbers.
 ## News headlines
 
 `python -m backtest fetch --news AAPL,NVDA,...` adds each symbol's IB
-headlines to `backtest/data/news/<SYMBOL>.jsonl` (`backtest/news.py`; one
+headlines to `backtest/data/news/<SYMBOL>.jsonl` (`backtest/sources/news.py`; one
 JSON object per line, oldest first: `time` in UTC with its offset,
 `providerCode`, `articleId`, `headline`). IB keeps Dow Jones headlines
 (DJ-N, DJ-RTA, DJ-RTE) for about six months on a rolling window and
@@ -755,7 +762,7 @@ carry few (SPY 51, QQQ 66, IWM 53): news is per company.
 ## Recorded scans
 
 IB keeps no scanner history, so the Scan Recorder
-(`algo/tools/scan_recorder.py`) saves the scans in `backtest.scans.JOBS` on
+(`algo/tools/scan_recorder.py`) saves the scans in `backtest.recordings.scans.JOBS` on
 every trading day to `data/scans/<date>/<CODE>.csv` (see `scans.py`). Two
 pieces turn a recorded day into a backtestable one:
 

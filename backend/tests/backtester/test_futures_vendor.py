@@ -1,4 +1,4 @@
-"""backtest/futures_vendor.py (the vendor's files to a series) and futures_sim.py (known answers)."""
+"""backtest/sources/futures_vendor.py (the vendor's files to a series) and futures_sim.py (known answers)."""
 
 import csv
 import io
@@ -9,8 +9,8 @@ from datetime import date
 import httpx
 import pytest
 from backtest import columnar
-from backtest import futures_sim as sim
-from backtest import futures_vendor as fv
+from backtest.daily import futures_sim as sim
+from backtest.sources import futures_vendor as fv
 
 from app.core import futures as fut
 

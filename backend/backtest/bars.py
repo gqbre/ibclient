@@ -30,8 +30,7 @@ from datetime import date, datetime
 from typing import NamedTuple
 
 from app.core.market_calendar import NY
-
-from . import columnar
+from backtest import columnar
 
 FIELDS = ["date", "open", "high", "low", "close", "volume"]
 

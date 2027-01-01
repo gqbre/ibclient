@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 import top_trade_rate_algo as ttr
-from backtest import book, runner
+from backtest import book
+from backtest.sim import runner
 
 from app.core.market_calendar import NY
 from app.services.algo_service import ALGOS

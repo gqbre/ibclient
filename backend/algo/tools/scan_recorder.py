@@ -2,13 +2,13 @@
 
 It places no orders. IB keeps no scanner history, so a universe picked by a
 scanner can only be backtested from recordings: on every trading day this
-snapshots the scans in ``backtest.scans.JOBS`` (top trade rate's list every
+snapshots the scans in ``backtest.recordings.scans.JOBS`` (top trade rate's list every
 minute, unfiltered as the algo asks it; the day's gap lists,
 market-wide stocks in play through ORB's entry window, opening (09:00-09:29) and closing auction
 imbalances, halts, the day's top losers / gainers into the close, and once a day
 implied-vol-over-historical and hot-by-option-volume), filtered to tradable names (price > $5, average volume
 > 1M, market cap > $1B), into ``backend/backtest/data/scans/<NY date>/<CODE>.csv``
-(see ``backtest/scans.py``). Scans are cheap (about 0.3 s, no market-data
+(see ``backtest/recordings/scans.py``). Scans are cheap (about 0.3 s, no market-data
 lines); the busiest minute (15:45) runs 6.
 
 A slot is recorded once, within its interval; a restarted recorder skips
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import BackendClient, clock, make_logger, now_ny, run_algo
 
 # isort: split
-from backtest import scans
+from backtest.recordings import scans
 
 RECORD_DIR = os.environ.get("SREC_DIR", scans.SCAN_DIR)
 CHECK_SECONDS = 15

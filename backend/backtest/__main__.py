@@ -25,30 +25,19 @@ from datetime import date, datetime, time, timedelta
 
 from app.core.market_calendar import NY
 from app.core.order_tags import algo_ref
+from backtest import DATA_DIR, RESULTS_DIR
+from backtest.bars import DataStore
+from backtest.daily import engine as daily
+from backtest.daily import factors
+from backtest.daily import strategies as daily_strategies
+from backtest.performance import edge, exits, reconcile, scorecard
+from backtest.recordings import quotes, scans
+from backtest.sim import calibrate, report, runner
+from backtest.sim.synth import MarketSim, SimParams
+from backtest.sources import fetch, futures_data, news
+from backtest.sources.universe import Membership
 
-from . import (
-    DATA_DIR,
-    RESULTS_DIR,
-    calibrate,
-    daily,
-    daily_strategies,
-    edge,
-    exits,
-    factors,
-    fetch,
-    futures_data,
-    news,
-    quotes,
-    reconcile,
-    report,
-    runner,
-    scans,
-    scorecard,
-)
 from .book import BOOK_DIR
-from .data import DataStore
-from .synth import MarketSim, SimParams
-from .universe import Membership
 
 
 def _value(text: str):
@@ -365,7 +354,7 @@ def cmd_info(args) -> None:
 
 
 def cmd_splits(args) -> None:
-    from . import splits
+    from backtest.sources import splits
 
     store = DataStore(args.data)
     symbols = (
@@ -680,7 +669,7 @@ def cmd_spreads(args) -> None:
 def cmd_outages(args) -> None:
     from pathlib import Path
 
-    from . import ib_events
+    from backtest.recordings import ib_events
 
     root = Path(args.dir) if args.dir else ib_events.DIR
     day_list = args.days or [d for d in [ib_events.latest_day(root)] if d]
@@ -690,7 +679,7 @@ def cmd_outages(args) -> None:
 
 
 def cmd_fundamentals(args) -> None:
-    from . import fundamentals
+    from backtest.sources import fundamentals
 
     try:
         fundamentals.update(os.environ.get("SEC_USER_AGENT", ""), force=args.force)
@@ -699,7 +688,7 @@ def cmd_fundamentals(args) -> None:
 
 
 def cmd_short_interest(args) -> None:
-    from . import short_interest
+    from backtest.sources import short_interest
 
     try:
         short_interest.update()
@@ -708,7 +697,7 @@ def cmd_short_interest(args) -> None:
 
 
 def cmd_earnings(args) -> None:
-    from . import earnings
+    from backtest.sources import earnings
 
     try:
         earnings.record(args.backend)
@@ -719,7 +708,7 @@ def cmd_earnings(args) -> None:
 def cmd_memory(args) -> None:
     from pathlib import Path
 
-    from . import sysmem
+    from backtest.recordings import sysmem
 
     root = Path(args.dir) if args.dir else sysmem.DIR
     day_list = args.days or sysmem.days(root)[-1:]
@@ -729,7 +718,7 @@ def cmd_memory(args) -> None:
 
 
 def cmd_tickcheck(args) -> None:
-    from . import tickcheck
+    from backtest.recordings import tickcheck
 
     root = args.dir or tickcheck.T.TICK_DIR
     day_list = args.days or tickcheck.days(root)[-1:]
@@ -741,7 +730,7 @@ def cmd_tickcheck(args) -> None:
 
 
 def cmd_tickfeatures(args) -> None:
-    from . import tickcheck, tickfeatures
+    from backtest.recordings import tickcheck, tickfeatures
 
     root = args.dir or tickfeatures.T.TICK_DIR
     day = args.day or tickcheck.days(root)[-1]
@@ -750,20 +739,20 @@ def cmd_tickfeatures(args) -> None:
 
 
 def cmd_fees(args) -> None:
-    from . import fees
+    from backtest.performance import fees
 
     print(fees.main(args.day, args.plan, args.dir or fees.EXECUTIONS_DIR))
 
 
 def cmd_execq(args) -> None:
-    from . import execq
+    from backtest.performance import execq
 
     bars = args.bars.split(",") if args.bars else None
     print(execq.main(args.days, args.dir or execq.EXECUTIONS_DIR, bars))
 
 
 def cmd_markout(args) -> None:
-    from . import markout
+    from backtest.performance import markout
 
     days = [d.strip() for d in (args.days or "").split(",") if d.strip()]
     data = args.data or markout.DATA_DIR

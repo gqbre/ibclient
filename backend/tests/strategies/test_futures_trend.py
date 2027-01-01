@@ -1,4 +1,4 @@
-"""The futures trend rule (backtest/futures_trend.py) and its shadow (algo/futures_trend_algo.py)."""
+"""The futures trend rule (backtest/daily/futures_trend.py) and its shadow (algo/futures_trend_algo.py)."""
 
 import os
 from datetime import date, datetime, timedelta
@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import futures_trend_algo as algo
 from backtest import columnar
-from backtest import futures_trend as ft
+from backtest.daily import futures_trend as ft
 
 
 def test_forecast_is_full_long_on_a_steady_rise_and_its_mirror_on_a_fall():

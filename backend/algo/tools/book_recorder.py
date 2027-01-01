@@ -63,8 +63,9 @@ from utils import session as market_session
 
 # isort: split
 # Importable only after utils has put backend/ on the path.
-from backtest import DATA_DIR, scans
+from backtest import DATA_DIR
 from backtest.book import BOOK_DIR, PRE_BOOK_DIR, BookWriter, merge_levels
+from backtest.recordings import scans
 
 WATCH_SECONDS = int(os.environ.get("REC_WATCH_SECONDS", "300"))  # a group's depth turn
 FOLLOW_SECONDS = int(os.environ.get("REC_FOLLOW_SECONDS", "180"))  # quote track after a turn

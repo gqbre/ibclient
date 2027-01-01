@@ -32,18 +32,17 @@ from datetime import date, datetime, time
 
 from app.core import clock, costs
 from app.core.market_calendar import NY, is_trading_day
-
-from . import vclock, workers
-from .book import RecordedBooks
-from .broker import SimBroker, trip_row
-from .data import DataStore
-from .news import NEWS_DIR, SimNews
-from .scans import SCAN_DIR, SimScans
-from .server import SimBackend
-from .synth import MarketSim, SimParams
+from backtest.bars import DataStore
+from backtest.book import RecordedBooks
+from backtest.recordings.scans import SCAN_DIR, SimScans
+from backtest.sim import vclock, workers
+from backtest.sim.broker import SimBroker, trip_row
+from backtest.sim.server import SimBackend
+from backtest.sim.synth import MarketSim, SimParams
+from backtest.sources.news import NEWS_DIR, SimNews
 
 # key -> (module, class, or the function that makes the algo). Options have no simulated data; news comes from the
-# headline archive (backtest/news.py).
+# headline archive (backtest/sources/news.py).
 ALGOS = {
     "top_trade_rate": ("top_trade_rate_algo", "make_algo"),
     "orb": ("opening_range_breakout_algo", "OpeningRangeBreakoutAlgo"),
@@ -316,7 +315,7 @@ def run_many(
     """Run tasks in worker processes (a fresh interpreter each), results in task order.
 
     ``jobs`` is the most at once; how many actually run is decided from free memory as
-    workers finish (``backtest/workers.py``), so a sweep can't take the machine's memory."""
+    workers finish (``backtest/sim/workers.py``), so a sweep can't take the machine's memory."""
     if not tasks:
         return []
     cap = workers.WorkerCap(jobs=min(jobs, len(tasks)))

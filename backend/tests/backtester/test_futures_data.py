@@ -1,4 +1,4 @@
-"""backtest/futures_data.py: the back-adjusting stitcher, and the fetch against a fake backend."""
+"""backtest/sources/futures_data.py: the back-adjusting stitcher, and the fetch against a fake backend."""
 
 import asyncio
 import itertools
@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from backtest import columnar, datasets
-from backtest import futures_data as fd
+from backtest.sources import futures_data as fd
 
 from app.core import futures as fut
 from app.core.contracts import ContractCache

@@ -1,4 +1,4 @@
-"""backtest.tickcheck: the data-quality report on recorded tick days catches what bends a judge."""
+"""backtest.recordings.tickcheck: the data-quality report on recorded tick days catches what bends a judge."""
 
 import csv
 import subprocess
@@ -6,8 +6,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from backtest import tickcheck
-from backtest.ticks import QUOTE_FIELDS, TRADE_FIELDS
+from backtest.recordings import tickcheck
+from backtest.recordings.ticks import QUOTE_FIELDS, TRADE_FIELDS
 
 from app.core.market_calendar import NY
 
@@ -199,7 +199,7 @@ def test_streaming_check_equals_the_whole_day_check(tmp_path):
 
 def test_the_check_streams_an_ordered_day(tmp_path, monkeypatch):
     """A QQQ day is ~9M quotes, ~6 GB as rows: an ordered day is never read whole."""
-    from backtest import ticks as T
+    from backtest.recordings import ticks as T
 
     _write(tmp_path, *_messy())
 

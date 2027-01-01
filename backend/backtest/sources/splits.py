@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from itertools import groupby
 from typing import NamedTuple
 
-from .data import DataStore, ny_date
+from backtest.bars import DataStore, ny_date
 
 STRETCH = 12  # days read together to find which factors occur at all
 MIN_DAYS = 8

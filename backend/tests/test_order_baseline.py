@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from backtest.server import SimBackend
+from backtest.sim.server import SimBackend
 
 from app.core import clock
 from app.core.market_calendar import NY

@@ -82,7 +82,7 @@ class Market:
         for sym in names(folder):
             if sym in ever and sym not in ETFS:
                 bars[sym] = rows(os.path.join(folder, f"{sym}.csv"))
-        from backtest.data import repair  # the splits IB's bars get wrong
+        from backtest.bars import repair
 
         self.close, self.last, self.volume, self.final, self.dropped = {}, {}, {}, {}, 0
         for sym, got in bars.items():

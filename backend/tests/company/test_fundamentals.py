@@ -7,7 +7,7 @@ import zipfile
 
 import httpx
 import pytest
-from backtest import fundamentals as build
+from backtest.sources import fundamentals as build
 from fastapi.testclient import TestClient
 
 from app.core import fundamentals as rules
@@ -306,7 +306,7 @@ def test_the_algos_client(broker, monkeypatch):
 def test_the_simulator_never_shows_a_later_report(folder, monkeypatch):
     from datetime import datetime
 
-    from backtest.server import ApiError, SimBackend
+    from backtest.sim.server import ApiError, SimBackend
 
     from app.core.market_calendar import NY
 

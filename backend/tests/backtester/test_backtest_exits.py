@@ -1,4 +1,4 @@
-"""top_trade_rate exits on 5-second bars (backtest/exits.py): real stops from
+"""top_trade_rate exits on 5-second bars (backtest/performance/exits.py): real stops from
 the run logs, clipped prints, the cost-line ladder, the 1-min fallback, fetch
 windows. Everything in a temp folder; never the real algo logs."""
 
@@ -6,7 +6,8 @@ import csv
 import os
 
 import pytest
-from backtest import columnar, exits
+from backtest import columnar
+from backtest.performance import exits
 
 DAY = "2026-11-25"
 JOURNAL_FIELDS = [

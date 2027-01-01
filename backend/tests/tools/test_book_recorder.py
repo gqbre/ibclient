@@ -6,9 +6,12 @@ from datetime import date, datetime, timedelta
 
 import httpx
 import pytest
-from backtest import book, calibrate, edge, fetch
-from backtest.data import DataStore
-from backtest.synth import MarketSim, SimParams
+from backtest import book
+from backtest.bars import DataStore
+from backtest.performance import edge
+from backtest.sim import calibrate
+from backtest.sim.synth import MarketSim, SimParams
+from backtest.sources import fetch
 
 from app.core.market_calendar import NY
 

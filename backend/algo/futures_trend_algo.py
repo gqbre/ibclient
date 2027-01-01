@@ -1,9 +1,9 @@
 """Futures trend, in shadow: each evening, what the trend rule would hold. It places NO orders.
 
-The rule (``backtest/futures_trend.py``) is daily long/short trend on eight CME micro futures with
+The rule (``backtest/daily/futures_trend.py``) is daily long/short trend on eight CME micro futures with
 USD 170k. It FAILED its test on 2011-2026 history (t 0.60, needed 2.13); this follows it forward on
 days nobody had seen. After CME's daily close it fetches each market's contracts from the backend
-(``backtest/futures_data.py``, into ``backtest/data/futures``), runs the rule over them and logs the
+(``backtest/sources/futures_data.py``, into ``backtest/data/futures``), runs the rule over them and logs the
 position of each market, the trades it would make at the next open and its P&L since
 ``FTREND_START``. No state file: the whole book is worked out again each time from the bars, so a
 restart changes nothing. IB can still move a past day's bar, so each day's decision is also written
@@ -20,7 +20,9 @@ from datetime import date, time, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # backend/
 
-from backtest import columnar, futures_data, futures_trend
+from backtest import columnar
+from backtest.daily import futures_trend
+from backtest.sources import futures_data
 
 from utils import BACKEND_URL, make_logger, now_ny, run_algo
 

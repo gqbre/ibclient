@@ -1,4 +1,4 @@
-"""The daily-close portfolio backtester (backtest/daily.py)."""
+"""The daily-close portfolio backtester (backtest/daily/engine.py)."""
 
 import json
 import math
@@ -8,8 +8,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from backtest import daily, daily_strategies
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.daily import engine as daily
+from backtest.daily import strategies as daily_strategies
 
 BACKEND = Path(__file__).resolve().parents[2]
 

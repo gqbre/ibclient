@@ -17,7 +17,7 @@ Dotted share classes (``BRK.B``) are stored the IB way (``BRK B``).
 import bisect
 from datetime import date
 
-from . import columnar
+from backtest import columnar
 
 
 def ib_symbol(ticker: str) -> str:

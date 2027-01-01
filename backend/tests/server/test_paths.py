@@ -40,8 +40,8 @@ def test_the_folders():
             BACKEND / "algo" / "logs" / "news_sentiment.decisions.jsonl",
         ),
         ("app.services.short_interest_service", "FOLDER", DATA / "short_interest"),
-        ("backtest.ib_events", "DIR", DATA / "ib_events"),
-        ("backtest.sysmem", "DIR", DATA / "sysmem"),
+        ("backtest.recordings.ib_events", "DIR", DATA / "ib_events"),
+        ("backtest.recordings.sysmem", "DIR", DATA / "sysmem"),
     ],
 )
 def test_each_location_is_where_it_was(module, name, expected, monkeypatch):
@@ -63,7 +63,7 @@ def test_nothing_that_may_move_counts_folders_from_itself():
     files = [
         *(BACKEND / "app" / "core").rglob("*.py"),
         *(BACKEND / "app" / "services").rglob("*.py"),
-        BACKEND / "backtest" / "ib_events.py",
-        BACKEND / "backtest" / "sysmem.py",
+        BACKEND / "backtest" / "recordings" / "ib_events.py",
+        BACKEND / "backtest" / "recordings" / "sysmem.py",
     ]
     assert [f.name for f in files if f.name not in stay and "__file__" in f.read_text()] == []

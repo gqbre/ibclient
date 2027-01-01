@@ -1,12 +1,12 @@
-"""backtest.tickfeatures: per-second features see only the past; labels are the future; the trade
+"""backtest.recordings.tickfeatures: per-second features see only the past; labels are the future; the trade
 classification matches app.core.order_flow."""
 
 import csv
 import os
 from datetime import datetime
 
-from backtest import tickfeatures as TF
-from backtest.ticks import QUOTE_FIELDS, TRADE_FIELDS
+from backtest.recordings import tickfeatures as TF
+from backtest.recordings.ticks import QUOTE_FIELDS, TRADE_FIELDS
 
 from app.core.market_calendar import NY
 from app.core.order_flow import Quote, Trade, classify_trades
@@ -93,7 +93,7 @@ def test_the_command_writes_a_file_per_symbol(tmp_path):
 
 def _whole_day_reference(day, sym, root):
     """Per-second buy / sell volume the in-memory way: the whole day read, ``classify``."""
-    from backtest import ticks as T
+    from backtest.recordings import ticks as T
 
     quotes, trades = T.read(day, sym, "quotes", root), T.read(day, sym, "trades", root)
     sides = TF.classify(trades, quotes)
@@ -137,7 +137,7 @@ def test_streaming_matches_the_whole_day_classification(tmp_path):
 
 def test_features_never_hold_the_whole_day(tmp_path, monkeypatch):
     """A QQQ day is ~9M quotes, ~5 GB as a list: features must stream (ticks.iter_rows)."""
-    from backtest import ticks as T
+    from backtest.recordings import ticks as T
 
     _write(
         tmp_path, [[OPEN + 0.2, 100.0, 100.02, 100, 100]], [[OPEN + 0.5, 100.02, 1, "A", "", 0, 0]]
@@ -155,7 +155,7 @@ def test_parquet_streams_in_batches(tmp_path, monkeypatch):
     import pytest
 
     pytest.importorskip("pyarrow")
-    from backtest import ticks as T
+    from backtest.recordings import ticks as T
 
     quotes = [
         [f"{OPEN + i / 10:.3f}", f"{100 + i / 100:.2f}", f"{100.02 + i / 100:.2f}", 100, 200]

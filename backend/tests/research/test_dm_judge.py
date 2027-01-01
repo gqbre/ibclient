@@ -11,7 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "research" / "judges"))
 import dm_judge as judge
-from backtest import daily, daily_strategies
+from backtest.daily import engine as daily
+from backtest.daily import strategies as daily_strategies
 
 
 def market(n=900, seed=3):

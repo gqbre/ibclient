@@ -34,7 +34,8 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.join(ROOT, "backend", "algo"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from backtest import datasets, offsite, ticks  # noqa: E402
+from backtest import datasets, offsite  # noqa: E402
+from backtest.recordings import ticks  # noqa: E402
 from backtest.redact import mask  # noqa: E402
 
 from app.core.market_calendar import NY  # noqa: E402

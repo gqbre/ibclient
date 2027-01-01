@@ -1,8 +1,8 @@
 """Option trades on the paper scorecard: a spread is one trade, paired by contract, times its multiplier."""
 
 import pytest
-from backtest import scorecard
-from backtest.reconcile import round_trips
+from backtest.performance import scorecard
+from backtest.performance.reconcile import round_trips
 
 REF = "algo:option_regime"
 LOW, HIGH = "IWM   270205P00267500", "IWM   270205P00272000"

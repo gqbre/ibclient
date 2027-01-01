@@ -52,8 +52,7 @@ from dataclasses import dataclass, field, replace
 
 from app.core.costs import BREAKEVEN_SLIPPAGE_BPS, commission
 from app.core.market_calendar import close_shifted
-
-from . import BACKEND_DIR, DATA_DIR, columnar
+from backtest import BACKEND_DIR, DATA_DIR, columnar
 
 LOGS_DIR = os.path.join(BACKEND_DIR, "algo", "logs")  # read only
 FIVE_SEC_DIR = os.path.join(DATA_DIR, "ttr_5s")

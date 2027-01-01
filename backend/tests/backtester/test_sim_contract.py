@@ -1,4 +1,4 @@
-"""The simulated backend answers in the same shape as the real one (backtest/server.py vs app/api).
+"""The simulated backend answers in the same shape as the real one (backtest/sim/server.py vs app/api).
 
 Every real route answers inside the ``{"success": ..., "data": ...}`` envelope except the ones
 in app/api/health.py. A simulated answer in another shape is read differently by the algos in a
@@ -11,7 +11,7 @@ import asyncio
 import glob
 import os
 
-from backtest.server import SimHTTP
+from backtest.sim.server import SimHTTP
 
 API = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(os.path.dirname(__file__)))), "app", "api"

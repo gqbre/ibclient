@@ -22,8 +22,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from app.core.market_calendar import NY, close_shifted, is_trading_day
-
-from . import DATA_DIR, columnar
+from backtest import DATA_DIR, columnar
 
 SCAN_DIR = os.path.join(DATA_DIR, "scans")
 FIELDS = ["ts", "ny", "slot", "rank", "symbol"]

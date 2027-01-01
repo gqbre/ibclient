@@ -6,8 +6,10 @@ import os
 from datetime import date
 
 import pytest
-from backtest import book, columnar, exits, quotes, scans, sysmem
-from backtest.data import DataStore
+from backtest import book, columnar
+from backtest.bars import DataStore
+from backtest.performance import exits
+from backtest.recordings import quotes, scans, sysmem
 
 
 def _write(path, header, rows):

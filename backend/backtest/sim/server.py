@@ -4,7 +4,7 @@
 so every ``BackendClient`` method — and with it the algo — runs unchanged.
 Request bodies are validated with the backend's own pydantic models and the
 responses have the backend's shapes. News headlines come from the archive
-(``backtest/news.py``: ``fetch --news``), each one ``sim.news_delay`` after its
+(``backtest/sources/news.py``: ``fetch --news``), each one ``sim.news_delay`` after its
 stamp. SSR state (``/market/ssr``) is ``execq.SsrBook`` on the simulation's bars at sim time: the
 previous sessions and today's completed minutes; only ``restricted`` (and ``day``) carry values. Company
 figures, short interest and earnings dates are those known before the simulated day. Not
@@ -34,11 +34,10 @@ from app.models.order_models import (
 from app.services.earnings_service import earnings_service
 from app.services.fundamentals_service import fundamentals_service
 from app.services.short_interest_service import short_interest_service
-
-from .broker import Order, SimBroker
-from .news import SimNews
-from .scans import TOP_TRADE_RATE_MAX_AGE, ScanNotRecorded, SimScans
-from .synth import MarketSim
+from backtest.recordings.scans import TOP_TRADE_RATE_MAX_AGE, ScanNotRecorded, SimScans
+from backtest.sim.broker import Order, SimBroker
+from backtest.sim.synth import MarketSim
+from backtest.sources.news import SimNews
 
 WAIT_FILL_TIMEOUT = 20.0  # as app.services.order_service
 WAIT_FILL_POLL = 0.25
@@ -336,7 +335,7 @@ class SimBackend:
     def _ssr(self, symbol: str, now: float) -> dict:
         """The live route's shape (``market_service.get_ssr``); the rest of its fields are null here."""
         if self._ssr_book is None:
-            from .execq import SsrBook  # lazy: execq pulls in the scorecard / fee modules
+            from backtest.performance.execq import SsrBook
 
             self._ssr_book = SsrBook.of([self.market.store])
         return {

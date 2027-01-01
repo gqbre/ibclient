@@ -32,8 +32,7 @@ from datetime import date
 from pathlib import Path
 
 from app.core import paths
-
-from . import columnar
+from backtest import columnar
 
 DIR = paths.DATA / "sysmem"
 

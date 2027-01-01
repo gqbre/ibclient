@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from backtest import scorecard
+from backtest.performance import scorecard
 
 from app.core import algo_versions
 from app.core.market_calendar import is_trading_day

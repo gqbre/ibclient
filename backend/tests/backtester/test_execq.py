@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 import pytest
-from backtest import execq
+from backtest.performance import execq
 
 
 def _fill(eid, order, side, shares, price, bid=None, ask=None, age=0.2, ref="algo:x", liq="remove"):
@@ -127,7 +127,7 @@ def _bars(store, symbol, daily, minutes):
 
 
 def _ssr_book(tmp_path):
-    from backtest.data import DataStore
+    from backtest.bars import DataStore
 
     store = DataStore(str(tmp_path))
     calm = {"2026-11-25": (99.0, 100.0), "2026-11-27": (98.0, 100.0)}  # 11-26 is Thanksgiving
@@ -204,10 +204,10 @@ def test_the_simulator_serves_the_same_ssr_state_at_sim_time(tmp_path, monkeypat
     """``/market/ssr`` in a backtest: SsrBook on the simulation's own bars, no look-ahead."""
     import asyncio
 
-    from backtest.broker import SimBroker
-    from backtest.data import DataStore
-    from backtest.server import SimBackend
-    from backtest.synth import MarketSim, SimParams
+    from backtest.bars import DataStore
+    from backtest.sim.broker import SimBroker
+    from backtest.sim.server import SimBackend
+    from backtest.sim.synth import MarketSim, SimParams
 
     from app.core import clock
 

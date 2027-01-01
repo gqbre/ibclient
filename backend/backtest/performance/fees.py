@@ -26,9 +26,8 @@ import statistics
 
 from app.core import costs
 from app.core.market_calendar import NY, session
-
-from .reconcile import _when
-from .scorecard import EXECUTIONS_DIR, load_excluded
+from backtest.performance.reconcile import _when
+from backtest.performance.scorecard import EXECUTIONS_DIR, load_excluded
 
 CHEAP = 2.50  # venues charge more below this price; the model doesn't
 NEAR = 0.011  # "within 1 cent"

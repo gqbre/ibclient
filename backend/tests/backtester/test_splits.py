@@ -7,8 +7,8 @@ from datetime import date, timedelta
 
 import backtest.__main__ as cli
 import pytest
-from backtest import splits
-from backtest.data import DataStore
+from backtest.bars import DataStore
+from backtest.sources import splits
 
 DAYS = [str(date(2025, 1, 1) + timedelta(days=i)) for i in range(400)]
 
